@@ -5,11 +5,45 @@
 
 /* ───────── 投影（橫式大螢幕） ───────── */
 
-/* 投影畫面所有尺寸都用 em，跟著畫面大小一起縮放：16:9 與 4:3 投影機都放得下 */
+/* 電腦版投影填滿視窗，手機版則在視窗內顯示完整的 16:9 畫框 */
 .screen {
-  height: 100dvh;
+  --screen-width: 100vw;
+  --screen-height: 100dvh;
+  width: 100%;
+  height: var(--screen-height);
+  position: relative;
+  container: game-screen / size;
   overflow: hidden;
   font-size: clamp(16px, min(2.2vw, 3.8vh), 44px);
+  color: var(--color-paper);
+  background: radial-gradient(ellipse at 50% 32%, var(--color-knit-red), var(--color-night) 82%);
+}
+
+@media (pointer: coarse) and (max-width: 1024px) {
+  body:has(.page.screen) #root {
+    display: grid;
+    place-items: center;
+    min-height: 100dvh;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right)
+      env(safe-area-inset-bottom) env(safe-area-inset-left);
+    background: var(--color-ink);
+  }
+
+  .page.screen {
+    --screen-width: min(
+      calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right)),
+      calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9)
+    );
+    --screen-height: calc(var(--screen-width) * 9 / 16);
+    --px: max(1px, calc(var(--screen-width) * 0.003));
+    width: var(--screen-width);
+    min-height: 0;
+    padding: 0;
+    font-size: calc(var(--screen-width) * 0.021375);
+    text-size-adjust: none;
+    /* 讓原本貼齊整個投影的角標和斷線提示，改為貼齊手機內的畫框。 */
+    contain: layout paint;
+  }
 }
 
 .screen .title.big {
@@ -26,39 +60,180 @@
 }
 
 .lobby {
+  --knit-height: min(1.85em, calc(var(--screen-height) * 0.08));
+  position: relative;
   flex: 1;
+  min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-  align-items: center;
-  padding: 1.5em 2em;
-  gap: 2em;
+  align-content: center;
+  gap: 0.9em;
+  padding: calc(var(--knit-height) + 0.75em) 1.25em;
 }
 
-.lobby-left {
+.lobby::before,
+.lobby::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: var(--knit-height);
+  background: var(--color-knit-red) url("/screen/christmas-knit.png") repeat-x center / auto 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.lobby::before {
+  top: 0;
+}
+
+.lobby::after {
+  bottom: 0;
+}
+
+.lobby-illustrations {
+  position: absolute;
+  inset: var(--knit-height) 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.lobby-illustrations span {
+  position: absolute;
+  width: min(4.8em, 10cqw);
+  aspect-ratio: 1;
+  background-image: url("/screen/christmas-illustrations.png");
+  background-repeat: no-repeat;
+  background-size: 500% 100%;
+  image-rendering: pixelated;
+  opacity: 0.56;
+}
+
+.lobby-illustrations .lobby-snowflake {
+  width: min(2.15em, 5cqw);
+  top: 9%;
+  left: 8%;
+}
+
+.lobby-illustrations .lobby-snowflake-right {
+  top: 13%;
+  left: auto;
+  right: 7%;
+}
+
+.lobby-tree {
+  top: 27%;
+  left: 3%;
+  background-position: 25% center;
+}
+
+.lobby-santa {
+  top: 27%;
+  right: 3%;
+  background-position: 50% center;
+}
+
+.lobby-reindeer {
+  bottom: 10%;
+  left: 4%;
+  background-position: 75% center;
+}
+
+.lobby-snowman {
+  bottom: 10%;
+  right: 4%;
+  background-position: 100% center;
+}
+
+.lobby-heading,
+.lobby-content {
+  position: relative;
+}
+
+.lobby-heading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.35em, 2.5cqw, 1.25em);
+  text-align: center;
+}
+
+.lobby-heading::before,
+.lobby-heading::after {
+  content: "";
+  flex: 0 1 3em;
+  height: 0.5em;
+  background: var(--color-knit-trim);
+  clip-path: polygon(0 50%, 75% 50%, 75% 25%, 83% 25%, 83% 0, 92% 0, 92% 25%, 100% 25%,
+    100% 75%, 92% 75%, 92% 100%, 83% 100%, 83% 75%, 75% 75%, 75% 65%, 0 65%);
+}
+
+.lobby-heading::after {
+  transform: scaleX(-1);
+}
+
+.screen .lobby-heading .title {
+  color: var(--color-paper);
+  font-size: clamp(1.65em, 5.6cqw, 3em);
+}
+
+.lobby-heading .title small {
+  color: var(--color-signal);
+  font-size: 0.63em;
+  white-space: nowrap;
+}
+
+.lobby-content {
+  width: min(100%, 32em);
+  justify-self: center;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
+  gap: 1.1em;
+}
+
+.lobby-join,
+.lobby-groups {
+  min-width: 0;
+  padding: 0.85em 1em;
+  border: var(--px) solid var(--color-knit-trim);
+  box-shadow: var(--drop);
+}
+
+.lobby-join {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.75em;
-  min-width: 0;
+  justify-content: center;
+  gap: 0.55em;
+  background: var(--color-panel-lo);
 }
 
-.lobby-right h2 {
-  margin: 0 0 0.5em;
+.lobby-groups {
+  display: grid;
+  align-content: center;
+  gap: 0.45em;
+  background: var(--color-panel);
+}
+
+.lobby-groups h2 {
+  margin: 0;
   font-weight: normal;
 }
 
-.qr {
-  width: min(14em, 52vh);
+.lobby .qr {
+  width: min(100%, 9em, calc(var(--screen-height) * 0.33));
+  aspect-ratio: 1;
+  background: var(--color-knit-paper);
   image-rendering: pixelated;
-  box-shadow: var(--edge), var(--drop);
 }
 
 .join-url {
   margin: 0;
-  color: var(--color-paper);
+  color: var(--color-paper-dim);
+  font-size: 0.72em;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
-.lobby-right h2 b {
+.lobby-groups h2 b {
   color: var(--color-signal);
 }
 
@@ -68,15 +243,66 @@
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.4em;
+  gap: 0.18em;
 }
 
 .group-bars li {
   display: flex;
   justify-content: space-between;
-  gap: 1em;
-  font-size: 1.25em;
+  align-items: baseline;
+  gap: 0.5em;
+  padding: 0.12em 0.45em;
+  background: var(--color-panel-lo);
+  font-size: 1.1em;
   font-variant-numeric: tabular-nums;
+}
+
+.screen:has(.lobby) .sound-badge {
+  top: auto;
+  bottom: 0.3em;
+  font-size: 0.7em;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) and (max-width: 1024px) {
+  .lobby {
+    gap: 0.25em;
+    padding: calc(var(--knit-height) + 0.25em) 0.75em;
+  }
+
+  .screen .lobby-heading .title {
+    font-size: 2.05em;
+  }
+
+  .lobby-content {
+    width: 68%;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35em;
+  }
+
+  .lobby-join,
+  .lobby-groups {
+    padding: 0.28em 0.65em;
+    gap: 0.12em;
+  }
+
+  .lobby .qr {
+    width: min(100%, 6.35em);
+  }
+
+  .lobby-groups h2 {
+    font-size: 1.25em;
+  }
+
+  .group-bars {
+    gap: 0.08em;
+  }
+
+  .group-bars li {
+    padding-block: 0.1em;
+    font-size: 1em;
+    line-height: 1.18;
+  }
 }
 
 .question-show {
@@ -261,7 +487,7 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-aspect-ratio: 3/2) {
+@container game-screen (max-aspect-ratio: 3/2) {
   .question-body {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
@@ -315,7 +541,7 @@
 .reveal-map {
   min-width: 0;
   /* 地圖是 3:2；限制寬度讓整張地圖留在畫面裡 */
-  width: min(100%, calc((100dvh - 3em) * 1.5));
+  width: min(100%, calc((var(--screen-height) - 3em) * 1.5));
   justify-self: center;
 }
 
@@ -333,7 +559,7 @@
 
 .reveal-show .thumb {
   width: 100%;
-  max-height: 22vh;
+  max-height: calc(var(--screen-height) * 0.22);
   /* 備註很長時，縮小照片讓出空間 */
   min-height: 3em;
   flex-shrink: 1;
@@ -576,7 +802,7 @@
 }
 
 /* 4:3 投影：地圖放上面、說明排成一列放下面 */
-@media (max-aspect-ratio: 3/2) {
+@container game-screen (max-aspect-ratio: 3/2) {
   .reveal-show {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: minmax(0, 1fr) auto;
@@ -586,7 +812,7 @@
   }
 
   .reveal-map {
-    width: min(100%, calc((100dvh - 8.5em) * 1.5));
+    width: min(100%, calc((var(--screen-height) - 8.5em) * 1.5));
     align-self: center;
   }
 
@@ -798,7 +1024,7 @@
     transform: translateY(0) rotate(0);
   }
   to {
-    transform: translateY(110vh) rotate(540deg);
+    transform: translateY(calc(var(--screen-height) * 1.1)) rotate(540deg);
   }
 }
 

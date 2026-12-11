@@ -160,7 +160,7 @@ function SizeRow({ token, label, dpr }: { token: string; label: string; dpr: num
   return (
     <li>
       <span ref={ref} style={{ fontSize: `var(${token})` }}>
-        系館猜猜樂 123
+        GeoGuesser NTUGEO ver. 123
       </span>
       <small>
         <code>{token}</code> {label}：{Math.round(px * 100) / 100}px {sharp ? "✓ 銳利" : "✗ 會糊"}

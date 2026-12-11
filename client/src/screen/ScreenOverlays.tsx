@@ -33,7 +33,7 @@ export function ScreenOffline({ status, hasState }: { status: ConnStatus; hasSta
   if (!hasState && !long) {
     return (
       <div className="screen-boot">
-        <h1 className="title big">系館猜猜樂</h1>
+        <h1 className="title big">GeoGuesser NTUGEO ver.</h1>
         <p>正在連線到遊戲伺服器…</p>
       </div>
     );

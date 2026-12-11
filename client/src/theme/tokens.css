@@ -143,8 +143,19 @@
   --fs-title: 1.75rem;
   --fs-huge: 2.5rem;
 
-  /* 投影機會把顏色洗淡：次要文字調亮一點 */
-  --color-paper-dim: #ddd8c8;
+  /* 投影專用的聖誕配色 */
+  --color-night: #510f20;
+  --color-panel: #204a37;
+  --color-panel-hi: #35634b;
+  --color-panel-lo: #142e24;
+  --color-ink: #250c14;
+  --color-shadow: #310b17;
+  --color-paper: #fff3db;
+  --color-paper-dim: #eedcc2;
+  --color-signal: #ffdc90;
+  --color-knit-red: #892635;
+  --color-knit-trim: #d1ad82;
+  --color-knit-paper: #fffaf0;
 }
 
 @supports (width: round(nearest, 1px, 1px)) {

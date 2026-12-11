@@ -53,7 +53,7 @@ function Lobby({ view }: { view: ScreenView }) {
   const url = joinUrl(view.join);
   const [qr, setQr] = useState<string | null>(null);
   useEffect(() => {
-    QRCode.toDataURL(url, { margin: 1, width: 600 }).then(setQr, () => setQr(null));
+    QRCode.toDataURL(url, { margin: 4, width: 600 }).then(setQr, () => setQr(null));
   }, [url]);
 
   // 有人加入時「叮」一下
@@ -66,16 +66,28 @@ function Lobby({ view }: { view: ScreenView }) {
 
   return (
     <main className="lobby">
-      <div className="lobby-left">
-        <h1 className="title big">系館猜猜樂</h1>
-        {qr && <img className="qr" src={qr} alt="加入遊戲 QR code" />}
-        <p className="join-url">{url}</p>
+      <div className="lobby-illustrations" aria-hidden="true">
+        <span className="lobby-snowflake" />
+        <span className="lobby-snowflake lobby-snowflake-right" />
+        <span className="lobby-tree" />
+        <span className="lobby-santa" />
+        <span className="lobby-reindeer" />
+        <span className="lobby-snowman" />
       </div>
-      <div className="lobby-right">
-        <h2>
-          已加入 <b>{joined}</b> 人
-        </h2>
-        <GroupBars groups={view.groups} field="joined" />
+      <header className="lobby-heading">
+        <h1 className="title big">GeoGuesser <small>NTUGEO ver.</small></h1>
+      </header>
+      <div className="lobby-content">
+        <section className="lobby-join" aria-label="加入遊戲">
+          {qr && <img className="qr" src={qr} alt="加入遊戲 QR code" />}
+          <p className="join-url">{url}</p>
+        </section>
+        <section className="lobby-groups" aria-label="各組加入人數">
+          <h2>
+            已加入 <b>{joined}</b> 人
+          </h2>
+          <GroupBars groups={view.groups} field="joined" />
+        </section>
       </div>
     </main>
   );
@@ -87,7 +99,10 @@ function GroupBars({ groups, field }: { groups: GroupProgress[]; field: "joined"
     <ul className="group-bars">
       {groups.map((g) => (
         <li key={g.group}>
-          <span className="name" style={{ color: groupColor(g.group) }}>
+          <span
+            className="name"
+            style={{ color: `color-mix(in srgb, ${groupColor(g.group)} 75%, var(--color-paper))` }}
+          >
             {groupName(g.group)}
           </span>
           <span className="count">
