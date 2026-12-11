@@ -1,0 +1,112 @@
+/*
+ * 像素風基礎樣式。
+ * 中文像素字型「俐方體 11 號（Cubic 11）」：把字型檔放到 client/public/fonts/Cubic_11.woff2 即可生效。
+ */
+@font-face {
+  font-family: "Cubic11";
+  src: url("/fonts/Cubic_11.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  --bg: #1b1b2f;
+  --panel: #2a2a48;
+  --text: #f4f4f4;
+  --accent: #ffd34e;
+  --ok: #3ecf6e;
+  --warn: #ffb02e;
+  --bad: #ff5c5c;
+  --border: 4px solid #000;
+  --font: "Cubic11", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  image-rendering: pixelated;
+  -webkit-font-smoothing: none;
+}
+
+.page {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 16px;
+  text-align: center;
+}
+
+.title {
+  color: var(--accent);
+  text-shadow: 4px 4px 0 #000;
+  margin: 0;
+}
+
+.title.big {
+  font-size: 6vw;
+}
+
+.screen {
+  font-size: 2vw;
+}
+
+button,
+input {
+  font-family: var(--font);
+  font-size: 1rem;
+  padding: 10px 16px;
+  border: var(--border);
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: 4px 4px 0 #000;
+}
+
+button {
+  background: var(--accent);
+  color: #000;
+  cursor: pointer;
+}
+
+button:active {
+  transform: translate(4px, 4px);
+  box-shadow: none;
+}
+
+.conn-bar {
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  border-bottom: var(--border);
+  background: #000;
+}
+
+.conn-online {
+  color: var(--ok);
+}
+
+.conn-connecting {
+  color: var(--warn);
+}
+
+.conn-offline {
+  color: var(--bad);
+}

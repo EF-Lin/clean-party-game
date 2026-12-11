@@ -1,0 +1,17 @@
+# 依賴與建置產物
+node_modules/
+dist/
+*.tsbuildinfo
+
+# 本機資料（個資、題目、遊戲存檔）—— 絕對不要 commit
+data/
+asset/
+.env
+
+# 編輯器暫存
+*.un~
+*.swp
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
