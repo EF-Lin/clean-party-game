@@ -7,6 +7,8 @@ export interface Marker {
   color: string;
   /** pin：圖釘（玩家自己的）；dot：小圓點（其他人的）；star：正解 */
   kind?: "pin" | "dot" | "star";
+  /** 選用：額外的 class（投影揭曉用來做依組出現的動畫、放大標記）。不給就跟原本一樣 */
+  className?: string;
 }
 
 interface Props {
@@ -146,7 +148,7 @@ export function FloorMap({ floor, markers = [], line, onPick, zoomable = false }
         {markers.map((m, i) => (
           <span
             key={i}
-            className={`marker marker-${m.kind ?? "dot"}`}
+            className={`marker marker-${m.kind ?? "dot"}${m.className ? ` ${m.className}` : ""}`}
             style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%`, "--c": m.color } as CSSProperties}
           />
         ))}

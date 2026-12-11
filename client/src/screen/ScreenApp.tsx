@@ -1,19 +1,20 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { GROUPS } from "../../../shared/config.ts";
 import type { DrawResult, GroupProgress, ScreenView } from "../../../shared/types.ts";
 import { Roulette } from "../animations/Roulette.tsx";
-import { ConnectionBar } from "../components/ConnectionBar.tsx";
-import { FloorMap, type Marker } from "../components/FloorMap.tsx";
-import { Standings } from "../components/Standings.tsx";
-import { joinUrl, useCountdown, useGame } from "../connection.ts";
+import { joinUrl, useGame } from "../connection.ts";
 import { groupColor, groupName } from "../groups.ts";
+import { QuestionShow } from "./QuestionShow.tsx";
+import { RevealShow } from "./RevealShow.tsx";
+import { ScreenOffline, SoundBadge } from "./ScreenOverlays.tsx";
+import { FinalShow, LeaderboardShow } from "./StandingsShow.tsx";
+import { playSound } from "./sound.ts";
 
 /** 投影畫面：只顯示，不能操作 */
 export function ScreenApp() {
   const { status, state, clockOffset } = useGame<ScreenView>("screen");
 
-  let body: React.ReactNode = <main className="center">連線中…</main>;
+  let body: React.ReactNode = <main className="center" />;
   if (state) {
     switch (state.phase) {
       case "lobby":
@@ -24,27 +25,26 @@ export function ScreenApp() {
         body = <QuestionShow view={state} clockOffset={clockOffset} />;
         break;
       case "reveal":
-        body = <RevealShow view={state} />;
+        body = <RevealShow key={state.qIndex} view={state} />;
         break;
       case "draw":
         body = <DrawShow view={state} />;
         break;
       case "leaderboard":
+        body = <LeaderboardShow view={state} />;
+        break;
       case "final":
-        body = (
-          <main className="center">
-            <h1 className="title big">{state.phase === "final" ? "最終結果" : "目前排名"}</h1>
-            <Standings standings={state.standings} />
-          </main>
-        );
+        body = <FinalShow view={state} />;
         break;
     }
   }
 
   return (
     <div className="page screen">
-      {status !== "online" && <ConnectionBar status={status} />}
       {body}
+      {/* 疊在畫面上，不推擠版面 */}
+      <ScreenOffline status={status} hasState={!!state} />
+      <SoundBadge />
     </div>
   );
 }
@@ -56,6 +56,14 @@ function Lobby({ view }: { view: ScreenView }) {
     QRCode.toDataURL(url, { margin: 1, width: 600 }).then(setQr, () => setQr(null));
   }, [url]);
 
+  // 有人加入時「叮」一下
+  const joined = view.groups.reduce((n, g) => n + g.joined, 0);
+  const lastJoined = useRef(joined);
+  useEffect(() => {
+    if (joined > lastJoined.current) playSound("join");
+    lastJoined.current = joined;
+  }, [joined]);
+
   return (
     <main className="lobby">
       <div className="lobby-left">
@@ -64,14 +72,16 @@ function Lobby({ view }: { view: ScreenView }) {
         <p className="join-url">{url}</p>
       </div>
       <div className="lobby-right">
-        <h2>已加入</h2>
+        <h2>
+          已加入 <b>{joined}</b> 人
+        </h2>
         <GroupBars groups={view.groups} field="joined" />
       </div>
     </main>
   );
 }
 
-/** 各組人數（已加入 / 已作答） */
+/** 各組人數（已加入） */
 function GroupBars({ groups, field }: { groups: GroupProgress[]; field: "joined" | "answered" }) {
   return (
     <ul className="group-bars">
@@ -89,98 +99,13 @@ function GroupBars({ groups, field }: { groups: GroupProgress[]; field: "joined"
   );
 }
 
-function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOffset: number }) {
-  const left = useCountdown(view.deadline, clockOffset);
-  const locked = view.phase === "locked";
-  return (
-    <main className="question-show">
-      <header>
-        <span>
-          第 {view.qIndex + 1} / {view.qTotal} 題{view.mode === "board" && <span className="tag">黑板模式</span>}
-        </span>
-        <span className={`countdown ${!locked && left !== null && left <= 5 ? "urgent" : ""}`}>
-          {locked ? "時間到" : `${left ?? "-"}`}
-        </span>
-      </header>
-      {view.imageUrl && <img className="question-image" src={view.imageUrl} alt="題目照片" />}
-      {view.mode === "board" ? (
-        <footer>
-          <span>代表</span>
-          <ul className="group-bars">
-            {view.draws.map((d) => (
-              <li key={d.seq}>
-                <span style={{ color: groupColor(d.group) }}>{groupName(d.group)}</span>
-                <span>{d.winnerName ?? "—"}</span>
-              </li>
-            ))}
-          </ul>
-        </footer>
-      ) : (
-        <footer>
-          <span>已作答</span>
-          <GroupBars groups={view.groups} field="answered" />
-        </footer>
-      )}
-    </main>
-  );
-}
-
-function RevealShow({ view }: { view: ScreenView }) {
-  const r = view.reveal;
-  if (!r) return null;
-  const floor = r.answer.floor;
-  const onFloor = view.guesses.filter((g) => g.point.floor === floor);
-  const markers: Marker[] = [
-    ...onFloor.map((g) => ({ x: g.point.x, y: g.point.y, color: groupColor(g.group), kind: "dot" as const })),
-    { x: r.answer.x, y: r.answer.y, color: "var(--color-signal)", kind: "star" },
-  ];
-  const wrongFloor = view.guesses.length - onFloor.length;
-
-  return (
-    <main className="reveal-show">
-      <div className="reveal-map">
-        <FloorMap floor={floor} markers={markers} />
-      </div>
-      <aside>
-        {view.imageUrl && <img className="thumb" src={view.imageUrl} alt="題目照片" />}
-        <h1 className="title">{r.answerName}</h1>
-        <p>{floor}</p>
-        {r.note && <p className="note">{r.note}</p>}
-        <ul className="legend">
-          {GROUPS.map((g) => (
-            <li key={g.id}>
-              <span className="dot" style={{ background: g.color }} />
-              {g.name}
-            </li>
-          ))}
-        </ul>
-        {view.mode === "board" ? (
-          <ul className="draw-done">
-            {view.draws.map((d) => (
-              <li key={d.seq}>
-                <span style={{ color: groupColor(d.group) }}>{groupName(d.group)}</span>
-                <span>{d.winnerName ?? "—"}</span>
-                <span>{d.score.toLocaleString()}</span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="hint">
-            共 {view.guesses.length} 人作答，{wrongFloor} 人猜錯樓層
-          </p>
-        )}
-      </aside>
-    </main>
-  );
-}
-
 function DrawShow({ view }: { view: ScreenView }) {
   const current = view.draws[view.draws.length - 1];
   const done = view.draws.slice(0, -1);
   // 黑板模式：這時候是在抽「上台的代表」，還沒有分數
   const board = view.mode === "board";
   return (
-    <main className="draw-show">
+    <main className={`draw-show${current ? "" : " intro"}`}>
       {current ? (
         <DrawCurrent key={current.seq} draw={current} board={board} />
       ) : (
@@ -190,15 +115,17 @@ function DrawShow({ view }: { view: ScreenView }) {
           <p>每組抽出一位代表，上台在黑板上作答！</p>
         </section>
       )}
-      <ul className="draw-done">
-        {done.map((d) => (
-          <li key={d.seq}>
-            <span style={{ color: groupColor(d.group) }}>{groupName(d.group)}</span>
-            <span>{d.winnerName ?? (board ? "（沒有成員）" : "（無人作答）")}</span>
-            {!board && <span>{d.score.toLocaleString()}</span>}
-          </li>
-        ))}
-      </ul>
+      {current && (
+        <ul className="draw-done">
+          {done.map((d) => (
+            <li key={d.seq}>
+              <span style={{ color: groupColor(d.group) }}>{groupName(d.group)}</span>
+              <span>{d.winnerName ?? (board ? "（沒有成員）" : "（無人作答）")}</span>
+              {!board && <span>{d.score.toLocaleString()}</span>}
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   );
 }

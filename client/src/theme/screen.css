@@ -55,8 +55,11 @@
 
 .join-url {
   margin: 0;
-  font-size: 0.75em;
-  color: var(--color-paper-dim);
+  color: var(--color-paper);
+}
+
+.lobby-right h2 b {
+  color: var(--color-signal);
 }
 
 .group-bars {
@@ -83,8 +86,7 @@
   min-height: 0;
 }
 
-.question-show header,
-.question-show footer {
+.question-show header {
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -100,34 +102,211 @@
   gap: 0.5em;
 }
 
-.question-show footer .group-bars {
-  flex-direction: row;
-  flex-wrap: wrap;
-  gap: 0.4em 1.25em;
-}
-
-.question-show footer .group-bars li {
-  font-size: 0.875em;
-  gap: 0.4em;
-}
-
 .question-show .countdown {
-  font-size: 2em;
+  font-size: 2.5em;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+  transform-origin: 100% 50%;
+}
+
+/* 最後 5 秒：變紅並「跳動」（只用 scale，不用變淡；變淡在投影上更看不清楚） */
+.screen .countdown.urgent {
+  color: var(--color-bad);
+  animation: urgent-pulse 1s steps(2) infinite;
+}
+
+@keyframes urgent-pulse {
+  50% {
+    scale: 1.2;
+  }
+}
+
+/* 時間條：從滿格一格一格縮到 0（時間長度、起點由 QuestionShow.tsx 依伺服器時間設定） */
+.time-bar {
+  height: 0.5em;
+  background: var(--color-panel-lo);
+  box-shadow: 0 var(--px) 0 0 var(--color-ink);
+  overflow: hidden;
+}
+
+.time-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--color-signal);
+  transform-origin: left;
+  animation-name: time-drain;
+  animation-fill-mode: both;
+}
+
+.time-bar.urgent > span {
+  background: var(--color-bad);
+}
+
+@keyframes time-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.question-stage {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  display: grid;
 }
 
 .question-image {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+/* 時間到：蓋在照片上的像素印章 */
+.stamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  rotate: -8deg;
+  padding: 0.2em 0.6em;
+  font-size: 3em;
+  color: var(--color-bad);
+  background: var(--color-ink);
+  box-shadow:
+    0 0 0 var(--px) var(--color-bad),
+    0 0 0 calc(2 * var(--px)) var(--color-ink);
+  animation: stamp-in 360ms steps(4) both;
+}
+
+@keyframes stamp-in {
+  from {
+    opacity: 0;
+    scale: 2.2;
+  }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+/* 作答進度：16:9 放在照片右側直欄（照片多半是 4:3，兩側本來就空著）；4:3 放在下方一排 */
+.question-body {
   flex: 1;
   min-height: 0;
-  width: 100%;
-  object-fit: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.progress {
+  width: 9.5em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 0.6em 0.8em;
+  background: var(--color-ink);
+}
+
+.progress-title {
+  margin: 0;
+  white-space: nowrap;
+}
+
+.progress-title b {
+  font-weight: normal;
+  font-size: 1.25em;
+  color: var(--color-signal);
+}
+
+.answered-bars {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6em;
+  font-variant-numeric: tabular-nums;
+}
+
+.answered-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.2em 0.4em;
+}
+
+.answered-bars .count {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+.answered-bars .meter {
+  grid-column: 1 / -1;
+  height: 0.4em;
+  background: var(--color-panel-lo);
+  box-shadow: var(--edge);
+  overflow: hidden;
+}
+
+/* 黑板模式：組名在上、代表姓名在下 */
+.answered-bars.reps li {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.answered-bars .rep {
+  overflow-wrap: anywhere;
+}
+
+@media (max-aspect-ratio: 3/2) {
+  .question-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .progress {
+    width: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 1em;
+    padding: 0.4em 1em;
+  }
+
+  .progress .answered-bars {
+    flex: 1;
+    flex-direction: row;
+    gap: 1em;
+  }
+
+  .progress .answered-bars li {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+.answered-bars .meter span {
+  display: block;
+  height: 100%;
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+  /* 有人作答時彈一下（每次人數變動會重新掛載） */
+  animation: meter-bump 300ms steps(3);
+}
+
+@keyframes meter-bump {
+  from {
+    scale: 1 2;
+  }
 }
 
 .reveal-show {
   flex: 1;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.25fr);
   gap: 1.5em;
   padding: 1em 1.5em;
   align-items: center;
@@ -143,7 +322,8 @@
 .reveal-show aside {
   display: flex;
   flex-direction: column;
-  gap: 0.4em;
+  gap: 0.35em;
+  max-height: 100%;
   min-width: 0;
 }
 
@@ -153,17 +333,57 @@
 
 .reveal-show .thumb {
   width: 100%;
-  max-height: 28vh;
+  max-height: 22vh;
+  /* 備註很長時，縮小照片讓出空間 */
+  min-height: 3em;
+  flex-shrink: 1;
   object-fit: cover;
   box-shadow: var(--edge);
 }
 
 .reveal-show .title {
-  font-size: 1.5em;
+  font-size: 1.75em;
+}
+
+.reveal-show .reveal-answer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2em;
+}
+
+.reveal-label {
+  color: var(--color-signal);
 }
 
 .note {
-  font-size: 0.8em;
+  color: var(--color-paper);
+}
+
+.reveal-best ol {
+  list-style: none;
+  padding: 0;
+  margin: 0.2em 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15em;
+}
+
+.reveal-best li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75em;
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal-best .who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.reveal-best small {
+  margin-left: 0.4em;
+  font-size: 1em;
+  color: var(--color-paper);
 }
 
 .legend {
@@ -173,7 +393,6 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.25em 0.75em;
-  font-size: 0.75em;
 }
 
 .legend .dot {
@@ -225,4 +444,461 @@
 
 .big-score.screen-score {
   font-size: 2em;
+}
+
+/* 黑板模式開場（還沒抽任何一組）：置中 */
+.draw-show.intro {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* 投影上不用比 1em 小的字、也不用灰字 */
+.screen .tag {
+  font-size: 1em;
+}
+
+.screen .hint {
+  font-size: 1em;
+  color: var(--color-paper);
+}
+
+.screen .roulette-count {
+  font-size: 1em;
+  color: var(--color-paper);
+}
+
+/* ───────── 揭曉：落點依組出現、正解顯眼 ───────── */
+
+/* 落點跟著投影字級放大（原本固定 16px） */
+.reveal-map .marker-dot {
+  width: 0.7em;
+  height: 0.7em;
+  border-width: 0.12em;
+}
+
+/* 正解：黃星（上）＋黑星（墊在下面當外框）＋脈動的光圈 */
+.reveal-map .marker.answer-star {
+  width: 2.4em;
+  height: 2.4em;
+  filter: none;
+  z-index: 4;
+}
+
+.reveal-map .marker.answer-star-edge {
+  width: 3.2em;
+  height: 3.2em;
+  filter: none;
+  z-index: 3;
+}
+
+.reveal-map .marker.answer-ring {
+  width: 3.6em;
+  height: 3.6em;
+  background: transparent;
+  border: 0.2em solid var(--color-paper);
+  box-shadow:
+    0 0 0 0.15em var(--color-ink),
+    inset 0 0 0 0.15em var(--color-ink);
+  z-index: 2;
+  opacity: 0;
+  animation: ring-pulse 1.2s steps(6) 1.8s infinite;
+}
+
+@keyframes ring-pulse {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.8;
+  }
+}
+
+/* 落點一組一組出現（間隔要跟 RevealShow.tsx 的 GROUP_STEP_MS 一致） */
+.reveal-dot {
+  animation: dot-in 240ms steps(3) both;
+}
+
+.reveal-g1 {
+  animation-delay: 300ms;
+}
+
+.reveal-g2 {
+  animation-delay: 600ms;
+}
+
+.reveal-g3 {
+  animation-delay: 900ms;
+}
+
+.reveal-g4 {
+  animation-delay: 1200ms;
+}
+
+@keyframes dot-in {
+  from {
+    opacity: 0;
+    scale: 2.5;
+  }
+}
+
+/* 落點都出現之後：正解、名稱、本題最佳（時間要跟 RevealShow.tsx 的 ANSWER_AT_MS 一致） */
+.reveal-late {
+  animation: late-in 300ms steps(3) 1.8s both;
+}
+
+@keyframes late-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5em;
+  }
+}
+
+.reveal-map .reveal-late.answer-star,
+.reveal-map .reveal-late.answer-star-edge {
+  animation: star-drop 400ms steps(4) 1.8s both;
+}
+
+@keyframes star-drop {
+  from {
+    opacity: 0;
+    translate: 0 -4em;
+    scale: 1.6;
+  }
+  70% {
+    opacity: 1;
+    translate: 0 0.3em;
+  }
+}
+
+.reveal-stat {
+  color: var(--color-paper);
+}
+
+/* 4:3 投影：地圖放上面、說明排成一列放下面 */
+@media (max-aspect-ratio: 3/2) {
+  .reveal-show {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.6em;
+    padding: 0.6em 1em;
+    align-items: stretch;
+  }
+
+  .reveal-map {
+    width: min(100%, calc((100dvh - 8.5em) * 1.5));
+    align-self: center;
+  }
+
+  .reveal-show aside {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 1.5em;
+  }
+
+  .reveal-show aside > * {
+    flex: 1;
+  }
+
+  .reveal-show .thumb,
+  .reveal-show .legend,
+  .reveal-show .reveal-stat {
+    display: none;
+  }
+}
+
+/* ───────── 排行榜與總結算 ───────── */
+
+.standings-sub {
+  color: var(--color-paper);
+}
+
+/* 投影的排行榜：每一列用 transform 定位，名次改變時滑到新位置 */
+.screen .standings-stage {
+  --row-h: 2.1em;
+  position: relative;
+  z-index: 1;
+  /* 寬度跟著投影字級縮放（1920×1080 也不會擠成一條） */
+  width: min(100%, 32em);
+  height: calc(var(--n, 5) * var(--row-h));
+  font-size: 1.15em;
+}
+
+.screen .standings-stage li {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--row-h) - 0.3em);
+  grid-template-columns: 3em 5.5em minmax(0, 1fr) 5.5em 5em;
+  transform: translateY(calc(var(--i, 0) * var(--row-h)));
+  transition: transform 700ms steps(7);
+}
+
+.screen .final-show .standings-stage li {
+  grid-template-columns: 3em 5.5em minmax(0, 1fr) 5.5em;
+}
+
+.screen .standings-stage .rank {
+  display: flex;
+  align-items: center;
+  gap: 0.2em;
+}
+
+.screen .standings-stage .bar {
+  height: 1em;
+}
+
+/* 本題 +多少 */
+.standings .delta {
+  text-align: right;
+  color: var(--color-ok);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+}
+
+.standings .delta.on {
+  opacity: 1;
+  animation: delta-pop 300ms steps(3);
+}
+
+.standings .delta.zero {
+  color: var(--color-paper);
+}
+
+@keyframes delta-pop {
+  from {
+    opacity: 0;
+    scale: 1.8;
+  }
+}
+
+/* 名次上升：▲ ＋整列閃一下 */
+.rank-up {
+  width: 0.6em;
+  height: 0.5em;
+  background: var(--color-ok);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+.screen .standings-stage li.up::before {
+  content: "";
+  position: absolute;
+  inset: -0.15em -0.3em;
+  z-index: -1;
+  background: var(--color-signal);
+  opacity: 0;
+  animation: up-flash 900ms steps(6) 700ms;
+}
+
+@keyframes up-flash {
+  0%,
+  33%,
+  66% {
+    opacity: 0.35;
+  }
+  16%,
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 總結算：還沒揭曉的列 */
+.standings li.hidden {
+  opacity: 0.45;
+}
+
+.standings li.hidden .bar {
+  background: var(--color-panel);
+}
+
+/* 剛揭曉的列翻出來 */
+.screen .standings-stage li.shown {
+  animation: row-flip 500ms steps(5) both;
+}
+
+@keyframes row-flip {
+  from {
+    opacity: 0;
+    scale: 1 0;
+  }
+}
+
+.screen .standings li.champ {
+  box-shadow: 0 0 0 var(--px) var(--color-signal);
+}
+
+/* 冠軍橫幅 */
+.champion {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-size: 1.5em;
+  animation: champ-in 600ms steps(6) both;
+}
+
+.champion-label {
+  color: var(--color-signal);
+}
+
+.champion-name {
+  font-size: 1.5em;
+}
+
+.crown {
+  width: 1.5em;
+  height: 1.1em;
+  background: var(--color-signal);
+  clip-path: polygon(0 100%, 0 20%, 25% 55%, 50% 0, 75% 55%, 100% 20%, 100% 100%);
+}
+
+@keyframes champ-in {
+  0% {
+    opacity: 0;
+    scale: 0.3;
+  }
+  70% {
+    opacity: 1;
+    scale: 1.15;
+  }
+  100% {
+    scale: 1;
+  }
+}
+
+/* 像素彩帶 */
+.confetti {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  /* 在排行榜後面，不擋住名次與分數 */
+  z-index: 0;
+}
+
+.final-show > .title {
+  position: relative;
+  z-index: 1;
+}
+
+.confetti span {
+  position: absolute;
+  top: -1em;
+  width: calc(var(--size, 1) * 0.4em);
+  height: calc(var(--size, 1) * 0.4em);
+  animation-name: confetti-fall;
+  animation-timing-function: steps(24);
+  animation-iteration-count: infinite;
+  animation-fill-mode: backwards;
+}
+
+@keyframes confetti-fall {
+  from {
+    transform: translateY(0) rotate(0);
+  }
+  to {
+    transform: translateY(110vh) rotate(540deg);
+  }
+}
+
+/* ───────── 斷線提示（疊在畫面上，不推擠版面） ───────── */
+
+.screen-boot,
+.screen-offline {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6em;
+  padding: 2em;
+  text-align: center;
+}
+
+.screen-boot {
+  z-index: 50;
+  background: var(--color-night);
+}
+
+.screen-boot p,
+.screen-offline p {
+  margin: 0;
+  font-size: 1.25em;
+}
+
+.screen-offline {
+  z-index: 55;
+  background: color-mix(in srgb, var(--color-ink) 88%, transparent);
+  animation: late-in 300ms steps(3) both;
+}
+
+.screen-offline .title {
+  color: var(--color-bad);
+}
+
+.screen-reconnect {
+  position: fixed;
+  top: 0.5em;
+  right: 0.5em;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.6em;
+  background: var(--color-ink);
+  color: var(--color-warn);
+  box-shadow: 0 0 0 var(--px) var(--color-warn);
+}
+
+.screen-reconnect-dot {
+  width: 0.5em;
+  height: 0.5em;
+  background: var(--color-warn);
+  animation: reconnect-blink 1s steps(2) infinite;
+}
+
+@keyframes reconnect-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ───────── 音效角標 ───────── */
+
+/* 放在上方中央：各畫面這個位置都是空的，不會蓋住資訊 */
+.sound-badge {
+  position: fixed;
+  left: 50%;
+  top: 0.4em;
+  translate: -50% 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.2em 0.6em;
+  background: var(--color-ink);
+  color: var(--color-signal);
+  box-shadow: var(--edge);
+}
+
+.sound-icon {
+  width: 0.9em;
+  height: 0.9em;
+  background: var(--color-signal);
+  clip-path: polygon(0 30%, 35% 30%, 75% 0, 75% 100%, 35% 70%, 0 70%);
+}
+
+/* ───────── 減少動態效果（網址 ?motion=reduce → <html data-motion="reduce">） ───────── */
+
+/* 時間條是資訊不是裝飾，保留（QuestionShow 會改成每秒一格） */
+:root[data-motion="reduce"] .screen *:not(.time-bar > span),
+:root[data-motion="reduce"] .screen *::before {
+  animation: none !important;
+  transition: none !important;
+}
+
+:root[data-motion="reduce"] .screen .answer-ring {
+  opacity: 1;
 }
