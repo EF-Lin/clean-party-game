@@ -153,6 +153,15 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
   );
 
   let body: React.ReactNode;
+  // 黑板模式：手機只是看結果，作答在黑板上
+  if (view.mode === "board" && ["draw", "question", "locked", "reveal"].includes(view.phase)) {
+    return (
+      <>
+        {header}
+        <BoardStatus view={view} />
+      </>
+    );
+  }
   switch (view.phase) {
     case "lobby":
       body = (
@@ -349,6 +358,46 @@ function DrawStatus({ view }: { view: PlayerView }) {
         </>
       ) : (
         <h1 className="title">這題你們組沒人作答 😢</h1>
+      )}
+    </main>
+  );
+}
+
+/** 黑板模式：顯示我們組的代表（等投影的輪盤轉完才公布） */
+function BoardStatus({ view }: { view: PlayerView }) {
+  const me = view.me!;
+  const mine = view.draws.find((d) => d.group === me.group);
+  const latest = view.draws[view.draws.length - 1];
+  const isLatest = mine && mine.seq === latest?.seq && view.phase === "draw";
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    setReady(false);
+    const t = setTimeout(() => setReady(true), ROULETTE_DELAY);
+    return () => clearTimeout(t);
+  }, [latest?.seq]);
+
+  const shown = mine && (!isLatest || ready);
+  return (
+    <main className="center">
+      <h1 className="title">🖍 黑板模式</h1>
+      <p>這題每組派一位代表上台，在黑板上作答。看前面！</p>
+      {!shown ? (
+        <p className="hint">{groupName(me.group)} 的代表抽籤中…</p>
+      ) : mine.winnerId === me.id ? (
+        <>
+          <h2 className="title">🎯 你是 {groupName(me.group)} 的代表！</h2>
+          {view.phase === "draw" && <p>請上台！</p>}
+        </>
+      ) : (
+        <p>
+          {groupName(me.group)} 的代表：<strong>{mine.winnerName ?? "（沒有人）"}</strong>
+        </p>
+      )}
+      {view.phase === "reveal" && mine && view.reveal && (
+        <>
+          <p>正解：{view.reveal.answerName}</p>
+          <p className="big-score">{mine.score.toLocaleString()} 分</p>
+        </>
       )}
     </main>
   );

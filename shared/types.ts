@@ -20,6 +20,9 @@ export type Phase =
 
 export type Role = "player" | "screen" | "admin";
 
+/** phone：玩家用手機作答；board：黑板模式（先抽代表，代表上台在黑板作答，主持人代為輸入） */
+export type QuestionMode = "phone" | "board";
+
 /** 題目（完整版，只有伺服器與管理員看得到正解） */
 export interface Question {
   id: string;
@@ -76,6 +79,8 @@ export interface CommonView {
   /** 伺服器送出這份狀態時的時間，前端用來校正時差 */
   serverNow: number;
   phase: Phase;
+  /** 目前這一題的模式 */
+  mode: QuestionMode;
   /** 第幾題（從 0 開始）；大廳時為 -1 */
   qIndex: number;
   qTotal: number;
@@ -160,6 +165,10 @@ export interface AdminView extends CommonView {
   playlist: string[];
   played: PlayedQuestion[];
   adjustments: Partial<Record<GroupId, number>>;
+  /** 接下來開始的題目是否用黑板模式 */
+  boardMode: boolean;
+  /** 黑板模式：主持人已輸入的各組答案（null = 放棄） */
+  boardEntries: Partial<Record<GroupId, MapPoint | null>>;
   bankSize: number;
   groups: GroupProgress[];
   players: AdminPlayerRow[];

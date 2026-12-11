@@ -11,6 +11,7 @@ import type {
   PlayerView,
   PublicPlayer,
   Question,
+  QuestionMode,
   QuestionPlan,
   ScreenView,
   SubmitAck,
@@ -54,6 +55,12 @@ interface Persisted {
   rev: number;
   /** 本場出題設定（新遊戲不會清掉） */
   plan: QuestionPlan;
+  /** 接下來開始的題目是否用黑板模式（主持人切換） */
+  boardMode: boolean;
+  /** 每一題實際使用的模式 */
+  modes: Record<number, QuestionMode>;
+  /** 黑板模式：主持人輸入的各組答案（null = 放棄） */
+  board: Record<number, Partial<Record<GroupId, MapPoint | null>>>;
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -92,6 +99,9 @@ export class Game {
         drawSeq: saved.drawSeq ?? 0,
         rev: saved.rev ?? 0,
         plan: saved.plan ?? { ids: [], shuffle: false, count: null },
+        boardMode: saved.boardMode ?? false,
+        modes: saved.modes ?? {},
+        board: saved.board ?? {},
       };
       // 名單有新增的人就補進來；既有的人保留綁定狀態
       const known = new Set(saved.players.map((p) => p.id));
@@ -115,6 +125,9 @@ export class Game {
         drawSeq: 0,
         rev: 0,
         plan: { ids: [], shuffle: false, count: null },
+        boardMode: false,
+        modes: {},
+        board: {},
       };
     }
   }
@@ -181,19 +194,49 @@ export class Game {
     );
   }
 
-  private startQuestion(qIndex: number) {
+  private get mode(): QuestionMode {
+    return this.s.modes[this.s.qIndex] ?? "phone";
+  }
+
+  /**
+   * 開始一題。
+   * 一般模式：直接出題倒數。
+   * 黑板模式：先進入「抽代表」階段，五組都抽完才出題倒數。
+   */
+  private beginQuestion(qIndex: number) {
     this.s.qIndex = qIndex;
-    this.s.phase = "question";
     this.s.answers[qIndex] = {};
     this.s.draws[qIndex] = [];
+    this.s.modes[qIndex] = this.s.boardMode ? "board" : "phone";
+    this.s.board[qIndex] = {};
+    if (this.s.boardMode) {
+      this.s.phase = "draw";
+      this.s.deadline = null;
+      this.scheduleLock();
+    } else {
+      this.startCountdown();
+    }
+  }
+
+  /** 出題並開始倒數 */
+  private startCountdown() {
+    this.s.phase = "question";
     this.s.deadline = Date.now() + this.timeLimit * 1000;
     this.scheduleLock();
+  }
+
+  /** 黑板模式：還沒輸入答案的組別（沒有代表的組別視為已放棄） */
+  private missingBoardGroups(): string[] {
+    const entries = this.s.board[this.s.qIndex] ?? {};
+    return this.drawsOf()
+      .filter((d) => d.winnerId !== null && !(d.group in entries))
+      .map((d) => GROUPS.find((g) => g.id === d.group)!.name);
   }
 
   /** 前往下一題；沒有下一題就到總結算 */
   private gotoNext() {
     if (this.s.qIndex + 1 < this.s.playlist.length) {
-      this.startQuestion(this.s.qIndex + 1);
+      this.beginQuestion(this.s.qIndex + 1);
     } else {
       this.s.phase = "final";
       this.s.deadline = null;
@@ -201,10 +244,15 @@ export class Game {
     }
   }
 
-  /** 從某組這題有作答、沒被剔除的人裡抽一位 */
+  /**
+   * 抽一組的代表。
+   * 一般模式：從這題有作答、沒被剔除的人裡抽。
+   * 黑板模式：還沒作答，從這組所有沒被剔除的人裡抽（不用手機也能被抽到）。
+   */
   private makeDraw(group: GroupId, exclude?: string | null): DrawResult {
     const answers = this.answersOf();
-    const pool = this.s.players.filter((p) => p.group === group && !p.kicked && answers[p.id]);
+    const board = this.mode === "board";
+    const pool = this.s.players.filter((p) => p.group === group && !p.kicked && (board || answers[p.id]));
     // 重抽時盡量不要抽到同一個人
     const pickFrom = pool.length > 1 && exclude ? pool.filter((p) => p.id !== exclude) : pool;
     const winner = pickFrom.length ? pickFrom[Math.floor(Math.random() * pickFrom.length)] : null;
@@ -214,7 +262,7 @@ export class Game {
       candidates: pool.map((p) => p.name),
       winnerId: winner?.id ?? null,
       winnerName: winner?.name ?? null,
-      score: winner ? answers[winner.id].score : 0,
+      score: winner && answers[winner.id] ? answers[winner.id].score : 0,
     };
   }
 
@@ -258,6 +306,7 @@ export class Game {
     const p = this.byToken(token);
     if (!p) return fail("你目前無法作答，請找主持人");
     if (qIndex !== this.s.qIndex) return fail("這一題已經結束了");
+    if (this.mode === "board") return fail("這題是黑板模式，請看前面！");
     const answers = this.answersOf();
     // 重送的答案：已經收過就直接回 ok（同一題只記錄一次）
     if (answers[p.id]) return OK;
@@ -295,21 +344,34 @@ export class Game {
         const ids = this.planIds(true);
         if (ids.length === 0) return fail("沒有可以出的題目，請先在題庫新增題目");
         this.s.playlist = ids;
-        this.startQuestion(0);
+        this.beginQuestion(0);
         break;
       }
       case "question":
         return this.lock();
-      case "locked":
+      case "locked": {
+        if (this.mode === "board") {
+          const missing = this.missingBoardGroups();
+          if (missing.length) return fail(`還沒輸入答案：${missing.join("、")}`);
+        }
         this.s.phase = "reveal";
         break;
+      }
       case "reveal":
       case "draw": {
         const draws = this.drawsOf();
+        // 黑板模式揭曉時，分數已經由主持人輸入算好，直接看排行榜
+        if (this.mode === "board" && this.s.phase === "reveal") {
+          this.s.phase = "leaderboard";
+          break;
+        }
         const next = GROUPS.find((g) => !draws.some((d) => d.group === g.id));
         if (next) {
           draws.push(this.makeDraw(next.id));
           this.s.phase = "draw";
+        } else if (this.mode === "board") {
+          // 黑板模式：五組代表都抽完 → 出題倒數
+          this.startCountdown();
         } else {
           this.s.phase = "leaderboard";
         }
@@ -352,9 +414,55 @@ export class Game {
     return OK;
   }
 
+  /** 切換「接下來的題目用黑板模式」 */
+  setBoardMode(on: unknown): ActionResult {
+    this.s.boardMode = on === true;
+    this.changed();
+    return OK;
+  }
+
+  /**
+   * 黑板模式：主持人輸入某組代表在黑板上標的位置。point = null 表示放棄（0 分）。
+   * 出題中或鎖定後都可以輸入，揭曉前都可以改。
+   */
+  boardAnswer(group: unknown, point: unknown): ActionResult {
+    if (this.mode !== "board") return fail("這題不是黑板模式");
+    if (this.s.phase !== "question" && this.s.phase !== "locked") return fail("現在不能輸入答案");
+    if (!isGroup(group)) return fail("組別錯誤");
+    const d = this.drawsOf().find((x) => x.group === group);
+    if (!d || !d.winnerId) return fail("這組沒有代表");
+    if (point !== null && !isValidPoint(point, FLOORS)) return fail("座標格式錯誤");
+    const answers = this.answersOf();
+    const entries = (this.s.board[this.s.qIndex] ??= {});
+    if (point === null) {
+      entries[group] = null;
+      delete answers[d.winnerId];
+      d.score = 0;
+    } else {
+      const q = this.question!;
+      const answer: MapPoint = { floor: q.floor, x: q.x, y: q.y };
+      const p: MapPoint = { floor: point.floor, x: point.x, y: point.y };
+      entries[group] = p;
+      // 存成代表的答案：揭曉畫面、計分、存檔檢查都跟一般模式共用
+      answers[d.winnerId] = {
+        point: p,
+        score: score(p, answer),
+        distance: p.floor === q.floor ? distance(p, answer) : -1,
+      };
+      d.score = answers[d.winnerId].score;
+    }
+    this.changed();
+    return OK;
+  }
+
   /** 重抽某一組（本題）。投影會重播輪盤 */
   redraw(group: unknown): ActionResult {
-    if (this.s.phase !== "draw" && this.s.phase !== "leaderboard") return fail("現在不是抽籤階段");
+    if (this.mode === "board") {
+      // 黑板模式只能在出題前（抽代表階段）重抽，例如被抽到的人不在現場
+      if (this.s.phase !== "draw") return fail("黑板模式只能在出題前重抽代表");
+    } else if (this.s.phase !== "draw" && this.s.phase !== "leaderboard") {
+      return fail("現在不是抽籤階段");
+    }
     if (!isGroup(group)) return fail("組別錯誤");
     const draws = this.drawsOf();
     const i = draws.findIndex((d) => d.group === group);
@@ -378,6 +486,8 @@ export class Game {
       draws: {},
       adjustments: {},
       voided: [],
+      modes: {},
+      board: {},
     } satisfies Partial<Persisted>);
     this.scheduleLock();
     this.stepped();
@@ -540,6 +650,8 @@ export class Game {
   }
 
   private revealed(): boolean {
+    // 黑板模式的「抽代表」在出題前，這時還不能公開正解
+    if (this.mode === "board" && this.s.phase === "draw") return false;
     return ["reveal", "draw", "leaderboard"].includes(this.s.phase);
   }
 
@@ -549,6 +661,7 @@ export class Game {
     return {
       serverNow: Date.now(),
       phase: this.s.phase,
+      mode: this.s.phase === "lobby" ? (this.s.boardMode ? "board" : "phone") : this.mode,
       qIndex: this.s.qIndex,
       qTotal: this.s.playlist.length,
       deadline: this.s.deadline,
@@ -615,6 +728,8 @@ export class Game {
       groups: this.groupProgress(),
       join: this.join,
       adjustments: this.s.adjustments,
+      boardMode: this.s.boardMode,
+      boardEntries: this.s.board[this.s.qIndex] ?? {},
       played: Object.keys(this.s.draws)
         .map(Number)
         .filter((qi) => qi <= this.s.qIndex)

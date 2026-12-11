@@ -6,6 +6,7 @@ import { ConnectionBar } from "../components/ConnectionBar.tsx";
 import { FloorMap } from "../components/FloorMap.tsx";
 import { joinUrl, useCountdown, useGame } from "../connection.ts";
 import { groupColor, groupName } from "../groups.ts";
+import { BoardInputPanel } from "./BoardInputPanel.tsx";
 import { PlanPanel } from "./PlanPanel.tsx";
 import { QuestionBank } from "./QuestionBank.tsx";
 
@@ -67,20 +68,24 @@ const PHASE_LABEL: Record<AdminView["phase"], string> = {
 
 /** 「下一步」按鈕上要寫什麼 */
 function nextLabel(v: AdminView): string | null {
+  const board = v.mode === "board";
+  const nextBoard = v.boardMode ? "（黑板模式）" : "";
   switch (v.phase) {
     case "lobby":
-      return `開始遊戲（共 ${v.planCount} 題）`;
+      return `開始遊戲（共 ${v.planCount} 題）${nextBoard}`;
     case "question":
       return "提早鎖定";
     case "locked":
       return "揭曉答案";
     case "reveal":
     case "draw": {
+      if (board && v.phase === "reveal") return "顯示排行榜";
       const next = GROUPS.find((g) => !v.draws.some((d) => d.group === g.id));
-      return next ? `抽 ${next.name}` : "顯示排行榜";
+      if (next) return board ? `抽 ${next.name} 代表` : `抽 ${next.name}`;
+      return board ? "出題，開始倒數" : "顯示排行榜";
     }
     case "leaderboard":
-      return v.qIndex + 1 < v.qTotal ? `下一題（第 ${v.qIndex + 2} 題）` : "總結算";
+      return v.qIndex + 1 < v.qTotal ? `下一題（第 ${v.qIndex + 2} 題）${nextBoard}` : "總結算";
     case "final":
       return null;
   }
@@ -137,7 +142,8 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
         <section className={`panel ${state.phase === "lobby" ? "" : "sticky"}`}>
           <div className="row spread">
             <strong>
-              {PHASE_LABEL[state.phase]}
+              {state.mode === "board" && inQuestion && "🖍 黑板 · "}
+              {state.mode === "board" && state.phase === "draw" ? "抽代表" : PHASE_LABEL[state.phase]}
               {inQuestion && ` · 第 ${state.qIndex + 1}/${state.qTotal} 題`}
               {state.phase === "question" && ` · ⏱ ${left}`}
             </strong>
@@ -151,7 +157,19 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
             </button>
           )}
           {error && <p className="error">{error}</p>}
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={state.boardMode}
+              onChange={(e) => act("setBoardMode", { on: e.target.checked })}
+            />
+            黑板模式（網路不行時用；從下一題開始生效）
+          </label>
         </section>
+
+        {state.mode === "board" && (state.phase === "question" || state.phase === "locked") && (
+          <BoardInputPanel key={state.qIndex} view={state} act={act} />
+        )}
 
         {q && inQuestion && (
           <section className="panel">
@@ -188,7 +206,7 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
                       <td>{d ? (d.winnerName ?? "（無人作答）") : "—"}</td>
                       <td>{d ? d.score.toLocaleString() : ""}</td>
                       <td>
-                        {d && d.candidates.length > 0 && (
+                        {d && d.candidates.length > 0 && (state.mode === "phone" || state.phase === "draw") && (
                           <button
                             className="secondary small"
                             onClick={() =>

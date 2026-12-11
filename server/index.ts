@@ -162,6 +162,8 @@ io.on("connection", (socket) => {
       addPlayer: (a) => game.addPlayer(a.name, a.group),
       adjust: (a) => game.adjust(a.group, a.delta),
       setPlan: (a) => game.setPlan(a.plan),
+      setBoardMode: (a) => game.setBoardMode(a.on),
+      boardAnswer: (a) => game.boardAnswer(a.group, a.point),
       saveQuestion: (a) => game.saveQuestion(a.question),
       deleteQuestion: (a) => game.deleteQuestion(a.id),
     };

@@ -96,17 +96,31 @@ function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOffset: nu
     <main className="question-show">
       <header>
         <span>
-          第 {view.qIndex + 1} / {view.qTotal} 題
+          第 {view.qIndex + 1} / {view.qTotal} 題{view.mode === "board" && " · 🖍 黑板模式"}
         </span>
         <span className={`countdown ${!locked && left !== null && left <= 5 ? "urgent" : ""}`}>
           {locked ? "⏹ 時間到" : `⏱ ${left ?? "-"}`}
         </span>
       </header>
       {view.imageUrl && <img className="question-image" src={view.imageUrl} alt="題目照片" />}
-      <footer>
-        <span>已作答</span>
-        <GroupBars groups={view.groups} field="answered" />
-      </footer>
+      {view.mode === "board" ? (
+        <footer>
+          <span>代表</span>
+          <ul className="group-bars">
+            {view.draws.map((d) => (
+              <li key={d.seq}>
+                <span style={{ color: groupColor(d.group) }}>{groupName(d.group)}</span>
+                <span>{d.winnerName ?? "—"}</span>
+              </li>
+            ))}
+          </ul>
+        </footer>
+      ) : (
+        <footer>
+          <span>已作答</span>
+          <GroupBars groups={view.groups} field="answered" />
+        </footer>
+      )}
     </main>
   );
 }
@@ -140,9 +154,21 @@ function RevealShow({ view }: { view: ScreenView }) {
             </li>
           ))}
         </ul>
-        <p className="hint">
-          共 {view.guesses.length} 人作答，{wrongFloor} 人猜錯樓層
-        </p>
+        {view.mode === "board" ? (
+          <ul className="draw-done">
+            {view.draws.map((d) => (
+              <li key={d.seq}>
+                <span style={{ color: groupColor(d.group) }}>{groupName(d.group)}</span>
+                <span>{d.winnerName ?? "—"}</span>
+                <span>{d.score.toLocaleString()}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hint">
+            共 {view.guesses.length} 人作答，{wrongFloor} 人猜錯樓層
+          </p>
+        )}
       </aside>
     </main>
   );
@@ -151,15 +177,24 @@ function RevealShow({ view }: { view: ScreenView }) {
 function DrawShow({ view }: { view: ScreenView }) {
   const current = view.draws[view.draws.length - 1];
   const done = view.draws.slice(0, -1);
+  // 黑板模式：這時候是在抽「上台的代表」，還沒有分數
+  const board = view.mode === "board";
   return (
     <main className="draw-show">
-      {current && <DrawCurrent key={current.seq} draw={current} />}
+      {current ? (
+        <DrawCurrent key={current.seq} draw={current} board={board} />
+      ) : (
+        <section className="draw-current">
+          <h1 className="title big">第 {view.qIndex + 1} 題 · 🖍 黑板模式</h1>
+          <p>每組抽出一位代表，上台在黑板上作答！</p>
+        </section>
+      )}
       <ul className="draw-done">
         {done.map((d) => (
           <li key={d.seq}>
             <span style={{ color: groupColor(d.group) }}>{groupName(d.group)}</span>
-            <span>{d.winnerName ?? "（無人作答）"}</span>
-            <span>{d.score.toLocaleString()}</span>
+            <span>{d.winnerName ?? (board ? "（沒有成員）" : "（無人作答）")}</span>
+            {!board && <span>{d.score.toLocaleString()}</span>}
           </li>
         ))}
       </ul>
@@ -168,7 +203,7 @@ function DrawShow({ view }: { view: ScreenView }) {
 }
 
 /** 正在抽的這一組。每抽一組會用新的 key 重新掛載，動畫與「播完了沒」都從頭開始 */
-function DrawCurrent({ draw }: { draw: DrawResult }) {
+function DrawCurrent({ draw, board }: { draw: DrawResult; board: boolean }) {
   const [finished, setFinished] = useState(false);
   return (
     <section className="draw-current">
@@ -181,7 +216,9 @@ function DrawCurrent({ draw }: { draw: DrawResult }) {
         color={groupColor(draw.group)}
         onDone={() => setFinished(true)}
       />
-      <p className={`big-score ${finished ? "" : "invisible"}`}>{draw.score.toLocaleString()} 分</p>
+      <p className={`big-score ${finished ? "" : "invisible"}`}>
+        {board ? "請上台！" : `${draw.score.toLocaleString()} 分`}
+      </p>
     </section>
   );
 }

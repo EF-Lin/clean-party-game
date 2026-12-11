@@ -28,6 +28,12 @@ for (const [qi, answers] of Object.entries<Record<string, { score: number }>>(s.
       continue;
     }
     const a = answers[d.winnerId];
+    // 黑板模式：代表放棄（null）時沒有答案，0 分是正常的
+    const forfeited = s.modes?.[qi] === "board" && s.board?.[qi]?.[d.group] === null;
+    if (!a && forfeited) {
+      if (d.score !== 0) problems.push(`第 ${+qi + 1} 題 ${d.group}：放棄卻有分數`);
+      continue;
+    }
     if (!a) problems.push(`第 ${+qi + 1} 題 ${d.group}：中選者沒有作答`);
     else if (a.score !== d.score) problems.push(`第 ${+qi + 1} 題 ${d.group}：分數和中選者的答案不符`);
   }
