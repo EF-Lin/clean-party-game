@@ -42,7 +42,7 @@ function sendState(socket: Socket) {
   const role = socket.data.role as Role;
   if (role === "screen") socket.emit("state", game.screenView());
   else if (role === "admin") socket.emit("state", game.adminView());
-  else socket.emit("state", game.playerView(socket.data.playerId));
+  else socket.emit("state", game.playerView(socket.data.token));
 }
 
 function broadcast() {
@@ -107,48 +107,44 @@ io.on("connection", (socket) => {
   socket.join(role);
 
   if (role === "player") {
-    const token = typeof auth.token === "string" ? auth.token : "";
+    // 玩家身分一律用裝置 token 查；被剔除或解除綁定後，這支手機自然回到選人畫面
+    const token = typeof auth.token === "string" ? auth.token.slice(0, 100) : "";
     socket.data.token = token;
-    const me = game.playerByToken(token);
-    if (me) {
-      socket.data.playerId = me.id;
-      game.setOnline(me.id, 1);
-    }
+    game.connect(token);
 
     socket.on("player:claim", (playerId: unknown, ack: unknown) => {
-      const reply = safeAck(ack);
-      if (socket.data.playerId) return reply({ ok: false, error: "你已經選過名字了" });
-      const res = game.claim(String(playerId), socket.data.token);
-      if (res.ok && res.player) {
-        socket.data.playerId = res.player.id;
-        game.setOnline(res.player.id, 1);
-      }
-      reply(res.ok ? { ok: true } : res);
+      safeAck(ack)(game.claim(token, playerId));
     });
 
     socket.on("player:submit", (payload: unknown, ack: unknown) => {
-      const reply = safeAck(ack);
-      const playerId = socket.data.playerId as string | undefined;
-      if (!playerId) return reply({ ok: false, error: "請先選擇你的名字" });
       const { qIndex, point } = (payload ?? {}) as { qIndex?: unknown; point?: unknown };
-      reply(game.submit(playerId, qIndex, point));
+      safeAck(ack)(game.submit(token, qIndex, point));
     });
 
-    socket.on("disconnect", () => {
-      if (socket.data.playerId) game.setOnline(socket.data.playerId, -1);
-    });
+    socket.on("disconnect", () => game.disconnect(token));
   }
 
   if (role === "admin") {
-    const actions: Record<string, (expect: unknown) => ActionResult> = {
-      advance: (expect) => game.advance(expect),
+    type Args = Record<string, unknown>;
+    const actions: Record<string, (a: Args) => ActionResult> = {
+      advance: (a) => game.advance(a.expect),
       lock: () => game.lock(),
+      skip: () => game.skip(),
       reset: () => game.resetGame(),
+      toggleVoid: (a) => game.toggleVoid(a.qIndex),
+      redraw: (a) => game.redraw(a.group),
+      kick: (a) => game.kick(a.playerId),
+      unkick: (a) => game.unkick(a.playerId),
+      unbind: (a) => game.unbind(a.playerId),
+      setGroup: (a) => game.setGroup(a.playerId, a.group),
+      addPlayer: (a) => game.addPlayer(a.name, a.group),
+      adjust: (a) => game.adjust(a.group, a.delta),
     };
-    socket.on("admin:action", (name: unknown, expect: unknown, ack: unknown) => {
+    socket.on("admin:action", (name: unknown, args: unknown, ack: unknown) => {
       const reply = safeAck(ack);
       const fn = actions[String(name)];
-      reply(fn ? fn(expect) : { ok: false, error: "未知的指令" });
+      const a = args && typeof args === "object" ? (args as Args) : {};
+      reply(fn ? fn(a) : { ok: false, error: "未知的指令" });
     });
   }
 

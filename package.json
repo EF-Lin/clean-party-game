@@ -9,7 +9,8 @@
     "build": "vite build",
     "start": "tsx server/index.ts",
     "typecheck": "tsc --noEmit",
-    "bots": "tsx scripts/bots.ts"
+    "bots": "tsx scripts/bots.ts",
+    "check": "tsx scripts/check-state.ts"
   },
   "engines": {
     "node": ">=20"

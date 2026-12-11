@@ -17,9 +17,26 @@ export function PlayerApp() {
   const token = useMemo(deviceToken, []);
   const { socket, status, state, clockOffset } = useGame<PlayerView>("player", { token });
 
+  // 原本有身分、後來沒了 = 被主持人剔除或解除綁定
+  const hadMe = useRef(false);
+  const [lostMe, setLostMe] = useState(false);
+  useEffect(() => {
+    if (!state) return;
+    if (state.me) {
+      hadMe.current = true;
+      setLostMe(false);
+    } else if (hadMe.current) {
+      hadMe.current = false;
+      setLostMe(true);
+    }
+  }, [state]);
+
   return (
     <div className="page player">
       <ConnectionBar status={status} />
+      {lostMe && !state?.me && (
+        <div className="notice">主持人已解除你的手機綁定。可以重新選名字；找不到自己的名字請找主持人。</div>
+      )}
       {!state || !socket ? (
         <main className="center">連線中…</main>
       ) : !state.me ? (
@@ -259,7 +276,13 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
       <p className="hint">雙指縮放、拖曳移動，點一下放圖釘</p>
       {error && <p className="error">{error}</p>}
       <button className="submit" disabled={!pin || sending} onClick={submit}>
-        {sending ? "送出中…（網路不穩會自動重試）" : pin ? `送出（${pin.floor}）` : "先在地圖上點一個位置"}
+        {sending
+          ? socket.connected
+            ? "送出中…"
+            : "等待網路恢復，會自動送出…"
+          : pin
+            ? `送出（${pin.floor}）`
+            : "先在地圖上點一個位置"}
       </button>
     </main>
   );
@@ -298,13 +321,14 @@ function MyResult({ view }: { view: PlayerView }) {
 function DrawStatus({ view }: { view: PlayerView }) {
   const me = view.me!;
   const mine = view.draws.find((d) => d.group === me.group);
-  const isLatest = mine && mine === view.draws[view.draws.length - 1];
+  const latest = view.draws[view.draws.length - 1];
+  const isLatest = mine && mine.seq === latest?.seq;
   const [ready, setReady] = useState(false);
   useEffect(() => {
     setReady(false);
     const t = setTimeout(() => setReady(true), ROULETTE_DELAY);
     return () => clearTimeout(t);
-  }, [view.draws.length]);
+  }, [latest?.seq]);
   if (!mine || (isLatest && !ready)) return <Waiting text="抽籤中…" sub="看前面的投影幕！" />;
   if (mine.winnerId === me.id) {
     return (

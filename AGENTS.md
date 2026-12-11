@@ -30,7 +30,8 @@ npm run dev        # 開發模式：同時啟動前端與後端，存檔會自�
 npm run build      # 建置正式版
 npm run start      # 用建置好的正式版啟動伺服器
 npm run typecheck  # 檢查 TypeScript 型別錯誤
-npm run bots -- 20 # 模擬 20 個玩家連線作答（測試用；測完刪掉 data/state.json）
+npm run bots -- 20 # 模擬 20 個玩家連線作答（加 --flaky 模擬網路不穩；測完刪掉 data/state.json）
+npm run check      # 檢查遊戲存檔是否合理（壓力測試後用）
 ```
 
 開發模式下打開：

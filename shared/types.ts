@@ -42,6 +42,8 @@ export interface RevealInfo {
 
 /** 某組這題的抽籤結果 */
 export interface DrawResult {
+  /** 每次抽籤的流水號；重抽時會換新的，畫面靠它重播動畫 */
+  seq: number;
   group: GroupId;
   /** 輪盤上的候選人姓名（這題有作答的組員） */
   candidates: string[];
@@ -119,11 +121,27 @@ export interface AdminPlayerRow extends PublicPlayer {
   online: boolean;
   bound: boolean;
   answered: boolean;
+  kicked: boolean;
+  /** 現場新增的玩家（不在報名名單裡） */
+  walkIn: boolean;
+  /** 離線的話，最後一次在線的時間（伺服器時間）；在線或從沒連過為 null */
+  lastSeen: number | null;
+}
+
+/** 已經出過的題目（管理員作廢用） */
+export interface PlayedQuestion {
+  qIndex: number;
+  answerName: string;
+  voided: boolean;
 }
 
 /** 管理畫面 */
 export interface AdminView extends CommonView {
+  /** 目前進度的識別碼；主持人按「下一步」時帶回來，避免重送造成連跳兩步 */
+  step: string;
   question: Question | null;
+  played: PlayedQuestion[];
+  adjustments: Partial<Record<GroupId, number>>;
   bankSize: number;
   groups: GroupProgress[];
   players: AdminPlayerRow[];

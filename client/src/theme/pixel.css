@@ -632,3 +632,58 @@ button:disabled {
 .danger-zone {
   align-items: flex-start;
 }
+
+.panel.sticky {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+}
+
+select {
+  font-family: var(--font);
+  font-size: 0.9rem;
+  padding: 8px;
+  border: var(--border);
+  background: var(--panel);
+  color: var(--text);
+}
+
+.panel tr.clickable {
+  cursor: pointer;
+}
+
+.panel tr.clickable:hover {
+  background: #fff1;
+}
+
+.panel tr.player-actions td {
+  background: #0004;
+  padding: 8px;
+}
+
+.panel td small {
+  opacity: 0.7;
+  font-size: 0.75em;
+}
+
+.add-player {
+  justify-content: flex-start;
+}
+
+.add-player input {
+  flex: 1;
+  min-width: 140px;
+}
+
+.conn-detail {
+  font-size: 0.8em;
+  color: var(--text);
+  opacity: 0.8;
+}
+
+.notice {
+  padding: 8px 12px;
+  background: var(--warn);
+  color: #000;
+  border-bottom: var(--border);
+}

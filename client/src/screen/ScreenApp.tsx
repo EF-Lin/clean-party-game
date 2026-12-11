@@ -153,10 +153,10 @@ function DrawShow({ view }: { view: ScreenView }) {
   const done = view.draws.slice(0, -1);
   return (
     <main className="draw-show">
-      {current && <DrawCurrent key={`${view.qIndex}-${view.draws.length}`} draw={current} />}
+      {current && <DrawCurrent key={current.seq} draw={current} />}
       <ul className="draw-done">
         {done.map((d) => (
-          <li key={d.group}>
+          <li key={d.seq}>
             <span style={{ color: groupColor(d.group) }}>{groupName(d.group)}</span>
             <span>{d.winnerName ?? "（無人作答）"}</span>
             <span>{d.score.toLocaleString()}</span>

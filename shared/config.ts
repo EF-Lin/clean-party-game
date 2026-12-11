@@ -11,7 +11,7 @@ export const GROUPS = [
   { id: "y2", name: "大二", color: "#ffb02e" },
   { id: "y3", name: "大三", color: "#3ecf6e" },
   { id: "y4", name: "大四", color: "#3fa7ff" },
-  { id: "y5", name: "大四以上", color: "#b77cff" },
+  { id: "y5", name: "大五以上", color: "#b77cff" },
 ] as const;
 export type GroupId = (typeof GROUPS)[number]["id"];
 

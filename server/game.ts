@@ -19,8 +19,10 @@ import { loadState, saveState } from "./store.ts";
 interface PlayerRec extends PublicPlayer {
   /** 綁定的裝置 token；null = 尚未被選走 */
   token: string | null;
-  /** 被管理員剔除 */
+  /** 被管理員剔除：名字鎖定、不能作答、不會被抽中 */
   kicked: boolean;
+  /** 現場新增（不在報名名單） */
+  walkIn?: boolean;
 }
 
 interface Answer {
@@ -42,21 +44,32 @@ interface Persisted {
   /** draws[qIndex] */
   draws: Record<number, DrawResult[]>;
   adjustments: Partial<Record<GroupId, number>>;
+  /** 作廢的題目（不計分） */
+  voided: number[];
+  /** 抽籤流水號 */
+  drawSeq: number;
+  /** 流程每推進一次 +1；主持人按鈕用來避免重送 */
+  rev: number;
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 const fail = (error: string): ActionResult => ({ ok: false, error });
 const OK: ActionResult = { ok: true };
 
+const isGroup = (g: unknown): g is GroupId => GROUPS.some((x) => x.id === g);
+
 /**
  * 遊戲狀態機。伺服器是唯一權威：計分、抽籤都在這裡。
+ * 玩家身分一律用「裝置 token」查：剔除或解除綁定時清掉 token，那支手機就自動回到選人畫面。
  * 任何改變狀態的方法最後都要呼叫 this.changed()。
  */
 export class Game {
   private s: Persisted;
   private bank: Question[];
-  /** playerId → 目前連線中的 socket 數 */
+  /** token → 目前連線中的 socket 數 */
   private online = new Map<string, number>();
+  /** token → 最後一次離線的時間 */
+  private lastSeen = new Map<string, number>();
   private lockTimer: NodeJS.Timeout | null = null;
   public join: JoinInfo = { publicUrl: null, lanIp: null };
 
@@ -68,7 +81,8 @@ export class Game {
     this.bank = bank;
     const saved = loadState<Persisted>();
     if (saved?.version === 1) {
-      this.s = saved;
+      // 舊存檔可能缺欄位，補上預設值
+      this.s = { ...saved, voided: saved.voided ?? [], drawSeq: saved.drawSeq ?? 0, rev: saved.rev ?? 0 };
       // 名單有新增的人就補進來；既有的人保留綁定狀態
       const known = new Set(saved.players.map((p) => p.id));
       for (const p of roster) {
@@ -87,6 +101,9 @@ export class Game {
         answers: {},
         draws: {},
         adjustments: {},
+        voided: [],
+        drawSeq: 0,
+        rev: 0,
       };
     }
   }
@@ -98,9 +115,19 @@ export class Game {
     this.onChange();
   }
 
-  private get question(): Question | null {
-    const id = this.s.playlist[this.s.qIndex];
+  /** 流程推進（主持人按鈕的防重送依據） */
+  private stepped() {
+    this.s.rev++;
+    this.changed();
+  }
+
+  private questionAt(qIndex: number): Question | null {
+    const id = this.s.playlist[qIndex];
     return id ? (this.bank.find((q) => q.id === id) ?? null) : null;
+  }
+
+  private get question(): Question | null {
+    return this.questionAt(this.s.qIndex);
   }
 
   private get timeLimit(): number {
@@ -115,8 +142,17 @@ export class Game {
     return (this.s.draws[qIndex] ??= []);
   }
 
-  private player(id: string | undefined): PlayerRec | undefined {
-    return id ? this.s.players.find((p) => p.id === id) : undefined;
+  private player(id: unknown): PlayerRec | undefined {
+    return typeof id === "string" ? this.s.players.find((p) => p.id === id) : undefined;
+  }
+
+  private byToken(token: string | undefined): PlayerRec | undefined {
+    if (!token) return undefined;
+    return this.s.players.find((p) => p.token === token && !p.kicked);
+  }
+
+  private isOnline(p: PlayerRec) {
+    return !!p.token && this.online.has(p.token);
   }
 
   /** 倒數結束 + 寬限後自動鎖定 */
@@ -143,53 +179,83 @@ export class Game {
     this.scheduleLock();
   }
 
-  // ───────── 連線 ─────────
-
-  /** 用裝置 token 找回玩家身分 */
-  playerByToken(token: string | undefined): PublicPlayer | null {
-    if (!token) return null;
-    const p = this.s.players.find((x) => x.token === token && !x.kicked);
-    return p ? { id: p.id, name: p.name, group: p.group } : null;
+  /** 前往下一題；沒有下一題就到總結算 */
+  private gotoNext() {
+    if (this.s.qIndex + 1 < this.s.playlist.length) {
+      this.startQuestion(this.s.qIndex + 1);
+    } else {
+      this.s.phase = "final";
+      this.s.deadline = null;
+      this.scheduleLock();
+    }
   }
 
-  setOnline(playerId: string, delta: 1 | -1) {
-    const n = (this.online.get(playerId) ?? 0) + delta;
-    if (n <= 0) this.online.delete(playerId);
-    else this.online.set(playerId, n);
+  /** 從某組這題有作答、沒被剔除的人裡抽一位 */
+  private makeDraw(group: GroupId, exclude?: string | null): DrawResult {
+    const answers = this.answersOf();
+    const pool = this.s.players.filter((p) => p.group === group && !p.kicked && answers[p.id]);
+    // 重抽時盡量不要抽到同一個人
+    const pickFrom = pool.length > 1 && exclude ? pool.filter((p) => p.id !== exclude) : pool;
+    const winner = pickFrom.length ? pickFrom[Math.floor(Math.random() * pickFrom.length)] : null;
+    return {
+      seq: ++this.s.drawSeq,
+      group,
+      candidates: pool.map((p) => p.name),
+      winnerId: winner?.id ?? null,
+      winnerName: winner?.name ?? null,
+      score: winner ? answers[winner.id].score : 0,
+    };
+  }
+
+  // ───────── 連線 ─────────
+
+  connect(token: string) {
+    if (!token) return;
+    this.online.set(token, (this.online.get(token) ?? 0) + 1);
+    this.lastSeen.delete(token);
+    this.onChange();
+  }
+
+  disconnect(token: string) {
+    if (!token) return;
+    const n = (this.online.get(token) ?? 0) - 1;
+    if (n <= 0) {
+      this.online.delete(token);
+      this.lastSeen.set(token, Date.now());
+    } else {
+      this.online.set(token, n);
+    }
     this.onChange();
   }
 
   // ───────── 玩家動作 ─────────
 
   /** 玩家選自己的名字，綁定這台裝置 */
-  claim(playerId: string, token: string): ActionResult & { player?: PublicPlayer } {
+  claim(token: string, playerId: unknown): ActionResult {
     if (!token) return fail("裝置識別碼遺失，請重新整理");
+    if (this.byToken(token)) return fail("你已經選過名字了");
     const p = this.player(playerId);
     if (!p) return fail("找不到這個名字");
     if (p.kicked) return fail("這個名字目前無法使用，請找主持人");
     if (p.token && p.token !== token) return fail("這個名字已經被別的手機選走了，請找主持人");
-    // 一台裝置只能綁一個名字
-    if (this.s.players.some((x) => x.token === token && x.id !== playerId)) {
-      return fail("這支手機已經選過其他名字了");
-    }
     p.token = token;
     this.changed();
-    return { ok: true, player: { id: p.id, name: p.name, group: p.group } };
+    return OK;
   }
 
-  submit(playerId: string, qIndex: unknown, point: unknown): SubmitAck {
-    const p = this.player(playerId);
-    if (!p || p.kicked) return fail("你目前無法作答");
+  submit(token: string, qIndex: unknown, point: unknown): SubmitAck {
+    const p = this.byToken(token);
+    if (!p) return fail("你目前無法作答，請找主持人");
     if (qIndex !== this.s.qIndex) return fail("這一題已經結束了");
     const answers = this.answersOf();
     // 重送的答案：已經收過就直接回 ok（同一題只記錄一次）
-    if (answers[playerId]) return OK;
+    if (answers[p.id]) return OK;
     if (this.s.phase !== "question" || this.s.deadline === null) return fail("時間到了");
     if (Date.now() > this.s.deadline + TIMING.graceMs) return fail("時間到了");
     if (!isValidPoint(point, FLOORS)) return fail("座標格式錯誤");
     const q = this.question!;
     const answer: MapPoint = { floor: q.floor, x: q.x, y: q.y };
-    answers[playerId] = {
+    answers[p.id] = {
       point: { floor: point.floor, x: point.x, y: point.y },
       score: score(point, answer),
       distance: point.floor === q.floor ? distance(point, answer) : -1,
@@ -198,10 +264,10 @@ export class Game {
     return OK;
   }
 
-  // ───────── 主持人動作 ─────────
+  // ───────── 主持人：流程 ─────────
 
   private stepKey() {
-    return `${this.s.phase}:${this.s.qIndex}:${this.s.phase === "lobby" ? 0 : this.drawsOf().length}`;
+    return `${this.s.rev}`;
   }
 
   /**
@@ -215,76 +281,82 @@ export class Game {
     }
     switch (this.s.phase) {
       case "lobby":
-        return this.startGame();
+        if (this.bank.length === 0) return fail("題庫是空的");
+        // 第 4 步會改成由管理員選題；目前先用整個題庫
+        this.s.playlist = this.bank.map((q) => q.id);
+        this.startQuestion(0);
+        break;
       case "question":
         return this.lock();
       case "locked":
         this.s.phase = "reveal";
-        this.changed();
-        return OK;
+        break;
       case "reveal":
-        return this.drawNext();
-      case "draw":
-        if (this.drawsOf().length < GROUPS.length) return this.drawNext();
-        this.s.phase = "leaderboard";
-        this.changed();
-        return OK;
-      case "leaderboard":
-        if (this.s.qIndex + 1 < this.s.playlist.length) {
-          this.startQuestion(this.s.qIndex + 1);
+      case "draw": {
+        const draws = this.drawsOf();
+        const next = GROUPS.find((g) => !draws.some((d) => d.group === g.id));
+        if (next) {
+          draws.push(this.makeDraw(next.id));
+          this.s.phase = "draw";
         } else {
-          this.s.phase = "final";
-          this.s.deadline = null;
+          this.s.phase = "leaderboard";
         }
-        this.changed();
-        return OK;
+        break;
+      }
+      case "leaderboard":
+        this.gotoNext();
+        break;
       case "final":
         return fail("遊戲已經結束");
     }
-  }
-
-  private startGame(): ActionResult {
-    if (this.bank.length === 0) return fail("題庫是空的");
-    // 第 4 步會改成由管理員選題；目前先用整個題庫
-    this.s.playlist = this.bank.map((q) => q.id);
-    this.startQuestion(0);
-    this.changed();
+    this.stepped();
     return OK;
   }
 
   lock(): ActionResult {
     if (this.s.phase !== "question") return fail("現在不是作答時間");
     this.s.phase = "locked";
-    // 提早鎖定：截止時間改成現在，之後不再收答案
-    this.s.deadline = Math.min(this.s.deadline ?? Date.now(), Date.now() - TIMING.graceMs);
     this.scheduleLock();
+    this.stepped();
+    return OK;
+  }
+
+  /** 跳過本題：本題作廢（不計分），直接進下一題 */
+  skip(): ActionResult {
+    if (this.s.phase === "lobby" || this.s.phase === "final") return fail("現在沒有進行中的題目");
+    if (!this.s.voided.includes(this.s.qIndex)) this.s.voided.push(this.s.qIndex);
+    this.gotoNext();
+    this.stepped();
+    return OK;
+  }
+
+  /** 作廢 / 恢復某一題的分數 */
+  toggleVoid(qIndex: unknown): ActionResult {
+    if (typeof qIndex !== "number" || !this.s.draws[qIndex]) return fail("找不到這一題");
+    const i = this.s.voided.indexOf(qIndex);
+    if (i >= 0) this.s.voided.splice(i, 1);
+    else this.s.voided.push(qIndex);
     this.changed();
     return OK;
   }
 
-  /** 依組別順序，抽下一組還沒抽的 */
-  private drawNext(): ActionResult {
+  /** 重抽某一組（本題）。投影會重播輪盤 */
+  redraw(group: unknown): ActionResult {
+    if (this.s.phase !== "draw" && this.s.phase !== "leaderboard") return fail("現在不是抽籤階段");
+    if (!isGroup(group)) return fail("組別錯誤");
     const draws = this.drawsOf();
-    const next = GROUPS.find((g) => !draws.some((d) => d.group === g.id));
-    if (!next) return fail("每一組都抽過了");
-    const answers = this.answersOf();
-    const pool = this.s.players.filter((p) => p.group === next.id && !p.kicked && answers[p.id]);
-    const winner = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
-    draws.push({
-      group: next.id,
-      candidates: pool.map((p) => p.name),
-      winnerId: winner?.id ?? null,
-      winnerName: winner?.name ?? null,
-      score: winner ? answers[winner.id].score : 0,
-    });
+    const i = draws.findIndex((d) => d.group === group);
+    if (i < 0) return fail("這組還沒抽過");
+    const [old] = draws.splice(i, 1);
+    // 放到最後面，投影上就會變成「正在抽的這一組」
+    draws.push(this.makeDraw(group, old.winnerId));
     this.s.phase = "draw";
-    this.changed();
+    this.stepped();
     return OK;
   }
 
   /** 新遊戲：分數與進度歸零，名單綁定與題庫保留 */
   resetGame(): ActionResult {
-    if (this.lockTimer) clearTimeout(this.lockTimer);
     Object.assign(this.s, {
       playlist: [],
       phase: "lobby",
@@ -293,7 +365,68 @@ export class Game {
       answers: {},
       draws: {},
       adjustments: {},
+      voided: [],
     } satisfies Partial<Persisted>);
+    this.scheduleLock();
+    this.stepped();
+    return OK;
+  }
+
+  // ───────── 主持人：玩家與分數 ─────────
+
+  /** 剔除：那支手機回到選人畫面，名字鎖定、不能作答、不會被抽中 */
+  kick(playerId: unknown): ActionResult {
+    const p = this.player(playerId);
+    if (!p) return fail("找不到這位玩家");
+    p.kicked = true;
+    p.token = null;
+    this.changed();
+    return OK;
+  }
+
+  /** 加回：解除鎖定，可以重新選這個名字 */
+  unkick(playerId: unknown): ActionResult {
+    const p = this.player(playerId);
+    if (!p) return fail("找不到這位玩家");
+    p.kicked = false;
+    this.changed();
+    return OK;
+  }
+
+  /** 解除裝置綁定：讓這個名字可以換一支手機登入（原本的手機會回到選人畫面） */
+  unbind(playerId: unknown): ActionResult {
+    const p = this.player(playerId);
+    if (!p) return fail("找不到這位玩家");
+    p.token = null;
+    this.changed();
+    return OK;
+  }
+
+  setGroup(playerId: unknown, group: unknown): ActionResult {
+    const p = this.player(playerId);
+    if (!p) return fail("找不到這位玩家");
+    if (!isGroup(group)) return fail("組別錯誤");
+    p.group = group;
+    this.changed();
+    return OK;
+  }
+
+  addPlayer(name: unknown, group: unknown): ActionResult {
+    const n = typeof name === "string" ? name.trim() : "";
+    if (!n) return fail("請輸入名字");
+    if (n.length > 20) return fail("名字太長了");
+    if (!isGroup(group)) return fail("組別錯誤");
+    if (this.s.players.some((p) => p.name === n)) return fail("已經有同名的玩家");
+    this.s.players.push({ id: `w:${n}`, name: n, group, token: null, kicked: false, walkIn: true });
+    this.changed();
+    return OK;
+  }
+
+  /** 手動加減組別分數 */
+  adjust(group: unknown, delta: unknown): ActionResult {
+    if (!isGroup(group)) return fail("組別錯誤");
+    if (typeof delta !== "number" || !Number.isFinite(delta)) return fail("分數格式錯誤");
+    this.s.adjustments[group] = (this.s.adjustments[group] ?? 0) + Math.round(delta);
     this.changed();
     return OK;
   }
@@ -303,7 +436,8 @@ export class Game {
   private standings(): GroupStanding[] {
     const totals = GROUPS.map((g) => {
       let total = this.s.adjustments[g.id] ?? 0;
-      for (const list of Object.values(this.s.draws)) {
+      for (const [qi, list] of Object.entries(this.s.draws)) {
+        if (this.s.voided.includes(Number(qi))) continue;
         for (const d of list) if (d.group === g.id) total += d.score;
       }
       return { group: g.id as GroupId, total };
@@ -365,15 +499,15 @@ export class Game {
       guesses: this.revealed()
         ? Object.entries(this.answersOf()).flatMap(([pid, a]) => {
             const p = this.player(pid);
-            return p ? [{ group: p.group, point: a.point }] : [];
+            return p && !p.kicked ? [{ group: p.group, point: a.point }] : [];
           })
         : [],
     };
   }
 
-  playerView(playerId: string | undefined): PlayerView {
-    const p = this.player(playerId);
-    const me = p && !p.kicked ? { id: p.id, name: p.name, group: p.group } : null;
+  playerView(token: string): PlayerView {
+    const p = this.byToken(token);
+    const me = p ? { id: p.id, name: p.name, group: p.group } : null;
     const a = me && this.s.phase !== "lobby" ? this.answersOf()[me.id] : undefined;
     return {
       ...this.common(),
@@ -393,17 +527,31 @@ export class Game {
     const answers = this.s.phase === "lobby" ? {} : this.answersOf();
     return {
       ...this.common(),
+      step: this.stepKey(),
       question: this.question,
       bankSize: this.bank.length,
       groups: this.groupProgress(),
       join: this.join,
+      adjustments: this.s.adjustments,
+      played: Object.keys(this.s.draws)
+        .map(Number)
+        .filter((qi) => qi <= this.s.qIndex)
+        .sort((a, b) => a - b)
+        .map((qi) => ({
+          qIndex: qi,
+          answerName: this.questionAt(qi)?.answerName ?? "（題目已刪除）",
+          voided: this.s.voided.includes(qi),
+        })),
       players: this.s.players.map((p) => ({
         id: p.id,
         name: p.name,
         group: p.group,
-        online: this.online.has(p.id),
+        online: this.isOnline(p),
         bound: p.token !== null,
         answered: !!answers[p.id],
+        kicked: p.kicked,
+        walkIn: !!p.walkIn,
+        lastSeen: p.token && !this.isOnline(p) ? (this.lastSeen.get(p.token) ?? null) : null,
       })),
     };
   }

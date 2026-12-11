@@ -32,7 +32,20 @@ export function useGame<T extends CommonView>(role: Role, extraAuth: Record<stri
     });
     s.on("auth:error", (msg: string) => setAuthError(msg));
     setSocket(s);
+
+    // 手機鎖屏或切到別的 App 時連線常被系統切斷。
+    // 回到畫面、或網路恢復時立刻重連，不用等自動重試的倒數。
+    const wake = () => {
+      if (document.visibilityState === "visible" && !s.connected) s.connect();
+    };
+    document.addEventListener("visibilitychange", wake);
+    window.addEventListener("online", wake);
+    window.addEventListener("focus", wake);
+
     return () => {
+      document.removeEventListener("visibilitychange", wake);
+      window.removeEventListener("online", wake);
+      window.removeEventListener("focus", wake);
       s.disconnect();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
