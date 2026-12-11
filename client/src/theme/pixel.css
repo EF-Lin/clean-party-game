@@ -687,3 +687,109 @@ select {
   color: #000;
   border-bottom: var(--border);
 }
+
+/* ───────── 題庫與出題設定 ───────── */
+
+.bank-list,
+.plan-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bank-list li {
+  display: grid;
+  /* 縮圖 | 名稱；按鈕放在名稱下面，窄螢幕（手機）才不會把名稱擠成一直條 */
+  grid-template-columns: 64px 1fr;
+  grid-template-areas:
+    "img info"
+    "img actions";
+  gap: 4px 8px;
+  align-items: center;
+  border-bottom: 1px solid #0006;
+  padding-bottom: 6px;
+}
+
+.bank-list img {
+  grid-area: img;
+  width: 64px;
+  height: 48px;
+  object-fit: cover;
+  border: 2px solid #000;
+}
+
+.bank-info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bank-actions {
+  grid-area: actions;
+  display: flex;
+  gap: 6px;
+}
+
+.plan-list li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.plan-list li.dim {
+  opacity: 0.5;
+}
+
+.plan-list .order {
+  width: 2em;
+  text-align: right;
+}
+
+.plan-list .name {
+  flex: 1;
+}
+
+.plan-list input[type="checkbox"],
+.check input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  box-shadow: none;
+}
+
+.check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+input.narrow {
+  width: 5em;
+  padding: 6px;
+}
+
+.editor .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.editor-photo {
+  max-width: 100%;
+  max-height: 240px;
+  object-fit: contain;
+  border: 2px solid #000;
+  align-self: flex-start;
+}
+
+textarea {
+  font-family: var(--font);
+  font-size: 1rem;
+  padding: 8px;
+  border: var(--border);
+  background: var(--panel);
+  color: var(--text);
+}

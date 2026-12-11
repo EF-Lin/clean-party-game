@@ -11,9 +11,11 @@ import type {
   PlayerView,
   PublicPlayer,
   Question,
+  QuestionPlan,
   ScreenView,
   SubmitAck,
 } from "../shared/types.ts";
+import { deleteImage, normalizeQuestion, saveQuestions } from "./questions.ts";
 import { loadState, saveState } from "./store.ts";
 
 interface PlayerRec extends PublicPlayer {
@@ -50,6 +52,8 @@ interface Persisted {
   drawSeq: number;
   /** 流程每推進一次 +1；主持人按鈕用來避免重送 */
   rev: number;
+  /** 本場出題設定（新遊戲不會清掉） */
+  plan: QuestionPlan;
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -82,7 +86,13 @@ export class Game {
     const saved = loadState<Persisted>();
     if (saved?.version === 1) {
       // 舊存檔可能缺欄位，補上預設值
-      this.s = { ...saved, voided: saved.voided ?? [], drawSeq: saved.drawSeq ?? 0, rev: saved.rev ?? 0 };
+      this.s = {
+        ...saved,
+        voided: saved.voided ?? [],
+        drawSeq: saved.drawSeq ?? 0,
+        rev: saved.rev ?? 0,
+        plan: saved.plan ?? { ids: [], shuffle: false, count: null },
+      };
       // 名單有新增的人就補進來；既有的人保留綁定狀態
       const known = new Set(saved.players.map((p) => p.id));
       for (const p of roster) {
@@ -104,6 +114,7 @@ export class Game {
         voided: [],
         drawSeq: 0,
         rev: 0,
+        plan: { ids: [], shuffle: false, count: null },
       };
     }
   }
@@ -280,12 +291,13 @@ export class Game {
       return fail("畫面已經更新過了，請確認後再按一次");
     }
     switch (this.s.phase) {
-      case "lobby":
-        if (this.bank.length === 0) return fail("題庫是空的");
-        // 第 4 步會改成由管理員選題；目前先用整個題庫
-        this.s.playlist = this.bank.map((q) => q.id);
+      case "lobby": {
+        const ids = this.planIds(true);
+        if (ids.length === 0) return fail("沒有可以出的題目，請先在題庫新增題目");
+        this.s.playlist = ids;
         this.startQuestion(0);
         break;
+      }
       case "question":
         return this.lock();
       case "locked":
@@ -369,6 +381,72 @@ export class Game {
     } satisfies Partial<Persisted>);
     this.scheduleLock();
     this.stepped();
+    return OK;
+  }
+
+  // ───────── 主持人：出題設定與題庫 ─────────
+
+  /** 依出題設定算出題目清單。shuffle=false 時不打亂（只用來算題數） */
+  private planIds(doShuffle: boolean): string[] {
+    const { plan } = this.s;
+    const exists = new Set(this.bank.map((q) => q.id));
+    let ids = plan.ids.length ? plan.ids.filter((id) => exists.has(id)) : this.bank.map((q) => q.id);
+    if (plan.shuffle && doShuffle) {
+      ids = [...ids];
+      for (let i = ids.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [ids[i], ids[j]] = [ids[j], ids[i]];
+      }
+    }
+    return plan.count ? ids.slice(0, plan.count) : ids;
+  }
+
+  private get inGame() {
+    return this.s.phase !== "lobby" && this.s.phase !== "final";
+  }
+
+  setPlan(raw: unknown): ActionResult {
+    if (this.s.phase !== "lobby") return fail("出題設定只能在大廳（遊戲開始前）修改");
+    const p = (raw ?? {}) as Record<string, unknown>;
+    const exists = new Set(this.bank.map((q) => q.id));
+    const ids = Array.isArray(p.ids) ? p.ids.filter((x): x is string => typeof x === "string" && exists.has(x)) : [];
+    const count = typeof p.count === "number" && p.count > 0 ? Math.floor(p.count) : null;
+    this.s.plan = { ids: [...new Set(ids)], shuffle: p.shuffle === true, count };
+    this.changed();
+    return OK;
+  }
+
+  /** 新增或修改一題 */
+  saveQuestion(raw: unknown): ActionResult {
+    const q = normalizeQuestion(raw);
+    if (typeof q === "string") return fail(q);
+    if (this.inGame && this.s.playlist.includes(q.id)) {
+      return fail("這題在本場遊戲中，遊戲進行時不能修改");
+    }
+    const i = this.bank.findIndex((x) => x.id === q.id);
+    if (i >= 0) {
+      const oldImage = this.bank[i].image;
+      this.bank[i] = q;
+      if (oldImage !== q.image && !this.bank.some((x) => x.image === oldImage)) deleteImage(oldImage);
+    } else {
+      this.bank.push(q);
+    }
+    saveQuestions(this.bank);
+    this.changed();
+    return OK;
+  }
+
+  deleteQuestion(id: unknown): ActionResult {
+    const i = this.bank.findIndex((x) => x.id === id);
+    if (i < 0) return fail("找不到這一題");
+    if (this.s.playlist.includes(this.bank[i].id) && this.s.phase !== "lobby") {
+      return fail("這題已經在本場遊戲中使用，請先開新遊戲再刪除");
+    }
+    const [removed] = this.bank.splice(i, 1);
+    if (!this.bank.some((x) => x.image === removed.image)) deleteImage(removed.image);
+    this.s.plan.ids = this.s.plan.ids.filter((x) => x !== removed.id);
+    saveQuestions(this.bank);
+    this.changed();
     return OK;
   }
 
@@ -529,6 +607,10 @@ export class Game {
       ...this.common(),
       step: this.stepKey(),
       question: this.question,
+      bank: this.bank,
+      plan: this.s.plan,
+      planCount: this.planIds(false).length,
+      playlist: this.s.playlist,
       bankSize: this.bank.length,
       groups: this.groupProgress(),
       join: this.join,

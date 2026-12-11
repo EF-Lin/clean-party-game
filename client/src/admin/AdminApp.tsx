@@ -6,6 +6,8 @@ import { ConnectionBar } from "../components/ConnectionBar.tsx";
 import { FloorMap } from "../components/FloorMap.tsx";
 import { joinUrl, useCountdown, useGame } from "../connection.ts";
 import { groupColor, groupName } from "../groups.ts";
+import { PlanPanel } from "./PlanPanel.tsx";
+import { QuestionBank } from "./QuestionBank.tsx";
 
 const PW_KEY = "admin-password";
 
@@ -67,7 +69,7 @@ const PHASE_LABEL: Record<AdminView["phase"], string> = {
 function nextLabel(v: AdminView): string | null {
   switch (v.phase) {
     case "lobby":
-      return `開始遊戲（共 ${v.bankSize} 題）`;
+      return `開始遊戲（共 ${v.planCount} 題）`;
     case "question":
       return "提早鎖定";
     case "locked":
@@ -84,8 +86,8 @@ function nextLabel(v: AdminView): string | null {
   }
 }
 
-/** 送一個管理指令給伺服器，等它回覆 */
-type Act = (name: string, args?: Record<string, unknown>) => Promise<void>;
+/** 送一個管理指令給伺服器，等它回覆；成功回傳 true */
+export type Act = (name: string, args?: Record<string, unknown>) => Promise<boolean>;
 
 function AdminConsole({ password, onLogout }: { password: string; onLogout: () => void }) {
   const { socket, status, state, authError, clockOffset } = useGame<AdminView>("admin", { password });
@@ -116,8 +118,10 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
     try {
       const res: SubmitAck = await socket.timeout(5000).emitWithAck("admin:action", name, args);
       if (!res.ok) setError(res.error);
+      return res.ok;
     } catch {
       setError("沒有收到伺服器回應，請檢查連線後再按一次");
+      return false;
     }
   };
 
@@ -129,7 +133,8 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
     <div className="page admin">
       <ConnectionBar status={status} />
       <main className="admin-main">
-        <section className="panel sticky">
+        {/* 遊戲進行中把控制列固定在上方；大廳時不固定，免得擋住題目編輯器 */}
+        <section className={`panel ${state.phase === "lobby" ? "" : "sticky"}`}>
           <div className="row spread">
             <strong>
               {PHASE_LABEL[state.phase]}
@@ -202,9 +207,11 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
           </section>
         )}
 
+        {state.phase === "lobby" && <PlanPanel view={state} act={act} />}
         <GroupsPanel view={state} act={act} />
         {state.played.length > 0 && <PlayedPanel view={state} act={act} />}
         <PlayersPanel view={state} act={act} clockOffset={clockOffset} />
+        <QuestionBank view={state} act={act} password={password} />
 
         <section className="panel">
           <p className="hint">玩家網址：{joinUrl(state.join)}</p>

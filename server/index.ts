@@ -8,8 +8,8 @@ import { Server, type Socket } from "socket.io";
 import { SERVER_PORT } from "../shared/config.ts";
 import type { Role } from "../shared/types.ts";
 import { Game, type ActionResult } from "./game.ts";
-import { CLIENT_DIST, DATA_DIR } from "./paths.ts";
-import { loadQuestions } from "./questions.ts";
+import { CLIENT_DIST } from "./paths.ts";
+import { IMAGES_DIR, loadQuestions, saveImage } from "./questions.ts";
 import { loadRoster } from "./roster.ts";
 import { flush } from "./store.ts";
 
@@ -72,8 +72,30 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true, serverTime: Date.now() });
 });
 
-// 題目照片（data/images/）
-app.use("/images", express.static(path.join(DATA_DIR, "images"), { maxAge: "1h" }));
+// 題目照片（data/images/）。檔名每次上傳都不同，可以放心快取
+app.use("/images", express.static(IMAGES_DIR, { maxAge: "1d" }));
+
+// 管理員上傳題目照片：body 直接是圖片檔，密碼放在 x-admin-password 標頭
+app.post(
+  "/api/admin/images",
+  express.raw({ type: ["image/jpeg", "image/png", "image/webp"], limit: "15mb" }),
+  (req, res) => {
+    if (req.get("x-admin-password") !== ADMIN_PASSWORD) {
+      res.status(401).json({ ok: false, error: "密碼錯誤" });
+      return;
+    }
+    if (!Buffer.isBuffer(req.body) || req.body.length === 0) {
+      res.status(400).json({ ok: false, error: "只接受 JPG、PNG、WebP 照片" });
+      return;
+    }
+    try {
+      const image = saveImage(req.body, req.get("content-type") ?? "");
+      res.json({ ok: true, image });
+    } catch (err) {
+      res.status(400).json({ ok: false, error: (err as Error).message });
+    }
+  },
+);
 
 // 正式版：提供建置好的前端，三個網址都回傳同一個 index.html
 if (fs.existsSync(CLIENT_DIST)) {
@@ -139,6 +161,9 @@ io.on("connection", (socket) => {
       setGroup: (a) => game.setGroup(a.playerId, a.group),
       addPlayer: (a) => game.addPlayer(a.name, a.group),
       adjust: (a) => game.adjust(a.group, a.delta),
+      setPlan: (a) => game.setPlan(a.plan),
+      saveQuestion: (a) => game.saveQuestion(a.question),
+      deleteQuestion: (a) => game.deleteQuestion(a.id),
     };
     socket.on("admin:action", (name: unknown, args: unknown, ack: unknown) => {
       const reply = safeAck(ack);

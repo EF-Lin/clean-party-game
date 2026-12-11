@@ -33,6 +33,17 @@ export interface Question {
   note?: string;
 }
 
+/**
+ * 本場要出哪些題目（只能在大廳設定）。
+ * ids：勾選的題目（依出題順序）；空陣列 = 整個題庫。
+ * shuffle：打亂順序；count：只取前 N 題（null = 全部）。
+ */
+export interface QuestionPlan {
+  ids: string[];
+  shuffle: boolean;
+  count: number | null;
+}
+
 /** 揭曉後才公開的正解資訊 */
 export interface RevealInfo {
   answer: MapPoint;
@@ -140,6 +151,13 @@ export interface AdminView extends CommonView {
   /** 目前進度的識別碼；主持人按「下一步」時帶回來，避免重送造成連跳兩步 */
   step: string;
   question: Question | null;
+  /** 整個題庫（含正解，只有管理員看得到） */
+  bank: Question[];
+  plan: QuestionPlan;
+  /** 依目前設定，開始後會出幾題 */
+  planCount: number;
+  /** 本場正在使用的題目（遊戲進行中不能修改或刪除） */
+  playlist: string[];
   played: PlayedQuestion[];
   adjustments: Partial<Record<GroupId, number>>;
   bankSize: number;
