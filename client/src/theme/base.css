@@ -35,13 +35,32 @@ body {
   background-size: 8px 8px;
   color: var(--color-paper);
   font-family: var(--font-body);
-  font-size: 1rem;
+  font-size: var(--fs-body);
   /* 字型換上時字的大小不跳動 */
   font-size-adjust: from-font;
   line-height: 1.5;
   overflow-wrap: break-word;
   -webkit-font-smoothing: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* 投影：網點底紋在投影機上遠看會出現波紋，改成純色 */
+body:has(.page.screen) {
+  background-image: none;
+}
+
+/*
+ * 減少動態效果：<html data-motion="reduce"> 時，所有 CSS 動畫與轉場瞬間結束。
+ * 由 motion.ts 決定：網址加 ?motion=reduce 或 ?motion=full 最優先；
+ * 投影預設一律播放，玩家與管理畫面跟著系統的「減少動態效果」設定。
+ */
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 1ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 1ms !important;
+  scroll-behavior: auto !important;
 }
 
 h1,
@@ -64,6 +83,7 @@ img {
 
 .page {
   min-height: 100dvh;
+  font-size: var(--fs-body);
   display: flex;
   flex-direction: column;
   padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
@@ -91,13 +111,13 @@ img {
     var(--px) var(--px) 0 var(--color-ink),
     calc(-0.5 * var(--px)) calc(-0.5 * var(--px)) 0 var(--color-ink);
   margin: 0;
-  font-size: 1.75rem;
+  font-size: var(--fs-title);
   font-weight: normal;
 }
 
 .hint {
   color: var(--color-paper-dim);
-  font-size: 0.875em;
+  font-size: var(--fs-small);
 }
 
 .error {
@@ -140,11 +160,11 @@ img {
   background: var(--color-signal);
   color: var(--color-on-signal);
   box-shadow: var(--edge);
-  font-size: 0.875em;
+  font-size: var(--fs-small);
 }
 
 .big-score {
-  font-size: 2.5rem;
+  font-size: var(--fs-huge);
   color: var(--color-signal);
   text-shadow: var(--px) var(--px) 0 var(--color-ink);
   font-variant-numeric: tabular-nums;

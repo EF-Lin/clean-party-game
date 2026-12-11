@@ -14,17 +14,29 @@ textarea {
   color: inherit;
 }
 
+/*
+ * 按鈕：每一種按鈕只設定 4 個顏色變數，長相規則全部共用。
+ *   --btn-bg 底色、--btn-bg-hover 滑鼠移上去的底色、--btn-fg 字色、--btn-lo 下緣暗邊
+ * 狀態：滑鼠移上去變亮一階；按下去往右下移一格、影子消失、暗邊換到上緣；
+ *       停用、處理中（aria-busy）的樣子在 states.css，一定會蓋過各畫面的樣式。
+ * 種類：預設（黃）、.secondary（藍灰）、.danger（紅）；大小：.small、.big
+ */
 button {
+  --btn-bg: var(--color-signal);
+  --btn-bg-hover: var(--color-signal-hi);
+  --btn-fg: var(--color-on-signal);
+  --btn-lo: var(--color-signal-lo);
+
   min-height: var(--target);
   min-width: var(--target);
   padding: var(--s-2) var(--s-4);
   border: 0;
   border-radius: 0;
-  background: var(--color-signal);
-  color: var(--color-on-signal);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
   box-shadow:
     var(--edge),
-    inset 0 calc(-1 * var(--px)) 0 0 var(--color-signal-lo),
+    inset 0 calc(-1 * var(--px)) 0 0 var(--btn-lo),
     var(--drop);
   cursor: pointer;
   transition: background-color var(--dur-micro) steps(1);
@@ -33,7 +45,7 @@ button {
 
 @media (hover: hover) {
   button:hover:not(:disabled) {
-    background: var(--color-signal-hi);
+    background: var(--btn-bg-hover);
   }
 }
 
@@ -41,7 +53,7 @@ button:active:not(:disabled) {
   translate: var(--px) var(--px);
   box-shadow:
     var(--edge),
-    inset 0 var(--px) 0 0 var(--color-signal-lo);
+    inset 0 var(--px) 0 0 var(--btn-lo);
 }
 
 :where(button, input, select, textarea, [tabindex]):focus-visible {
@@ -49,54 +61,41 @@ button:active:not(:disabled) {
   outline-offset: calc(2 * var(--px));
 }
 
-button:disabled {
-  background: var(--color-panel-lo);
-  color: var(--color-paper-dim);
-  box-shadow: var(--edge);
-  cursor: not-allowed;
-}
-
+/* 次要按鈕、分頁按鈕：藍灰色 */
 button.secondary,
 .tabs button {
-  background: var(--color-panel-hi);
-  color: var(--color-paper);
-  box-shadow:
-    var(--edge),
-    inset 0 calc(-1 * var(--px)) 0 0 var(--color-panel-lo),
-    var(--drop);
+  --btn-bg: var(--color-panel-hi);
+  --btn-bg-hover: var(--color-panel);
+  --btn-fg: var(--color-paper);
+  --btn-lo: var(--color-panel-lo);
 }
 
-@media (hover: hover) {
-  button.secondary:hover:not(:disabled),
-  .tabs button:hover:not(:disabled, .active) {
-    background: var(--color-panel);
-  }
-}
-
-button.secondary:active:not(:disabled),
-.tabs button:active:not(:disabled) {
-  box-shadow:
-    var(--edge),
-    inset 0 var(--px) 0 0 var(--color-panel-lo);
-}
-
+/* 危險按鈕（刪除、剔除…）：紅色 */
 button.danger {
-  background: var(--color-bad);
-  color: var(--color-on-bad);
-  box-shadow:
-    var(--edge),
-    inset 0 calc(-1 * var(--px)) 0 0 var(--color-bad-lo),
-    var(--drop);
+  --btn-bg: var(--color-bad);
+  --btn-bg-hover: var(--color-bad-hi);
+  --btn-fg: var(--color-on-bad);
+  --btn-lo: var(--color-bad-lo);
 }
 
+/* 選中的分頁、按下不放的切換按鈕：訊號黃 */
+.tabs button.active,
+button[aria-pressed="true"] {
+  --btn-bg: var(--color-signal);
+  --btn-bg-hover: var(--color-signal);
+  --btn-fg: var(--color-on-signal);
+  --btn-lo: var(--color-signal-lo);
+}
+
+/* 小按鈕：字跟內文一樣大（一般筆電上 12px 的字太小），只有內距比較小 */
 button.small {
   padding: var(--s-1) var(--s-3);
-  font-size: 0.875rem;
+  font-size: var(--fs-body);
 }
 
 button.big {
   width: 100%;
-  font-size: 1.25rem;
+  font-size: var(--fs-big);
   padding: var(--s-3) var(--s-4);
 }
 
@@ -155,21 +154,13 @@ input.narrow {
   padding: var(--s-1) var(--s-3);
 }
 
-.tabs button.active {
-  background: var(--color-signal);
-  color: var(--color-on-signal);
-  box-shadow:
-    var(--edge),
-    inset 0 calc(-1 * var(--px)) 0 0 var(--color-signal-lo),
-    var(--drop);
-}
 
 /* ───────── 連線狀態 ───────── */
 
 .conn-bar {
   padding: var(--s-1) var(--s-3);
   padding-top: max(var(--s-1), env(safe-area-inset-top, 0px));
-  font-size: 0.875rem;
+  font-size: var(--fs-small);
   background: var(--color-ink);
 }
 
@@ -198,17 +189,14 @@ input.narrow {
 /* ───────── 倒數 ───────── */
 
 .countdown {
-  font-size: 1.75rem;
+  font-size: var(--fs-title);
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
+/* 最後 5 秒：紅字一閃一閃 */
 .countdown.urgent {
   color: var(--color-bad);
-}
-
-/* 動畫一律播放（不跟系統的「減少動態效果」設定），晚會現場的電腦常關掉動畫來省效能 */
-.countdown.urgent {
   animation: blink 1s steps(2) infinite;
 }
 
@@ -293,11 +281,43 @@ input.narrow {
 
 .panel h3 {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--fs-big);
   font-weight: normal;
   color: var(--color-signal);
 }
 
 .panel p {
   margin: 0;
+}
+
+/* ───────── 組別色塊（GroupChip.tsx） ───────── */
+
+.group-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 0;
+}
+
+/* 名字前的小方塊；顏色來自 shared/config.ts 的組別色 */
+.group-chip-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--g);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+/* 不顯示方塊、直接把組名染成組別色 */
+.group-chip.text {
+  color: var(--g);
+}
+
+/* ───────── 像素圖示（PixelIcon.tsx） ───────── */
+
+.pixel-icon {
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+  shape-rendering: crispEdges;
 }

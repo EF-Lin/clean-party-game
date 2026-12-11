@@ -1,0 +1,32 @@
+/*
+ * 狀態：停用、處理中。放在最後一層，所以一定會蓋過各畫面自己的按鈕樣式
+ * （例如玩家的名字按鈕、管理的分頁），不用每個畫面再寫一次。
+ * 負責：美編風格。
+ */
+
+/* 停用：深色底、淡字、沒有影子，看起來就是「按不下去」 */
+button:disabled {
+  background: var(--color-panel-lo);
+  color: var(--color-paper-dim);
+  box-shadow: var(--edge);
+  translate: none;
+  cursor: not-allowed;
+}
+
+/* 處理中（<button aria-busy="true">，例如「送出中…」）：斜紋一格一格往右走 */
+button[aria-busy="true"] {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 var(--s-2),
+    rgb(0 0 0 / 0.18) 0 var(--s-4)
+  );
+  background-size: 22.627px 22.627px; /* 16px × √2：斜紋剛好接得起來 */
+  animation: busy 600ms steps(4) infinite;
+  cursor: progress;
+}
+
+@keyframes busy {
+  to {
+    background-position: 22.627px 0;
+  }
+}

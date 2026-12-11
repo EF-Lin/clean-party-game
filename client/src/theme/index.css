@@ -17,11 +17,13 @@
  *   player.css                    玩家畫面（手機）             玩家
  *   screen.css                    投影畫面                     投影
  *   admin.css                     管理畫面                     管理員
+ *   ../styleguide/styleguide.css  樣式預覽頁 /styleguide       美編風格
+ *   states.css                    停用、處理中（一定最優先）   美編風格
  *
  * 新增樣式檔時：在下面的 @layer 清單加上名字，再加一行 @import。
  */
 
-@layer tokens, base, components, map, roulette, player, screen, admin;
+@layer tokens, base, components, map, roulette, player, screen, admin, styleguide, states;
 
 @import "./tokens.css" layer(tokens);
 @import "./base.css" layer(base);
@@ -31,3 +33,5 @@
 @import "./player.css" layer(player);
 @import "./screen.css" layer(screen);
 @import "./admin.css" layer(admin);
+@import "../styleguide/styleguide.css" layer(styleguide);
+@import "./states.css" layer(states);

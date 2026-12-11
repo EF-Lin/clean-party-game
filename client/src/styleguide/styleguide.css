@@ -1,0 +1,109 @@
+/*
+ * 樣式預覽頁 /styleguide 自己的排版（不影響遊戲畫面）。負責：美編風格。
+ */
+
+.styleguide {
+  padding: var(--s-4);
+}
+
+.sg-header,
+.sg-main {
+  width: 100%;
+  max-width: 64rem;
+  margin-inline: auto;
+}
+
+.sg-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  margin-bottom: var(--s-6);
+}
+
+.sg-header p {
+  margin: 0;
+}
+
+.sg-main {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.sg-main code {
+  font-family: inherit;
+  color: var(--color-signal);
+}
+
+.sg-swatches,
+.sg-sizes,
+.sg-icons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.sg-swatches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--s-3);
+}
+
+.sg-swatches li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-size: var(--fs-small);
+}
+
+.sg-swatch {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  box-shadow: var(--edge);
+}
+
+.sg-sizes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.sg-sizes li {
+  display: flex;
+  flex-direction: column;
+}
+
+.sg-sizes small {
+  font-size: var(--fs-small);
+  color: var(--color-paper-dim);
+}
+
+.sg-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-4);
+}
+
+.sg-icons li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-2);
+  min-width: 5rem;
+  font-size: var(--fs-small);
+}
+
+.sg-link {
+  color: var(--color-signal);
+}
+
+/* 模擬投影畫面：黑底、24px 基準字級（1280×720 投影的大小） */
+.sg-stage {
+  display: grid;
+  place-items: center;
+  padding: 1em;
+  font-size: 24px;
+  background: var(--color-night);
+  box-shadow: var(--edge);
+}

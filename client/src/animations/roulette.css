@@ -1,11 +1,18 @@
 /*
  * 抽人動畫「俄羅斯輪盤」的樣式，搭配同資料夾的 Roulette.tsx。
  * 負責：美編風格。由 client/src/theme/index.css 載入。
+ *
+ * 大小都用 em：投影畫面的字變大，輪盤跟著變大。
+ * 動畫都是一格一格的（steps），像素遊戲的感覺；只動 transform、opacity，投影的舊筆電也跑得動。
  */
 
-/* ───────── 抽人：俄羅斯輪盤 ───────── */
-
 .roulette {
+  /* ───── 美編可調 ───── */
+  --roulette-size: 8em; /* 彈巢大小 */
+  --roulette-body: var(--color-panel-hi); /* 彈巢顏色 */
+  --roulette-hole: var(--color-ink); /* 空彈膛顏色 */
+  --roulette-shake: var(--px); /* 「砰」時畫面震動的幅度 */
+
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -15,8 +22,9 @@
 
 .roulette-stage {
   position: relative;
-  width: 8em;
+  width: var(--roulette-size);
   aspect-ratio: 1;
+  margin-top: 1em; /* 留位置給上面的擊錘 */
 }
 
 .roulette-cylinder {
@@ -27,12 +35,11 @@
 }
 
 .roulette-cylinder .body {
-  fill: var(--color-panel-hi);
-  stroke: var(--color-ink);
+  fill: var(--roulette-body);
 }
 
 .roulette-cylinder .chamber {
-  fill: var(--color-ink);
+  fill: var(--roulette-hole);
 }
 
 .roulette-cylinder .bullet {
@@ -55,34 +62,70 @@
   clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 
-/* 中彈的閃光 */
+/* 擊錘：準星上方的小方塊，停住時扳起來，砰的時候落下 */
+.roulette-hammer {
+  position: absolute;
+  left: 50%;
+  top: -1.1em;
+  width: 0.6em;
+  height: 0.5em;
+  translate: -50% 0;
+  background: var(--color-paper-dim);
+  box-shadow: 0 0 0 calc(var(--px) / 2) var(--color-ink);
+  transition: transform 120ms steps(2);
+}
+
+.roulette-cocked .roulette-hammer {
+  transform: translateY(-0.5em);
+}
+
+/* 停住時名字的「？」慢慢閃 */
+.roulette-cocked .roulette-name {
+  animation: wait-blink 400ms steps(2) infinite;
+}
+
+@keyframes wait-blink {
+  50% {
+    opacity: 0.5;
+  }
+}
+
+/* ───── 砰！ ───── */
+
+/* 中彈的火光：像素爆炸圖（PixelIcon 的 flash）+「砰！」 */
 .roulette-bang {
   position: absolute;
   inset: -0.75em;
   z-index: 1;
   display: grid;
   place-items: center;
-  background: var(--c);
   color: var(--color-ink);
   font-size: 1.5em;
-  clip-path: polygon(
-    50% 0, 60% 30%, 90% 10%, 72% 40%, 100% 50%, 72% 60%, 90% 90%, 60% 70%,
-    50% 100%, 40% 70%, 10% 90%, 28% 60%, 0 50%, 28% 40%, 10% 10%, 40% 30%
-  );
-  opacity: 0;
   pointer-events: none;
-}
-
-.roulette-done .roulette-bang {
-  opacity: 1;
-}
-
-.roulette-done .roulette-bang {
   animation: bang 700ms steps(5) both;
 }
 
-.roulette-done .roulette-name {
-  animation: pop 400ms steps(3) both;
+.roulette-bang > * {
+  grid-area: 1 / 1;
+}
+
+.roulette-flash {
+  width: 100%;
+  height: 100%;
+  color: var(--c);
+}
+
+.roulette-bang span {
+  text-shadow:
+    calc(var(--px) / 2) 0 0 var(--color-paper),
+    calc(var(--px) / -2) 0 0 var(--color-paper),
+    0 calc(var(--px) / 2) 0 var(--color-paper),
+    0 calc(var(--px) / -2) 0 var(--color-paper);
+}
+
+/* 砰的那一下整個輪盤震三次 */
+.roulette-done .roulette-stage {
+  animation: shake 360ms steps(1) both;
 }
 
 @keyframes bang {
@@ -100,6 +143,48 @@
   }
 }
 
+@keyframes shake {
+  0% {
+    transform: translate(var(--roulette-shake), 0);
+  }
+  25% {
+    transform: translate(calc(-1 * var(--roulette-shake)), var(--roulette-shake));
+  }
+  50% {
+    transform: translate(var(--roulette-shake), calc(-1 * var(--roulette-shake)));
+  }
+  75%,
+  100% {
+    transform: none;
+  }
+}
+
+/* ───── 名字 ───── */
+
+.roulette-name {
+  position: relative;
+  z-index: 2;
+  min-height: 1.4em;
+  max-width: 100%;
+  padding: 0.1em 0.5em;
+  font-size: 2.25em;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 var(--px) var(--c);
+  overflow-wrap: anywhere;
+}
+
+/* 輪播中的名字用淡一點的顏色，公布時才是亮白 */
+.roulette-name.rolling {
+  color: var(--color-paper-dim);
+}
+
+/* 公布：名字彈出來，外框在組別色和白色之間閃三下 */
+.roulette-done .roulette-name {
+  animation:
+    pop 400ms steps(3) both,
+    frame-blink 300ms steps(1) 400ms 3;
+}
+
 @keyframes pop {
   0% {
     transform: scale(0.6);
@@ -112,16 +197,10 @@
   }
 }
 
-.roulette-name {
-  position: relative;
-  z-index: 2;
-  min-height: 1.4em;
-  max-width: 100%;
-  padding: 0.1em 0.5em;
-  font-size: 2.25em;
-  background: var(--color-ink);
-  box-shadow: 0 0 0 var(--px) var(--c);
-  overflow-wrap: anywhere;
+@keyframes frame-blink {
+  50% {
+    box-shadow: 0 0 0 var(--px) var(--color-paper);
+  }
 }
 
 .roulette-count {

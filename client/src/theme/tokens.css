@@ -1,6 +1,6 @@
 /*
- * 設計變數（tokens）：所有顏色、字型、間距、像素外框、動畫時間都在這裡。
- * 想換配色、換字型，改這個檔案就好；其他檔案只使用這裡的變數。
+ * 設計變數（tokens）：所有顏色、字型、字級、間距、像素外框、動畫時間都在這裡。
+ * 想換配色、換字型、調字的大小，改這個檔案就好；其他檔案只使用這裡的變數。
  * 負責：美編風格。
  *
  * - 中文像素字型「俐方體 11 號（Cubic 11）」：client/public/fonts/Cubic_11.woff2
@@ -15,49 +15,74 @@
   font-display: swap;
 }
 
-:root {
-  /* 顏色 */
-  --color-night: #141428;
-  --color-night-dither: #191933;
-  --color-panel: #26264a;
-  --color-panel-hi: #36366a;
-  --color-panel-lo: #1b1b36;
-  --color-ink: #07070f;
-  --color-shadow: #05050c;
-  --color-paper: #f5efdc;
-  --color-paper-dim: #c4bfb0;
-  --color-signal: #ffd34e;
-  --color-signal-hi: #ffe27f;
-  --color-signal-lo: #c99a17;
-  --color-on-signal: #1a1405;
-  --color-ok: #4fdc7e;
-  --color-warn: #ffb02e;
-  --color-bad: #ff6b6b;
-  --color-bad-lo: #b83c3c;
-  --color-on-bad: #1a0505;
-  --color-map-line: #07070f;
-  --color-veil: rgb(255 255 255 / 0.06);
+/* 像素單位要先「登記」成長度，投影畫面改粗外框時才會正確換算 */
+@property --px {
+  syntax: "<length>";
+  inherits: true;
+  initial-value: 4px;
+}
 
-  /* 字型 */
+:root {
+  /* ───── 顏色 ───── */
+  --color-night: #141428; /* 整頁背景（夜空藍） */
+  --color-night-dither: #191933; /* 背景網點的第二個顏色 */
+  --color-panel: #26264a; /* 面板（管理畫面的方框）、玩家頂端的名字列 */
+  --color-panel-hi: #36366a; /* 次要按鈕、分頁、名字按鈕；面板頂端的亮邊 */
+  --color-panel-lo: #1b1b36; /* 輸入框底色、停用的按鈕、次要按鈕的暗邊 */
+  --color-ink: #07070f; /* 像素外框、地圖底色、投影上下的黑條 */
+  --color-shadow: #05050c; /* 階梯狀影子 */
+  --color-paper: #f5efdc; /* 主要文字（米白） */
+  --color-paper-dim: #c4bfb0; /* 次要文字：提示、說明、表格標題 */
+  --color-signal: #ffd34e; /* 訊號黃：主要按鈕、目前選中的分頁、標題 */
+  --color-signal-hi: #ffe27f; /* 主要按鈕滑鼠移上去 */
+  --color-signal-lo: #c99a17; /* 主要按鈕下緣的暗邊 */
+  --color-on-signal: #1a1405; /* 黃色上面的字 */
+  --color-ok: #4fdc7e; /* 已連線、在線 */
+  --color-warn: #ffb02e; /* 重新連線中、提醒條 */
+  --color-bad: #ff6b6b; /* 錯誤、斷線、危險按鈕、倒數最後 5 秒 */
+  --color-bad-hi: #ff9090; /* 危險按鈕滑鼠移上去 */
+  --color-bad-lo: #b83c3c; /* 危險按鈕下緣的暗邊 */
+  --color-on-bad: #1a0505; /* 紅色上面的字 */
+  --color-map-line: #07070f; /* 揭曉時「落點 → 正解」的虛線 */
+  --color-veil: rgb(255 255 255 / 0.06); /* 表格列滑鼠移上去的淡淡反白 */
+
+  /* ───── 字型 ───── */
   --font-body: "Cubic11", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
 
-  /* 像素單位與間距（4px 一格） */
-  --px: 4px;
-  --s-1: 4px;
-  --s-2: 8px;
-  --s-3: 12px;
-  --s-4: 16px;
-  --s-6: 24px;
-  --s-8: 32px;
+  /*
+   * ───── 字級 ─────
+   * 俐方體的格線是 12px：字的大小是「12 個螢幕像素」的整數倍時最銳利。
+   * 所以這裡填的是「目標字級」（數字，單位 px），程式會依螢幕自動對到最近、不小於目標的銳利字級。
+   * 例：目標 16 → 一般筆電 24px、iPhone 16px、Windows 縮放 150% 16px。
+   * 想讓字大一點／小一點，改這裡的數字就好。
+   */
+  --want-small: 12; /* 小字：提示、標籤、連線狀態、小按鈕 */
+  --want-body: 16; /* 內文、一般按鈕、輸入框 */
+  --want-big: 20; /* 大按鈕、面板標題 */
+  --want-heading: 24; /* 小標題 */
+  --want-title: 28; /* 頁面大標題、倒數 */
+  --want-huge: 40; /* 大分數 */
 
-  /* 觸控目標：手指 44px、滑鼠 36px */
+  /* 螢幕像素密度（由 pixelSnap.ts 自動填入，不用改） */
+  --dpr: 1;
+
+  /* ───── 像素單位與間距（4px 一格） ───── */
+  --px: 4px; /* 一個「像素點」的大小：外框粗細、影子、按下去移動的距離 */
+  --s-1: 4px; /* 很小的間距：小按鈕上下內距 */
+  --s-2: 8px; /* 小間距：按鈕上下內距、元素之間 */
+  --s-3: 12px; /* 中間距：分頁之間、表單之間 */
+  --s-4: 16px; /* 大間距：按鈕左右內距、面板內距 */
+  --s-6: 24px; /* 區塊之間 */
+  --s-8: 32px; /* 頁面底部留白 */
+
+  /* 觸控目標：手指 44px、滑鼠 36px（按鈕最小的高度） */
   --target: 36px;
 
-  /* 動畫時間 */
-  --dur-micro: 80ms;
+  /* ───── 動畫時間 ───── */
+  --dur-micro: 80ms; /* 按鈕變色 */
   --dur-short: 160ms;
 
-  /* 像素外框與影子 */
+  /* ───── 像素外框與影子 ───── */
   --edge:
     0 calc(-1 * var(--px)) 0 0 var(--color-ink),
     0 var(--px) 0 0 var(--color-ink),
@@ -73,5 +98,67 @@
 @media (pointer: coarse) {
   :root {
     --target: 44px;
+  }
+}
+
+/*
+ * 實際使用的字級（--fs-*）：由上面的目標字級算出來，不用改。
+ * 寫在每個畫面的最外層（.page），所以某個畫面可以自己改 --want-* 而不影響其他畫面。
+ * 舊瀏覽器不支援 round() 時，直接用目標字級（不對齊，但不會壞）。
+ */
+:root,
+.page {
+  --fs-small: calc(var(--want-small) * 1px);
+  --fs-body: calc(var(--want-body) * 1px);
+  --fs-big: calc(var(--want-big) * 1px);
+  --fs-heading: calc(var(--want-heading) * 1px);
+  --fs-title: calc(var(--want-title) * 1px);
+  --fs-huge: calc(var(--want-huge) * 1px);
+}
+
+@supports (width: round(up, 1px, 1px)) {
+  :root,
+  .page {
+    /* 目標字級 × 螢幕密度 ÷ 12，無條件進位成整數格，再換回 CSS px */
+    --fs-small: calc(round(up, var(--want-small) * var(--dpr) / 12, 1) * 12px / var(--dpr));
+    --fs-body: calc(round(up, var(--want-body) * var(--dpr) / 12, 1) * 12px / var(--dpr));
+    --fs-big: calc(round(up, var(--want-big) * var(--dpr) / 12, 1) * 12px / var(--dpr));
+    --fs-heading: calc(round(up, var(--want-heading) * var(--dpr) / 12, 1) * 12px / var(--dpr));
+    --fs-title: calc(round(up, var(--want-title) * var(--dpr) / 12, 1) * 12px / var(--dpr));
+    --fs-huge: calc(round(up, var(--want-huge) * var(--dpr) / 12, 1) * 12px / var(--dpr));
+  }
+}
+
+/*
+ * ───── 投影畫面的變數 ─────
+ * 投影的字跟著畫面大小縮放（em），所以小字、標題沿用原本的比例。
+ * --fs-screen 是「對齊像素格線」的投影基準字級：1920×1080 → 36px、1280×720 與 4:3 的 1024×768 → 24px。
+ */
+.page.screen {
+  --fs-screen: min(2.2vw, 3.8vh);
+  --fs-small: 0.875em;
+  --fs-body: 1em;
+  --fs-big: 1.25em;
+  --fs-heading: 1.5em;
+  --fs-title: 1.75rem;
+  --fs-huge: 2.5rem;
+
+  /* 投影機會把顏色洗淡：次要文字調亮一點 */
+  --color-paper-dim: #ddd8c8;
+}
+
+@supports (width: round(nearest, 1px, 1px)) {
+  .page.screen {
+    --fs-screen: calc(max(24px, round(nearest, min(2.2vw, 3.8vh) * var(--dpr), 12px)) / var(--dpr));
+    /* 大螢幕上外框跟著變粗：36px 字配 6px 外框 */
+    --px: max(4px, round(down, var(--fs-screen) / 6, 2px));
+    --edge:
+      0 calc(-1 * var(--px)) 0 0 var(--color-ink),
+      0 var(--px) 0 0 var(--color-ink),
+      calc(-1 * var(--px)) 0 0 0 var(--color-ink),
+      var(--px) 0 0 0 var(--color-ink);
+    --drop:
+      var(--px) calc(2 * var(--px)) 0 0 var(--color-shadow),
+      calc(2 * var(--px)) var(--px) 0 0 var(--color-shadow);
   }
 }

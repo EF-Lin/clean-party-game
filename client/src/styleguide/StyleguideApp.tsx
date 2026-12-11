@@ -1,0 +1,333 @@
+import { useEffect, useRef, useState } from "react";
+import { GROUPS, type GroupId } from "../../../shared/config.ts";
+import type { GroupStanding } from "../../../shared/types.ts";
+import { Roulette } from "../animations/Roulette.tsx";
+import { ConnectionBar } from "../components/ConnectionBar.tsx";
+import { GroupChip } from "../components/GroupChip.tsx";
+import { PIXEL_ICON_NAMES, PixelIcon } from "../components/PixelIcon.tsx";
+import { Standings } from "../components/Standings.tsx";
+import { groupColor } from "../groups.ts";
+import { motionMode } from "../theme/motion.ts";
+
+/**
+ * 樣式預覽頁 /styleguide：用假資料一次列出所有共用的樣式，給美編改樣式時對照。
+ * 不連伺服器，所以不用開遊戲、不用名單就能看。
+ * 改了 theme/ 裡的檔案，存檔後這頁會自動更新。
+ */
+
+const COLORS = [
+  "night",
+  "night-dither",
+  "panel",
+  "panel-hi",
+  "panel-lo",
+  "ink",
+  "paper",
+  "paper-dim",
+  "signal",
+  "signal-hi",
+  "signal-lo",
+  "ok",
+  "warn",
+  "bad",
+  "bad-hi",
+  "bad-lo",
+];
+
+const SIZES = [
+  ["--fs-small", "小字：提示、標籤"],
+  ["--fs-body", "內文、按鈕"],
+  ["--fs-big", "大按鈕、面板標題"],
+  ["--fs-heading", "小標題"],
+  ["--fs-title", "大標題、倒數"],
+  ["--fs-huge", "大分數"],
+] as const;
+
+const FAKE_NAMES = [
+  "王小明",
+  "陳怡君",
+  "林志豪",
+  "張雅婷",
+  "李承恩",
+  "黃柏翰",
+  "吳佳穎",
+  "劉冠廷",
+  "蔡宜蓁",
+  "楊子賢",
+  "許書豪",
+  "鄭家瑜",
+  "謝明哲",
+  "郭品妤",
+  "洪宇翔",
+  "邱詩涵",
+  "曾柏宇",
+  "廖心怡",
+  "賴俊傑",
+  "周芷晴",
+  "很長很長很長的測試名字",
+];
+
+const FAKE_STANDINGS: GroupStanding[] = [
+  { group: "y3", total: 12840, rank: 1 },
+  { group: "y1", total: 11020, rank: 2 },
+  { group: "y5", total: 11020, rank: 2 },
+  { group: "y2", total: 7300, rank: 4 },
+  { group: "y4", total: 2100, rank: 5 },
+];
+
+export function StyleguideApp() {
+  return (
+    <div className="page styleguide">
+      <header className="sg-header">
+        <h1 className="title">樣式預覽</h1>
+        <p className="hint">
+          所有共用樣式的長相。顏色、字級在 client/src/theme/tokens.css；說明在 client/src/theme/README.md。
+        </p>
+      </header>
+      <main className="sg-main">
+        <ColorsSection />
+        <SizesSection />
+        <ButtonsSection />
+        <FormsSection />
+        <GroupsSection />
+        <IconsSection />
+        <StatusSection />
+        <RouletteSection />
+      </main>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="panel">
+      <h3>{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function ColorsSection() {
+  return (
+    <Section title="顏色">
+      <ul className="sg-swatches">
+        {COLORS.map((c) => (
+          <li key={c}>
+            <span className="sg-swatch" style={{ background: `var(--color-${c})` }} />
+            <code>--color-{c}</code>
+          </li>
+        ))}
+      </ul>
+      <p className="hint">組別色在 shared/config.ts（遊戲資料，請找專案擁有者改）：</p>
+      <div className="row start">
+        {GROUPS.map((g) => (
+          <GroupChip key={g.id} group={g.id} />
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+/** 每個字級實際是幾 px、在這個螢幕上銳不銳利 */
+function SizesSection() {
+  const [, redraw] = useState(0);
+  useEffect(() => {
+    const on = () => redraw((n) => n + 1);
+    window.addEventListener("resize", on);
+    return () => window.removeEventListener("resize", on);
+  }, []);
+  const dpr = window.devicePixelRatio || 1;
+  return (
+    <Section title={`字級（目前螢幕密度 ${dpr}）`}>
+      <p className="hint">俐方體的格線是 12px：字級 × 螢幕密度是 12 的倍數時最銳利。</p>
+      <ul className="sg-sizes">
+        {SIZES.map(([v, label]) => (
+          <SizeRow key={v} token={v} label={label} dpr={dpr} />
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function SizeRow({ token, label, dpr }: { token: string; label: string; dpr: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [px, setPx] = useState(0);
+  useEffect(() => {
+    if (ref.current) setPx(parseFloat(getComputedStyle(ref.current).fontSize));
+  });
+  const device = Math.round(px * dpr * 1000) / 1000;
+  const sharp = device > 0 && Math.abs(device / 12 - Math.round(device / 12)) < 0.01;
+  return (
+    <li>
+      <span ref={ref} style={{ fontSize: `var(${token})` }}>
+        系館猜猜樂 123
+      </span>
+      <small>
+        <code>{token}</code> {label}：{Math.round(px * 100) / 100}px {sharp ? "✓ 銳利" : "✗ 會糊"}
+      </small>
+    </li>
+  );
+}
+
+function ButtonsSection() {
+  const [tab, setTab] = useState(0);
+  return (
+    <Section title="按鈕">
+      <p className="hint">滑鼠移上去、按下去也看一下；按 Tab 鍵可以看到鍵盤焦點的虛線框。</p>
+      <div className="row start">
+        <button>主要按鈕</button>
+        <button className="secondary">次要按鈕</button>
+        <button className="danger">危險按鈕</button>
+        <button disabled>停用</button>
+        <button className="secondary" disabled>
+          停用（次要）
+        </button>
+        <button aria-busy="true">送出中…</button>
+        <button aria-pressed="true" className="secondary">
+          切換：開
+        </button>
+      </div>
+      <div className="row start">
+        <button className="small">小按鈕</button>
+        <button className="secondary small">小次要</button>
+        <button className="danger small">小危險</button>
+      </div>
+      <button className="big">大按鈕（整排）</button>
+      <h3>分頁</h3>
+      <div className="tabs">
+        {["全部", "大一", "大二", "大三", "停用的分頁"].map((t, i) => (
+          <button key={t} className={i === tab ? "active" : undefined} disabled={i === 4} onClick={() => setTab(i)}>
+            {t}
+          </button>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function FormsSection() {
+  return (
+    <Section title="輸入框、勾選、標籤">
+      <input placeholder="搜尋名字" />
+      <select defaultValue="y1">
+        {GROUPS.map((g) => (
+          <option key={g.id} value={g.id}>
+            {g.name}
+          </option>
+        ))}
+      </select>
+      <label className="check">
+        <input type="checkbox" defaultChecked /> 勾選框
+      </label>
+      <div className="row start">
+        <span className="tag">黑板</span>
+        <span className="hint">提示文字（.hint）</span>
+        <span className="error">錯誤訊息（.error）</span>
+      </div>
+      <p className="notice">提醒條（.notice）：網路不穩，答案會在連上後送出</p>
+    </Section>
+  );
+}
+
+function GroupsSection() {
+  return (
+    <Section title="組別色塊（GroupChip）">
+      <div className="row start">
+        {GROUPS.map((g) => (
+          <GroupChip key={g.id} group={g.id}>
+            {g.name}・王小明
+          </GroupChip>
+        ))}
+      </div>
+      <div className="row start">
+        {GROUPS.map((g) => (
+          <GroupChip key={g.id} group={g.id} variant="text" />
+        ))}
+      </div>
+      <h3>排行榜（Standings）</h3>
+      <Standings standings={FAKE_STANDINGS} highlight="y5" />
+    </Section>
+  );
+}
+
+function IconsSection() {
+  return (
+    <Section title="像素圖示（PixelIcon）">
+      <p className="hint">圖案在 client/src/components/PixelIcon.tsx，一個字元 = 一個像素點。</p>
+      <ul className="sg-icons">
+        {PIXEL_ICON_NAMES.map((n) => (
+          <li key={n}>
+            <PixelIcon name={n} scale={3} style={{ color: "var(--color-signal)" }} />
+            <PixelIcon name={n} scale={2} style={{ color: groupColor("y4") }} />
+            <code>{n}</code>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function StatusSection() {
+  return (
+    <Section title="連線狀態、倒數、大分數">
+      <ConnectionBar status="online" />
+      <ConnectionBar status="connecting" />
+      <ConnectionBar status="offline" />
+      <div className="row">
+        <div className="countdown">剩 12 秒</div>
+        <div className="countdown urgent">剩 4 秒</div>
+      </div>
+      <p className="big-score">12,840 分</p>
+    </Section>
+  );
+}
+
+function RouletteSection() {
+  const [count, setCount] = useState(8);
+  const [group, setGroup] = useState<GroupId>("y2");
+  const [run, setRun] = useState(0);
+  const [log, setLog] = useState("");
+  const candidates = FAKE_NAMES.slice(0, count);
+  const winner = candidates.length ? candidates[(run * 7) % candidates.length] : null;
+  const reduce = motionMode() === "reduce";
+  return (
+    <Section title="抽人輪盤（Roulette）">
+      <div className="row start">
+        <span>人數</span>
+        <div className="tabs">
+          {[0, 1, 8, 21].map((n) => (
+            <button key={n} className={n === count ? "active" : undefined} onClick={() => setCount(n)}>
+              {n}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="tabs">
+        {GROUPS.map((g) => (
+          <button key={g.id} className={g.id === group ? "active" : undefined} onClick={() => setGroup(g.id)}>
+            {g.name}
+          </button>
+        ))}
+      </div>
+      <div className="row start">
+        <button onClick={() => setRun((r) => r + 1)}>重播輪盤</button>
+        <a className="sg-link" href={reduce ? "?motion=full" : "?motion=reduce"}>
+          {reduce ? "改成一般動畫" : "改成減少動態效果"}
+        </a>
+      </div>
+      {/* 模擬投影畫面的字級，輪盤大小跟投影一樣 */}
+      <div className="sg-stage">
+        <Roulette
+          key={`${run}-${count}-${group}`}
+          candidates={candidates}
+          winner={winner}
+          color={groupColor(group)}
+          onTick={() => setLog((l) => (l.length > 40 ? "喀" : l + "喀"))}
+          onBang={() => setLog((l) => l + " 砰！")}
+          onDone={() => setLog((l) => l + "（播完）")}
+        />
+      </div>
+      <p className="hint">音效時機（onTick／onBang）：{log}</p>
+    </Section>
+  );
+}
