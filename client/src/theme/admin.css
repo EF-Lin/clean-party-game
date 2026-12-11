@@ -1,0 +1,247 @@
+/*
+ * 管理畫面（手機、平板、筆電）。負責：管理員子對話。
+ * 只使用 tokens.css 的變數，不要在這裡定新顏色。
+ */
+
+/* ───────── 管理介面（手機、平板、筆電） ───────── */
+
+.admin-main {
+  container: admin / inline-size;
+  width: 100%;
+  max-width: 76rem;
+  margin-inline: auto;
+  padding: var(--s-3) var(--s-3) var(--s-8);
+}
+
+/* 手機、直放平板：所有面板排成一欄（控制列整頁都固定在上方） */
+.admin-cols {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+}
+
+.admin-col {
+  display: contents;
+}
+
+/* 筆電、橫放平板：左邊是流程控制，右邊是名單與題庫；兩欄一樣高，控制列在左欄整段都固定 */
+@container admin (width >= 60rem) {
+  .admin-cols {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 4fr);
+    align-items: stretch;
+  }
+
+  .admin-col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s-6);
+    min-width: 0;
+  }
+}
+
+/* 黑板模式的組別分頁：名字前一個組別色像素方塊 */
+.board-input .tabs button::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--g);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+.board-input .tabs button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.panel .thumb {
+  width: 10rem;
+  max-width: 40%;
+  box-shadow: var(--edge);
+}
+
+/* 主持人控制列：遊戲進行中固定在畫面上方。手機上縮小，免得擋住下面的內容 */
+.control {
+  gap: var(--s-2);
+  padding: var(--s-2) var(--s-3);
+}
+
+.control.sticky {
+  position: sticky;
+  top: var(--s-2);
+  z-index: 5;
+}
+
+.control-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.control .big {
+  font-size: 1.125rem;
+  padding: var(--s-2) var(--s-3);
+}
+
+@container admin (width >= 40rem) {
+  .control {
+    gap: var(--s-3);
+    padding: var(--s-4);
+  }
+
+  .control .big {
+    font-size: 1.375rem;
+    padding: var(--s-4);
+  }
+}
+
+.panel table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.panel th,
+.panel td {
+  text-align: left;
+  padding: var(--s-1) var(--s-2);
+  border-bottom: 2px solid var(--color-panel-lo);
+}
+
+.panel th {
+  font-weight: normal;
+  font-size: 0.875rem;
+  color: var(--color-paper-dim);
+}
+
+.panel tr.dim {
+  color: var(--color-paper-dim);
+}
+
+.panel tr.clickable {
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .panel tr.clickable:hover {
+    background: var(--color-veil);
+  }
+}
+
+.panel tr.player-actions td {
+  background: var(--color-panel-lo);
+  color: var(--color-paper);
+  padding: var(--s-3);
+}
+
+.panel td small {
+  color: var(--color-paper-dim);
+  font-size: 0.75em;
+}
+
+.status-online {
+  color: var(--color-ok);
+}
+
+.status-offline {
+  color: var(--color-bad);
+}
+
+.status-kicked {
+  color: var(--color-warn);
+}
+
+.add-player {
+  justify-content: flex-start;
+}
+
+.add-player input {
+  flex: 1;
+  min-width: 8rem;
+}
+
+/* ───────── 題庫與出題設定 ───────── */
+
+.bank-list,
+.plan-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.bank-list li {
+  display: grid;
+  /* 縮圖 | 名稱；按鈕放在名稱下面，窄螢幕（手機）才不會把名稱擠成一直條 */
+  grid-template-columns: 4rem minmax(0, 1fr);
+  grid-template-areas:
+    "img info"
+    "img actions";
+  gap: var(--s-2) var(--s-3);
+  align-items: center;
+  border-bottom: 2px solid var(--color-panel-lo);
+  padding-bottom: var(--s-2);
+}
+
+.bank-list img {
+  grid-area: img;
+  width: 4rem;
+  height: 3rem;
+  object-fit: cover;
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+.bank-info {
+  grid-area: info;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.bank-actions {
+  grid-area: actions;
+  display: flex;
+  gap: var(--s-3);
+}
+
+.plan-list li {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+}
+
+.plan-list li.dim {
+  color: var(--color-paper-dim);
+}
+
+.plan-list .order {
+  width: 2em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.plan-list .name {
+  flex: 1;
+  min-width: 0;
+}
+
+.editor .field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.editor-photo {
+  max-width: 100%;
+  max-height: 15rem;
+  object-fit: contain;
+  box-shadow: 0 0 0 2px var(--color-ink);
+  align-self: flex-start;
+}

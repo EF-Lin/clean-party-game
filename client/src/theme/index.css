@@ -1,0 +1,33 @@
+/* Hallmark · v2.0.0 · theme: pixel arcade (by request, custom) · genre: playful · shape: app screen · surfaces: player (phone portrait), screen (projector landscape), admin (phone / tablet / laptop) · signature: the revolver-cylinder draw on the projector */
+/* critique: one night-navy field, one signal yellow for the action and the current choice, notched 4px frames instead of rounded cards; group colours are game data and stay in shared/config.ts */
+/* waive 34 · overflow-x: clip on html/body is kept from the Floor; every surface is built to fit 320px so nothing is cut */
+
+/*
+ * 像素風樣式的入口：依序載入所有樣式檔（main.tsx 只載入這一個檔案）。
+ *
+ * 每個檔案放在自己的「層」（@layer）。後面的層一定蓋過前面的層，
+ * 跟檔案裡寫在第幾行無關，所以各檔案可以分開修改、不會互相打架。
+ *
+ *   檔案                          內容                       負責
+ *   tokens.css                    顏色、字型、間距等變數       美編風格
+ *   base.css                      整頁背景、文字、版面工具     美編風格
+ *   components.css                按鈕、分頁、面板、排行榜…    美編風格
+ *   map.css                       平面圖、樓層分頁、地圖標記   平面圖
+ *   ../animations/roulette.css    俄羅斯輪盤                   美編風格
+ *   player.css                    玩家畫面（手機）             玩家
+ *   screen.css                    投影畫面                     投影
+ *   admin.css                     管理畫面                     管理員
+ *
+ * 新增樣式檔時：在下面的 @layer 清單加上名字，再加一行 @import。
+ */
+
+@layer tokens, base, components, map, roulette, player, screen, admin;
+
+@import "./tokens.css" layer(tokens);
+@import "./base.css" layer(base);
+@import "./components.css" layer(components);
+@import "./map.css" layer(map);
+@import "../animations/roulette.css" layer(roulette);
+@import "./player.css" layer(player);
+@import "./screen.css" layer(screen);
+@import "./admin.css" layer(admin);

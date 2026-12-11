@@ -1,0 +1,77 @@
+/*
+ * 設計變數（tokens）：所有顏色、字型、間距、像素外框、動畫時間都在這裡。
+ * 想換配色、換字型，改這個檔案就好；其他檔案只使用這裡的變數。
+ * 負責：美編風格。
+ *
+ * - 中文像素字型「俐方體 11 號（Cubic 11）」：client/public/fonts/Cubic_11.woff2
+ *   來源 https://github.com/ACh-K/Cubic-11 ，授權見同資料夾的 Cubic_11-OFL.txt（可免費使用、散布）。
+ *   字型還沒下載完時先用系統的黑體，下載完自動換上。
+ * - 像素外框：用 4 個方向的 box-shadow 畫出「缺角」的方框（--edge），再加階梯狀的影子（--drop）。
+ */
+
+@font-face {
+  font-family: "Cubic11";
+  src: url("/fonts/Cubic_11.woff2") format("woff2");
+  font-display: swap;
+}
+
+:root {
+  /* 顏色 */
+  --color-night: #141428;
+  --color-night-dither: #191933;
+  --color-panel: #26264a;
+  --color-panel-hi: #36366a;
+  --color-panel-lo: #1b1b36;
+  --color-ink: #07070f;
+  --color-shadow: #05050c;
+  --color-paper: #f5efdc;
+  --color-paper-dim: #c4bfb0;
+  --color-signal: #ffd34e;
+  --color-signal-hi: #ffe27f;
+  --color-signal-lo: #c99a17;
+  --color-on-signal: #1a1405;
+  --color-ok: #4fdc7e;
+  --color-warn: #ffb02e;
+  --color-bad: #ff6b6b;
+  --color-bad-lo: #b83c3c;
+  --color-on-bad: #1a0505;
+  --color-map-line: #07070f;
+  --color-veil: rgb(255 255 255 / 0.06);
+
+  /* 字型 */
+  --font-body: "Cubic11", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+
+  /* 像素單位與間距（4px 一格） */
+  --px: 4px;
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-6: 24px;
+  --s-8: 32px;
+
+  /* 觸控目標：手指 44px、滑鼠 36px */
+  --target: 36px;
+
+  /* 動畫時間 */
+  --dur-micro: 80ms;
+  --dur-short: 160ms;
+
+  /* 像素外框與影子 */
+  --edge:
+    0 calc(-1 * var(--px)) 0 0 var(--color-ink),
+    0 var(--px) 0 0 var(--color-ink),
+    calc(-1 * var(--px)) 0 0 0 var(--color-ink),
+    var(--px) 0 0 0 var(--color-ink);
+  --drop:
+    var(--px) calc(2 * var(--px)) 0 0 var(--color-shadow),
+    calc(2 * var(--px)) var(--px) 0 0 var(--color-shadow);
+
+  color-scheme: dark;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --target: 44px;
+  }
+}

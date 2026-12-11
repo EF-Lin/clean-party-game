@@ -1,0 +1,228 @@
+/*
+ * 投影畫面（橫式大螢幕，16:9 與 4:3）。負責：投影子對話。
+ * 只使用 tokens.css 的變數，不要在這裡定新顏色。
+ */
+
+/* ───────── 投影（橫式大螢幕） ───────── */
+
+/* 投影畫面所有尺寸都用 em，跟著畫面大小一起縮放：16:9 與 4:3 投影機都放得下 */
+.screen {
+  height: 100dvh;
+  overflow: hidden;
+  font-size: clamp(16px, min(2.2vw, 3.8vh), 44px);
+}
+
+.screen .title.big {
+  font-size: 2.75em;
+}
+
+.screen .center {
+  gap: 0.75em;
+  padding: 1em 2em;
+}
+
+.screen .center .title.big {
+  font-size: 2em;
+}
+
+.lobby {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  padding: 1.5em 2em;
+  gap: 2em;
+}
+
+.lobby-left {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75em;
+  min-width: 0;
+}
+
+.lobby-right h2 {
+  margin: 0 0 0.5em;
+  font-weight: normal;
+}
+
+.qr {
+  width: min(14em, 52vh);
+  image-rendering: pixelated;
+  box-shadow: var(--edge), var(--drop);
+}
+
+.join-url {
+  margin: 0;
+  font-size: 0.75em;
+  color: var(--color-paper-dim);
+}
+
+.group-bars {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+.group-bars li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1em;
+  font-size: 1.25em;
+  font-variant-numeric: tabular-nums;
+}
+
+.question-show {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.question-show header,
+.question-show footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+  padding: 0.4em 1em;
+  background: var(--color-ink);
+  color: var(--color-paper);
+}
+
+.question-show header > span {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.question-show footer .group-bars {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 0.4em 1.25em;
+}
+
+.question-show footer .group-bars li {
+  font-size: 0.875em;
+  gap: 0.4em;
+}
+
+.question-show .countdown {
+  font-size: 2em;
+  font-variant-numeric: tabular-nums;
+}
+
+.question-image {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  object-fit: contain;
+}
+
+.reveal-show {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 1.5em;
+  padding: 1em 1.5em;
+  align-items: center;
+}
+
+.reveal-map {
+  min-width: 0;
+  /* 地圖是 3:2；限制寬度讓整張地圖留在畫面裡 */
+  width: min(100%, calc((100dvh - 3em) * 1.5));
+  justify-self: center;
+}
+
+.reveal-show aside {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+  min-width: 0;
+}
+
+.reveal-show aside p {
+  margin: 0;
+}
+
+.reveal-show .thumb {
+  width: 100%;
+  max-height: 28vh;
+  object-fit: cover;
+  box-shadow: var(--edge);
+}
+
+.reveal-show .title {
+  font-size: 1.5em;
+}
+
+.note {
+  font-size: 0.8em;
+}
+
+.legend {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 0.75em;
+  font-size: 0.75em;
+}
+
+.legend .dot {
+  display: inline-block;
+  width: 0.75em;
+  height: 0.75em;
+  margin-right: 0.3em;
+  border: 2px solid var(--color-ink);
+}
+
+.draw-show {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  padding: 1em 1.5em;
+  gap: 1.5em;
+  align-items: center;
+}
+
+.draw-current {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  min-width: 0;
+  text-align: center;
+}
+
+.draw-current p {
+  margin: 0;
+}
+
+.draw-done {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4em;
+}
+
+.draw-done li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+  gap: 0.75em;
+  font-variant-numeric: tabular-nums;
+}
+
+.big-score.screen-score {
+  font-size: 2em;
+}

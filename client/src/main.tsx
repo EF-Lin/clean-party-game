@@ -1,6 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import "./theme/pixel.css";
+import "./theme/index.css";
 import { PlayerApp } from "./player/PlayerApp.tsx";
 import { ScreenApp } from "./screen/ScreenApp.tsx";
 import { AdminApp } from "./admin/AdminApp.tsx";

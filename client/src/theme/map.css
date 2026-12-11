@@ -1,0 +1,101 @@
+/*
+ * 平面圖：樓層分頁、地圖、地圖上的標記（點、圖釘、星星）。
+ * 負責：平面圖子對話。
+ */
+
+/* ───────── 地圖 ───────── */
+
+/* 樓層分頁 */
+
+.floors button {
+  flex: 1;
+  font-size: 1.125rem;
+}
+
+/* 已經放了圖釘的樓層：右上角一個像素圖釘 */
+.floors button.has-pin {
+  position: relative;
+}
+
+.floors button.has-pin::after {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--s-2));
+  right: calc(-1 * var(--s-1));
+  width: 12px;
+  height: 16px;
+  background: var(--pin, var(--color-signal));
+  box-shadow: var(--edge);
+  clip-path: polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%);
+}
+
+.floor-map {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  background: var(--color-ink);
+  box-shadow: var(--edge), var(--drop);
+  touch-action: none;
+  user-select: none;
+}
+
+.floor-map-content {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+
+.floor-map-content img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.floor-map-line {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.floor-map-line line {
+  stroke: var(--color-map-line);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+}
+
+.marker {
+  position: absolute;
+  pointer-events: none;
+  /* 縮放時標記維持同樣大小 */
+  transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1)));
+}
+
+.marker-dot {
+  width: 16px;
+  height: 16px;
+  background: var(--c);
+  border: 2px solid var(--color-ink);
+}
+
+.marker-pin {
+  width: 24px;
+  height: 28px;
+  background: var(--c);
+  border: 4px solid var(--color-ink);
+  transform: translate(-50%, -100%) scale(calc(1 / var(--z, 1)));
+  transform-origin: 50% 100%;
+  clip-path: polygon(0 0, 100% 0, 100% 66%, 50% 100%, 0 66%);
+}
+
+.marker-star {
+  width: 32px;
+  height: 32px;
+  background: var(--c);
+  clip-path: polygon(50% 0, 62% 36%, 100% 38%, 70% 60%, 80% 98%, 50% 76%, 20% 98%, 30% 60%, 0 38%, 38% 36%);
+  filter: drop-shadow(2px 2px 0 var(--color-ink));
+  z-index: 2;
+}

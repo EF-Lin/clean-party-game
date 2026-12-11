@@ -1,0 +1,303 @@
+/*
+ * 共用元件：按鈕、輸入框、勾選框、分頁、面板、連線狀態列、倒數、排行榜。
+ * 三個畫面都會用到，改這裡會同時影響所有畫面。負責：美編風格。
+ * 某個畫面想要不一樣的樣子，請在該畫面自己的檔案（player.css / screen.css / admin.css）覆寫。
+ */
+
+/* ───────── 按鈕與輸入框 ───────── */
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: var(--s-2) var(--s-4);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+  box-shadow:
+    var(--edge),
+    inset 0 calc(-1 * var(--px)) 0 0 var(--color-signal-lo),
+    var(--drop);
+  cursor: pointer;
+  transition: background-color var(--dur-micro) steps(1);
+  touch-action: manipulation;
+}
+
+@media (hover: hover) {
+  button:hover:not(:disabled) {
+    background: var(--color-signal-hi);
+  }
+}
+
+button:active:not(:disabled) {
+  translate: var(--px) var(--px);
+  box-shadow:
+    var(--edge),
+    inset 0 var(--px) 0 0 var(--color-signal-lo);
+}
+
+:where(button, input, select, textarea, [tabindex]):focus-visible {
+  outline: var(--px) dashed var(--color-paper);
+  outline-offset: calc(2 * var(--px));
+}
+
+button:disabled {
+  background: var(--color-panel-lo);
+  color: var(--color-paper-dim);
+  box-shadow: var(--edge);
+  cursor: not-allowed;
+}
+
+button.secondary,
+.tabs button {
+  background: var(--color-panel-hi);
+  color: var(--color-paper);
+  box-shadow:
+    var(--edge),
+    inset 0 calc(-1 * var(--px)) 0 0 var(--color-panel-lo),
+    var(--drop);
+}
+
+@media (hover: hover) {
+  button.secondary:hover:not(:disabled),
+  .tabs button:hover:not(:disabled, .active) {
+    background: var(--color-panel);
+  }
+}
+
+button.secondary:active:not(:disabled),
+.tabs button:active:not(:disabled) {
+  box-shadow:
+    var(--edge),
+    inset 0 var(--px) 0 0 var(--color-panel-lo);
+}
+
+button.danger {
+  background: var(--color-bad);
+  color: var(--color-on-bad);
+  box-shadow:
+    var(--edge),
+    inset 0 calc(-1 * var(--px)) 0 0 var(--color-bad-lo),
+    var(--drop);
+}
+
+button.small {
+  padding: var(--s-1) var(--s-3);
+  font-size: 0.875rem;
+}
+
+button.big {
+  width: 100%;
+  font-size: 1.25rem;
+  padding: var(--s-3) var(--s-4);
+}
+
+input:not([type="checkbox"], [type="file"]),
+select,
+textarea {
+  min-height: var(--target);
+  padding: var(--s-2) var(--s-3);
+  border: 0;
+  border-radius: 0;
+  background: var(--color-panel-lo);
+  color: var(--color-paper);
+  box-shadow:
+    var(--edge),
+    inset var(--px) var(--px) 0 0 var(--color-shadow);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-paper-dim);
+}
+
+input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--color-signal);
+  flex: none;
+}
+
+input[type="file"] {
+  max-width: 100%;
+}
+
+input.narrow {
+  width: 5em;
+}
+
+.check {
+  display: flex;
+  gap: var(--s-2);
+  align-items: center;
+  min-height: var(--target);
+  cursor: pointer;
+}
+
+/* 分頁按鈕（組別、樓層、篩選） */
+.tabs {
+  display: flex;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  padding: var(--px) var(--px) var(--s-2);
+}
+
+.tabs button {
+  padding: var(--s-1) var(--s-3);
+}
+
+.tabs button.active {
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+  box-shadow:
+    var(--edge),
+    inset 0 calc(-1 * var(--px)) 0 0 var(--color-signal-lo),
+    var(--drop);
+}
+
+/* ───────── 連線狀態 ───────── */
+
+.conn-bar {
+  padding: var(--s-1) var(--s-3);
+  padding-top: max(var(--s-1), env(safe-area-inset-top, 0px));
+  font-size: 0.875rem;
+  background: var(--color-ink);
+}
+
+.conn-online {
+  color: var(--color-ok);
+}
+
+.conn-connecting {
+  color: var(--color-warn);
+}
+
+.conn-offline {
+  color: var(--color-bad);
+}
+
+.conn-detail {
+  color: var(--color-paper-dim);
+}
+
+.notice {
+  padding: var(--s-2) var(--s-3);
+  background: var(--color-warn);
+  color: var(--color-on-signal);
+}
+
+/* ───────── 倒數 ───────── */
+
+.countdown {
+  font-size: 1.75rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.countdown.urgent {
+  color: var(--color-bad);
+}
+
+/* 動畫一律播放（不跟系統的「減少動態效果」設定），晚會現場的電腦常關掉動畫來省效能 */
+.countdown.urgent {
+  animation: blink 1s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* ───────── 排行榜 ───────── */
+
+.standings {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  width: min(100%, 70rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.standings li {
+  display: grid;
+  grid-template-columns: 2.5em 5em minmax(0, 1fr) 5em;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-1) var(--s-2);
+}
+
+.standings li.me {
+  background: var(--color-panel);
+  box-shadow: var(--edge);
+}
+
+.standings .rank,
+.standings .total {
+  font-variant-numeric: tabular-nums;
+}
+
+.standings .name {
+  text-align: left;
+}
+
+.standings .bar {
+  height: 1.25em;
+  background: var(--color-panel-lo);
+  box-shadow: var(--edge);
+  overflow: hidden;
+}
+
+.standings .bar span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+}
+
+.standings .bar span {
+  transition: transform 1s steps(12);
+}
+
+.standings .total {
+  text-align: right;
+}
+
+/* ───────── 面板 ───────── */
+
+.panel {
+  background: var(--color-panel);
+  box-shadow:
+    var(--edge),
+    inset 0 var(--px) 0 0 var(--color-panel-hi),
+    var(--drop);
+  padding: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+  color: var(--color-paper);
+  min-width: 0;
+}
+
+.panel h3 {
+  margin: 0;
+  font-size: 1.125rem;
+  font-weight: normal;
+  color: var(--color-signal);
+}
+
+.panel p {
+  margin: 0;
+}

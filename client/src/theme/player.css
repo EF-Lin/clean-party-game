@@ -1,0 +1,109 @@
+/*
+ * 玩家畫面（手機直式）。負責：玩家子對話。
+ * 只使用 tokens.css 的變數，不要在這裡定新顏色。
+ */
+
+/* ───────── 玩家（手機直式） ───────── */
+
+.player {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+}
+
+.me-bar {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-4);
+  background: var(--color-panel);
+  box-shadow: 0 var(--px) 0 0 var(--color-ink);
+  position: relative;
+  z-index: 1;
+}
+
+.picker {
+  padding: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.picker h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--color-signal);
+  text-shadow: var(--px) var(--px) 0 var(--color-ink);
+  font-weight: normal;
+}
+
+.search {
+  width: 100%;
+}
+
+.name-list {
+  list-style: none;
+  padding: var(--px);
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr));
+  gap: var(--s-4) var(--s-3);
+}
+
+.name-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  text-align: left;
+  background: var(--color-panel-hi);
+  color: var(--color-paper);
+  box-shadow:
+    var(--edge),
+    inset 0 calc(-1 * var(--px)) 0 0 var(--color-panel-lo),
+    var(--drop);
+}
+
+/* 組別色：名字前一個像素方塊 */
+.name-list button::before {
+  content: "";
+  flex: none;
+  width: 12px;
+  height: 12px;
+  background: var(--g);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+.name-list button:disabled::before {
+  background: var(--color-paper-dim);
+}
+
+.name-list small {
+  display: block;
+  font-size: 0.75em;
+}
+
+.answering {
+  flex: 1;
+  padding: var(--s-3) var(--s-4) var(--s-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-3);
+}
+
+.answering h2 {
+  margin: 0;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: normal;
+}
+
+.answering p {
+  margin: 0;
+  text-align: center;
+}
+
+.submit {
+  font-size: 1.25rem;
+  padding: var(--s-3);
+}

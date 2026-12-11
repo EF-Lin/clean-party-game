@@ -1,0 +1,152 @@
+/*
+ * 基礎樣式：整頁背景、文字、版面小工具（.page、.center、.title、.hint、.row、.tag…）。
+ * 三個畫面（玩家、投影、管理）都會用到。負責：美編風格。
+ */
+
+/* ───────── 基礎 ───────── */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  overflow-x: clip;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background-color: var(--color-night);
+  /* 2 色網點底紋，像素遊戲的背景感 */
+  background-image: conic-gradient(
+    var(--color-night-dither) 25%,
+    transparent 0 50%,
+    var(--color-night-dither) 0 75%,
+    transparent 0
+  );
+  background-size: 8px 8px;
+  color: var(--color-paper);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  /* 字型換上時字的大小不跳動 */
+  font-size-adjust: from-font;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  -webkit-font-smoothing: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+p,
+li {
+  text-wrap: pretty;
+}
+
+img {
+  max-inline-size: 100%;
+}
+
+.page {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-4);
+  padding: var(--s-6) var(--s-4);
+  text-align: center;
+}
+
+.center > * {
+  margin: 0;
+}
+
+.title {
+  color: var(--color-signal);
+  text-shadow:
+    var(--px) var(--px) 0 var(--color-ink),
+    calc(-0.5 * var(--px)) calc(-0.5 * var(--px)) 0 var(--color-ink);
+  margin: 0;
+  font-size: 1.75rem;
+  font-weight: normal;
+}
+
+.hint {
+  color: var(--color-paper-dim);
+  font-size: 0.875em;
+}
+
+.error {
+  color: var(--color-bad);
+}
+
+.invisible {
+  visibility: hidden;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.row {
+  display: flex;
+  gap: var(--s-3);
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.row.spread {
+  justify-content: space-between;
+}
+
+.row.start {
+  justify-content: flex-start;
+}
+
+/* 小標籤：例如「黑板」 */
+.tag {
+  display: inline-block;
+  padding: 0 var(--s-2);
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+  box-shadow: var(--edge);
+  font-size: 0.875em;
+}
+
+.big-score {
+  font-size: 2.5rem;
+  color: var(--color-signal);
+  text-shadow: var(--px) var(--px) 0 var(--color-ink);
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
