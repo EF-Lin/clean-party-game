@@ -5,8 +5,9 @@
 /*
  * 像素風樣式（第一版）。
  * - 所有顏色、字型都在 :root 的變數裡，要換配色改這裡就好。
- * - 中文像素字型「俐方體 11 號（Cubic 11）」：把字型檔放到 client/public/fonts/Cubic_11.woff2 即可生效，
- *   沒有字型檔時會用系統的黑體。
+ * - 中文像素字型「俐方體 11 號（Cubic 11）」：client/public/fonts/Cubic_11.woff2
+ *   來源 https://github.com/ACh-K/Cubic-11 ，授權見同資料夾的 Cubic_11-OFL.txt（可免費使用、散布）。
+ *   字型還沒下載完時先用系統的黑體，下載完自動換上。
  * - 像素外框：用 4 個方向的 box-shadow 畫出「缺角」的方框（--edge），再加階梯狀的影子（--drop）。
  */
 
@@ -110,6 +111,8 @@ body {
   color: var(--color-paper);
   font-family: var(--font-body);
   font-size: 1rem;
+  /* 字型換上時字的大小不跳動 */
+  font-size-adjust: from-font;
   line-height: 1.5;
   overflow-wrap: break-word;
   -webkit-font-smoothing: none;
