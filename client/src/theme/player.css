@@ -78,8 +78,14 @@
   background: var(--color-paper-dim);
 }
 
+/* 「（已被選走）」換到名字下一行，兩欄時名字才不會被擠成一字一行 */
+.name-list button:has(small) {
+  flex-wrap: wrap;
+}
+
 .name-list small {
   display: block;
+  flex-basis: 100%;
   font-size: 0.75em;
 }
 
@@ -106,4 +112,44 @@
 .submit {
   font-size: 1.25rem;
   padding: var(--s-3);
+}
+
+/* 送出鈕裡的第二行小字（例如「恢復連線會自動送出」） */
+.submit small {
+  display: block;
+  margin-top: var(--s-1);
+  font-size: 0.75em;
+}
+
+/* 快截止還沒送出：送出鈕閃爍提醒。動畫一律播放（理由同倒數閃爍） */
+.submit.nudge {
+  animation: nudge 0.6s steps(2) infinite;
+}
+
+@keyframes nudge {
+  50% {
+    background: var(--color-bad);
+    color: var(--color-on-bad);
+  }
+}
+
+/* 送出中但斷線：按鈕停用，但文字要看得清楚（不要被停用樣式淡化） */
+.submit.waiting-net:disabled {
+  color: var(--color-warn);
+  opacity: 1;
+}
+
+/* 已送出：小地圖顯示自己的圖釘 */
+.answering.sent {
+  justify-content: center;
+  align-items: center;
+}
+
+.sent-map {
+  width: min(100%, 24rem);
+}
+
+/* 倒數區的長句（「已截止，連上後確認有沒有送到」）在窄手機上平均換行 */
+.answering .countdown {
+  text-wrap: balance;
 }

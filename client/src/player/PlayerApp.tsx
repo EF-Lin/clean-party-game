@@ -1,56 +1,138 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
-import { FLOORS, GROUPS, type Floor, type GroupId } from "../../../shared/config.ts";
+import { FLOORS, GROUPS, TIMING, type Floor, type GroupId } from "../../../shared/config.ts";
 import type { MapPoint } from "../../../shared/scoring.ts";
-import type { PlayerView, SubmitAck } from "../../../shared/types.ts";
+import type { DrawResult, PlayerView, SubmitAck } from "../../../shared/types.ts";
 import { ConnectionBar } from "../components/ConnectionBar.tsx";
 import { FloorMap, type Marker } from "../components/FloorMap.tsx";
 import { Standings } from "../components/Standings.tsx";
 import { deviceToken, useCountdown, useGame, useMounted } from "../connection.ts";
 import { groupColor, groupName } from "../groups.ts";
+import { buzz, useWakeLock } from "./useWakeLock.ts";
 
-/** 投影的輪盤動畫大約多久（毫秒）；手機等這麼久才公布結果 */
-const ROULETTE_DELAY = 3800;
+/**
+ * 抽籤結果在「抽出時間 + 輪盤長度 + 這段緩衝」之後才在手機公布。
+ * 緩衝是投影收到訊息的延遲，免得手機比投影的輪盤先揭曉。
+ */
+const ROULETTE_MARGIN = 300;
+
+/** 倒數剩幾秒以內，還沒送出就提醒 */
+const NUDGE_SECONDS = 10;
+/** 倒數剩幾秒時振動提醒（只有 Android 會震） */
+const BUZZ_SECONDS = 5;
 
 /** 玩家（手機）畫面 */
 export function PlayerApp() {
   const token = useMemo(deviceToken, []);
   const { socket, status, state, clockOffset } = useGame<PlayerView>("player", { token });
 
-  // 原本有身分、後來沒了 = 被主持人剔除或解除綁定
-  const hadMe = useRef(false);
-  const [lostMe, setLostMe] = useState(false);
-  useEffect(() => {
-    if (!state) return;
-    if (state.me) {
-      hadMe.current = true;
-      setLostMe(false);
-    } else if (hadMe.current) {
-      hadMe.current = false;
-      setLostMe(true);
-    }
-  }, [state]);
+  // 遊戲進行中螢幕常亮（總結算後就不需要了）
+  useWakeLock(!!state?.me && state.phase !== "final");
 
   return (
     <div className="page player">
-      <ConnectionBar status={status} />
-      {lostMe && !state?.me && (
-        <div className="notice">主持人已解除你的手機綁定。可以重新選名字；找不到自己的名字請找主持人。</div>
-      )}
+      <ConnectionBar status={status} detail={connDetail(state)} />
       {!state || !socket ? (
         <main className="center">連線中…</main>
-      ) : !state.me ? (
-        <NamePicker socket={socket} view={state} />
-      ) : (
+      ) : state.me ? (
         <Game socket={socket} view={state} clockOffset={clockOffset} />
+      ) : state.notice === "kicked" ? (
+        <Kicked />
+      ) : (
+        <>
+          {state.notice === "unbound" && (
+            <div className="notice">主持人已解除你的手機綁定，請重新選名字。找不到自己的名字請找主持人。</div>
+          )}
+          <NamePicker socket={socket} view={state} online={status === "online"} />
+        </>
       )}
     </div>
   );
 }
 
+/** 斷線時連線狀態列的說明：依玩家現在在做什麼給不同的話 */
+function connDetail(view: PlayerView | null): string {
+  if (!view) return "連上後就能開始，不用重新整理";
+  if (!view.me) {
+    return view.notice === "kicked" ? "連上後會自動更新" : "連上後可以繼續選名字，不用重新整理";
+  }
+  if (view.phase === "question" && view.mode === "phone" && !view.myGuess) {
+    return "已點的圖釘會保留；恢復連線後，只要還沒截止就能送出";
+  }
+  return "你的身分會保留，不用重新整理，連上後會自動恢復";
+}
+
+/** 被主持人剔除：不顯示名單（伺服器也不會讓這支手機選名字） */
+function Kicked() {
+  return (
+    <main className="center">
+      <h1 className="title">你已被主持人移出遊戲</h1>
+      <p>有問題請找主持人。</p>
+      <p className="hint">主持人把你加回來之後，這個畫面會自動恢復。</p>
+    </main>
+  );
+}
+
+// ───────── 這一題我做了什麼（存在手機上，斷線或重新整理後也知道） ─────────
+
+/** 這一題的識別：題號 + 截止時間（新遊戲重新從第 1 題開始時也不會撞到舊紀錄） */
+function attemptId(view: PlayerView) {
+  return `${view.qIndex}:${view.deadline}`;
+}
+const pinKey = (id: string) => `pin:${id}`;
+const sentKey = (id: string) => `sent:${id}`;
+
+/**
+ * 這題沒有成功作答時，玩家在手機上做到哪一步：
+ * sent = 按了送出但伺服器沒收到（網路太慢）；pinned = 放了圖釘沒按送出；none = 什麼都沒做
+ */
+function missedReason(view: PlayerView): "sent" | "pinned" | "none" {
+  if (view.deadline === null) return "none";
+  const id = attemptId(view);
+  if (localStorage.getItem(sentKey(id))) return "sent";
+  if (localStorage.getItem(pinKey(id))) return "pinned";
+  return "none";
+}
+
+/** 沒作答的說明 */
+function MissedText({ view }: { view: PlayerView }) {
+  const reason = missedReason(view);
+  if (reason === "sent") return <p>網路太慢，答案沒在時間內送到</p>;
+  if (reason === "pinned") return <p>你放了圖釘，但沒有按「送出」</p>;
+  return <p>這題沒有作答</p>;
+}
+
+/** 進入新的一題時，清掉舊題目留在手機上的圖釘紀錄 */
+function cleanOldAttempts(keep: string) {
+  for (const k of Object.keys(localStorage)) {
+    if ((k.startsWith("pin:") || k.startsWith("sent:")) && k !== pinKey(keep) && k !== sentKey(keep)) {
+      localStorage.removeItem(k);
+    }
+  }
+}
+
+/** 到了某個伺服器時間沒（時間到會自動重畫） */
+function useServerTimeReached(target: number | null, clockOffset: number): boolean {
+  const [, rerender] = useState(0);
+  const reached = target === null || Date.now() + clockOffset >= target;
+  useEffect(() => {
+    if (target === null) return;
+    const wait = target - (Date.now() + clockOffset);
+    if (wait <= 0) return;
+    const t = setTimeout(() => rerender((n) => n + 1), wait + 20);
+    return () => clearTimeout(t);
+  }, [target, clockOffset]);
+  return reached;
+}
+
+/** 這組的抽籤結果能不能公布了（投影的輪盤播完了沒） */
+function useDrawShown(d: DrawResult | undefined, clockOffset: number): boolean {
+  return useServerTimeReached(d ? d.at + TIMING.rouletteMs + ROULETTE_MARGIN : null, clockOffset) && !!d;
+}
+
 // ───────── 選名字 ─────────
 
-function NamePicker({ socket, view }: { socket: Socket; view: PlayerView }) {
+function NamePicker({ socket, view, online }: { socket: Socket; view: PlayerView; online: boolean }) {
   const [group, setGroup] = useState<GroupId | null>(null);
   const [query, setQuery] = useState("");
   const [picked, setPicked] = useState<{ id: string; name: string; group: GroupId } | null>(null);
@@ -86,8 +168,8 @@ function NamePicker({ socket, view }: { socket: Socket; view: PlayerView }) {
           <button className="secondary" onClick={() => setPicked(null)} disabled={busy}>
             不是
           </button>
-          <button onClick={confirm} disabled={busy}>
-            {busy ? "確認中…" : "對，是我！"}
+          <button onClick={confirm} disabled={busy || !online}>
+            {busy ? "確認中…" : online ? "對，是我！" : "等網路恢復…"}
           </button>
         </div>
       </main>
@@ -158,7 +240,7 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
     return (
       <>
         {header}
-        <BoardStatus view={view} />
+        <BoardStatus view={view} clockOffset={clockOffset} />
       </>
     );
   }
@@ -174,23 +256,26 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
       break;
     case "question":
       body = view.myGuess ? (
-        <Waiting text="已送出" sub="等待揭曉…" />
+        <Sent view={view} guess={view.myGuess} clockOffset={clockOffset} />
       ) : (
-        <Answering key={view.qIndex} socket={socket} view={view} clockOffset={clockOffset} />
+        <Answering key={attemptId(view)} socket={socket} view={view} clockOffset={clockOffset} />
       );
       break;
     case "locked":
       body = view.myGuess ? (
-        <Waiting text="已送出" sub="等待揭曉…" />
+        <Sent view={view} guess={view.myGuess} clockOffset={clockOffset} />
       ) : (
-        <Waiting text="時間到！" sub="這題沒有作答" />
+        <main className="center">
+          <h1 className="title">時間到！</h1>
+          <MissedText view={view} />
+        </main>
       );
       break;
     case "reveal":
       body = <MyResult view={view} />;
       break;
     case "draw":
-      body = <DrawStatus view={view} />;
+      body = <DrawStatus view={view} clockOffset={clockOffset} />;
       break;
     case "leaderboard":
     case "final":
@@ -223,10 +308,10 @@ function Waiting({ text, sub }: { text: string; sub?: string }) {
 /** 作答中：選樓層、點地圖、送出 */
 function Answering({ socket, view, clockOffset }: { socket: Socket; view: PlayerView; clockOffset: number }) {
   // 圖釘存在 localStorage：重新整理或斷線後還在
-  const storeKey = `pin:${view.qIndex}:${view.deadline}`;
+  const id = attemptId(view);
   const [pin, setPin] = useState<MapPoint | null>(() => {
     try {
-      return JSON.parse(localStorage.getItem(storeKey) ?? "null");
+      return JSON.parse(localStorage.getItem(pinKey(id)) ?? "null");
     } catch {
       return null;
     }
@@ -237,14 +322,29 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
   const left = useCountdown(view.deadline, clockOffset);
   const mounted = useMounted();
   const qIndexRef = useRef(view.qIndex);
+  const buzzed = useRef(false);
+  const online = socket.connected;
+
+  useEffect(() => cleanOldAttempts(id), [id]);
 
   useEffect(() => {
-    if (pin) localStorage.setItem(storeKey, JSON.stringify(pin));
-  }, [pin, storeKey]);
+    if (pin) localStorage.setItem(pinKey(id), JSON.stringify(pin));
+  }, [pin, id]);
+
+  // 快截止了還沒送出：振動一下（只有 Android 會震）
+  const unsent = !!pin && !sending;
+  useEffect(() => {
+    if (unsent && left !== null && left <= BUZZ_SECONDS && !buzzed.current) {
+      buzzed.current = true;
+      buzz(120);
+    }
+  }, [unsent, left]);
 
   /** 送出答案：沒收到伺服器確認就一直重送（伺服器保證不會重複記錄） */
   async function submit() {
     if (!pin) return;
+    // 記下「按過送出」：如果一直沒送到，時間到時才能告訴玩家是網路的問題
+    localStorage.setItem(sentKey(id), "1");
     setSending(true);
     setError(null);
     while (mounted.current && qIndexRef.current === view.qIndex) {
@@ -265,9 +365,41 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
   const markers: Marker[] =
     pin && pin.floor === floor ? [{ x: pin.x, y: pin.y, color: groupColor(view.me!.group), kind: "pin" }] : [];
 
+  // 倒數到 0 之後伺服器還有幾秒寬限（TIMING.graceMs），這時還能送出
+  const pastGrace = useServerTimeReached(view.deadline === null ? null : view.deadline + TIMING.graceMs, clockOffset);
+  const grace = left === 0 && !pastGrace;
+  const nudge = unsent && left !== null && left <= NUDGE_SECONDS;
+
+  let label: React.ReactNode;
+  if (sending) {
+    label = online ? (
+      "送出中…"
+    ) : (
+      <>
+        網路斷了，答案已存好
+        <small>恢復連線會自動送出，不要關掉這頁</small>
+      </>
+    );
+  } else if (pastGrace) {
+    label = "時間到了";
+  } else if (!pin) {
+    label = grace ? "時間到了" : "先在地圖上點一個位置";
+  } else if (nudge) {
+    label = `還沒送出！送出（${pin.floor}）`;
+  } else {
+    label = `送出（${pin.floor}）`;
+  }
+
   return (
     <main className="answering">
-      <div className={`countdown ${left !== null && left <= 5 ? "urgent" : ""}`}>剩 {left ?? "-"} 秒</div>
+      {pastGrace ? (
+        // 已經截止（通常是斷線中，還沒收到伺服器的「鎖定」）
+        <div className="countdown">{sending ? "已截止，連上後確認有沒有送到" : "時間到！"}</div>
+      ) : grace ? (
+        <div className="countdown urgent">{pin && !sending ? "最後機會，快送出！" : "時間到，等待鎖定…"}</div>
+      ) : (
+        <div className={`countdown ${left !== null && left <= 5 ? "urgent" : ""}`}>剩 {left ?? "-"} 秒</div>
+      )}
       <div className="tabs floors">
         {FLOORS.map((f) => (
           <button
@@ -289,15 +421,36 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
       />
       <p className="hint">雙指縮放、拖曳移動，點一下放圖釘</p>
       {error && <p className="error">{error}</p>}
-      <button className="submit" disabled={!pin || sending} onClick={submit}>
-        {sending
-          ? socket.connected
-            ? "送出中…"
-            : "等待網路恢復，會自動送出…"
-          : pin
-            ? `送出（${pin.floor}）`
-            : "先在地圖上點一個位置"}
+      <button
+        className={`submit ${nudge || (grace && unsent) ? "nudge" : ""} ${sending && !online ? "waiting-net" : ""}`}
+        disabled={!pin || sending || pastGrace}
+        aria-busy={sending}
+        onClick={submit}
+      >
+        {label}
       </button>
+    </main>
+  );
+}
+
+/** 已送出（伺服器確認收到了）：顯示送了哪裡，倒數中也顯示剩幾秒 */
+function Sent({ view, guess, clockOffset }: { view: PlayerView; guess: MapPoint; clockOffset: number }) {
+  const left = useCountdown(view.phase === "question" ? view.deadline : null, clockOffset);
+  return (
+    <main className="answering sent">
+      <h1 className="title">已送出 ✓</h1>
+      <p>
+        你猜的是 <strong>{guess.floor}</strong> 的這裡
+      </p>
+      <div className="sent-map">
+        <FloorMap
+          floor={guess.floor}
+          markers={[{ x: guess.x, y: guess.y, color: groupColor(view.me!.group), kind: "pin" }]}
+        />
+      </div>
+      <p className="hint">
+        {view.phase === "question" && left ? `等其他人作答… 還剩 ${left} 秒` : "等待揭曉…"}
+      </p>
     </main>
   );
 }
@@ -320,7 +473,7 @@ function MyResult({ view }: { view: PlayerView }) {
         line={g && sameFloor ? { x1: g.x, y1: g.y, x2: r.answer.x, y2: r.answer.y } : null}
       />
       {!g ? (
-        <p>這題你沒有作答</p>
+        <MissedText view={view} />
       ) : !sameFloor ? (
         <p>你猜了 {g.floor}，樓層錯了！0 分</p>
       ) : (
@@ -331,19 +484,12 @@ function MyResult({ view }: { view: PlayerView }) {
   );
 }
 
-/** 抽人中：顯示我這組的結果 */
-function DrawStatus({ view }: { view: PlayerView }) {
+/** 抽人中：顯示我這組的結果（等投影的輪盤播完才公布） */
+function DrawStatus({ view, clockOffset }: { view: PlayerView; clockOffset: number }) {
   const me = view.me!;
   const mine = view.draws.find((d) => d.group === me.group);
-  const latest = view.draws[view.draws.length - 1];
-  const isLatest = mine && mine.seq === latest?.seq;
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    setReady(false);
-    const t = setTimeout(() => setReady(true), ROULETTE_DELAY);
-    return () => clearTimeout(t);
-  }, [latest?.seq]);
-  if (!mine || (isLatest && !ready)) return <Waiting text="抽籤中…" sub="看前面的投影幕！" />;
+  const shown = useDrawShown(mine, clockOffset);
+  if (!mine || !shown) return <Waiting text="抽籤中…" sub="看前面的投影幕！" />;
   if (mine.winnerId === me.id) {
     return (
       <main className="center">
@@ -369,24 +515,16 @@ function DrawStatus({ view }: { view: PlayerView }) {
 }
 
 /** 黑板模式：顯示我們組的代表（等投影的輪盤轉完才公布） */
-function BoardStatus({ view }: { view: PlayerView }) {
+function BoardStatus({ view, clockOffset }: { view: PlayerView; clockOffset: number }) {
   const me = view.me!;
   const mine = view.draws.find((d) => d.group === me.group);
-  const latest = view.draws[view.draws.length - 1];
-  const isLatest = mine && mine.seq === latest?.seq && view.phase === "draw";
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    setReady(false);
-    const t = setTimeout(() => setReady(true), ROULETTE_DELAY);
-    return () => clearTimeout(t);
-  }, [latest?.seq]);
+  const shown = useDrawShown(mine, clockOffset);
 
-  const shown = mine && (!isLatest || ready);
   return (
     <main className="center">
       <h1 className="title">黑板模式</h1>
       <p>這題每組派一位代表上台，在黑板上作答。看前面！</p>
-      {!shown ? (
+      {!mine || !shown ? (
         <p className="hint">{groupName(me.group)} 的代表抽籤中…</p>
       ) : mine.winnerId === me.id ? (
         <>
