@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 800" width="1200" height="800">
+<rect width="1200" height="800" fill="#cfe8c9"/>
+<line x1="0" y1="0" x2="0" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="100" y1="0" x2="100" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="200" y1="0" x2="200" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="300" y1="0" x2="300" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="400" y1="0" x2="400" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="500" y1="0" x2="500" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="600" y1="0" x2="600" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="700" y1="0" x2="700" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="800" y1="0" x2="800" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="900" y1="0" x2="900" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="1000" y1="0" x2="1000" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="1100" y1="0" x2="1100" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="1200" y1="0" x2="1200" y2="800" stroke="#0002" stroke-width="2"/>
+<line x1="0" y1="0" x2="1200" y2="0" stroke="#0002" stroke-width="2"/>
+<line x1="0" y1="100" x2="1200" y2="100" stroke="#0002" stroke-width="2"/>
+<line x1="0" y1="200" x2="1200" y2="200" stroke="#0002" stroke-width="2"/>
+<line x1="0" y1="300" x2="1200" y2="300" stroke="#0002" stroke-width="2"/>
+<line x1="0" y1="400" x2="1200" y2="400" stroke="#0002" stroke-width="2"/>
+<line x1="0" y1="500" x2="1200" y2="500" stroke="#0002" stroke-width="2"/>
+<line x1="0" y1="600" x2="1200" y2="600" stroke="#0002" stroke-width="2"/>
+<line x1="0" y1="700" x2="1200" y2="700" stroke="#0002" stroke-width="2"/>
+<line x1="0" y1="800" x2="1200" y2="800" stroke="#0002" stroke-width="2"/>
+<rect x="80" y="360" width="1040" height="80" fill="#9a9aae"/>
+<rect x="1040" y="80" width="80" height="640" fill="#9a9aae"/>
+<rect x="80" y="200" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="136" y="285" font-size="28" text-anchor="middle" font-family="monospace">201</text>
+<rect x="80" y="448" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="136" y="533" font-size="28" text-anchor="middle" font-family="monospace">202</text>
+<rect x="200" y="200" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="256" y="285" font-size="28" text-anchor="middle" font-family="monospace">203</text>
+<rect x="200" y="448" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="256" y="533" font-size="28" text-anchor="middle" font-family="monospace">204</text>
+<rect x="320" y="200" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="376" y="285" font-size="28" text-anchor="middle" font-family="monospace">205</text>
+<rect x="320" y="448" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="376" y="533" font-size="28" text-anchor="middle" font-family="monospace">206</text>
+<rect x="440" y="200" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="496" y="285" font-size="28" text-anchor="middle" font-family="monospace">207</text>
+<rect x="440" y="448" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="496" y="533" font-size="28" text-anchor="middle" font-family="monospace">208</text>
+<rect x="560" y="200" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="616" y="285" font-size="28" text-anchor="middle" font-family="monospace">209</text>
+<rect x="560" y="448" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="616" y="533" font-size="28" text-anchor="middle" font-family="monospace">210</text>
+<rect x="680" y="200" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="736" y="285" font-size="28" text-anchor="middle" font-family="monospace">211</text>
+<rect x="680" y="448" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="736" y="533" font-size="28" text-anchor="middle" font-family="monospace">212</text>
+<rect x="800" y="200" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="856" y="285" font-size="28" text-anchor="middle" font-family="monospace">213</text>
+<rect x="800" y="448" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="856" y="533" font-size="28" text-anchor="middle" font-family="monospace">214</text>
+<rect x="920" y="200" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="976" y="285" font-size="28" text-anchor="middle" font-family="monospace">215</text>
+<rect x="920" y="448" width="112" height="152" fill="#fff" stroke="#000" stroke-width="4"/>
+<text x="976" y="533" font-size="28" text-anchor="middle" font-family="monospace">216</text>
+<text x="40" y="120" font-size="72" font-weight="bold" font-family="monospace">2F</text>
+<text x="40" y="170" font-size="28" font-family="sans-serif">佔位地圖（之後換成重新繪製的平面圖）</text>
+</svg>

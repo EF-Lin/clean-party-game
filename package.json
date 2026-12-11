@@ -8,7 +8,8 @@
     "dev": "concurrently -n server,client -c blue,green \"tsx watch server/index.ts\" \"vite\"",
     "build": "vite build",
     "start": "tsx server/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bots": "tsx scripts/bots.ts"
   },
   "engines": {
     "node": ">=20"

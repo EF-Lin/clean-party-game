@@ -1,4 +1,5 @@
-import type { GroupId } from "./config.ts";
+import type { Floor, GroupId } from "./config.ts";
+import type { MapPoint } from "./scoring.ts";
 
 /** 送到前端的玩家資料：只有姓名與組別，不能有其他個資 */
 export interface PublicPlayer {
@@ -9,19 +10,125 @@ export interface PublicPlayer {
 
 /** 單題流程的階段（見 docs/SPEC.md 第 3 節） */
 export type Phase =
-  | "lobby"
-  | "question"
-  | "locked"
-  | "reveal"
-  | "draw"
-  | "leaderboard"
-  | "final";
+  | "lobby" // 大廳，等待開始
+  | "question" // 出題中，倒數
+  | "locked" // 時間到
+  | "reveal" // 揭曉正解
+  | "draw" // 一組一組抽人
+  | "leaderboard" // 排行榜
+  | "final"; // 總結算
 
 export type Role = "player" | "screen" | "admin";
 
-/** 骨架階段的連線歡迎訊息；之後會換成完整的狀態快照 */
-export interface HelloPayload {
-  role: Role;
-  serverTime: number;
-  playerCount: number;
+/** 題目（完整版，只有伺服器與管理員看得到正解） */
+export interface Question {
+  id: string;
+  /** data/images/ 底下的檔名 */
+  image: string;
+  floor: Floor;
+  x: number;
+  y: number;
+  answerName: string;
+  timeLimit?: number;
+  note?: string;
 }
+
+/** 揭曉後才公開的正解資訊 */
+export interface RevealInfo {
+  answer: MapPoint;
+  answerName: string;
+  note?: string;
+}
+
+/** 某組這題的抽籤結果 */
+export interface DrawResult {
+  group: GroupId;
+  /** 輪盤上的候選人姓名（這題有作答的組員） */
+  candidates: string[];
+  /** 中選者；該組沒人作答時為 null */
+  winnerId: string | null;
+  winnerName: string | null;
+  score: number;
+}
+
+export interface GroupStanding {
+  group: GroupId;
+  total: number;
+  /** 同分並列 */
+  rank: number;
+}
+
+/** 所有畫面共用的遊戲進度 */
+export interface CommonView {
+  /** 伺服器送出這份狀態時的時間，前端用來校正時差 */
+  serverNow: number;
+  phase: Phase;
+  /** 第幾題（從 0 開始）；大廳時為 -1 */
+  qIndex: number;
+  qTotal: number;
+  /** 作答截止時間（伺服器時間，毫秒） */
+  deadline: number | null;
+  timeLimit: number;
+  /** 揭曉後才有 */
+  reveal: RevealInfo | null;
+  /** 已經公布的抽籤結果（依抽出順序） */
+  draws: DrawResult[];
+  standings: GroupStanding[];
+}
+
+/**
+ * 玩家加入用的網址資訊。
+ * publicUrl：對外網址（例如 Cloudflare tunnel），有的話優先使用。
+ * lanIp：伺服器在區域網路的 IP，沒有 publicUrl 時用「這個 IP + 目前頁面的埠號」。
+ */
+export interface JoinInfo {
+  publicUrl: string | null;
+  lanIp: string | null;
+}
+
+export interface GroupProgress {
+  group: GroupId;
+  joined: number;
+  total: number;
+  answered: number;
+}
+
+/** 投影畫面 */
+export interface ScreenView extends CommonView {
+  /** 題目照片網址（出題後才有） */
+  imageUrl: string | null;
+  groups: GroupProgress[];
+  join: JoinInfo;
+  /** 揭曉後：所有人的落點 */
+  guesses: { group: GroupId; point: MapPoint }[];
+}
+
+/** 玩家畫面 */
+export interface PlayerView extends CommonView {
+  /** 尚未選人時：可選的名單 */
+  roster: (PublicPlayer & { taken: boolean })[] | null;
+  me: PublicPlayer | null;
+  /** 這一題我的答案 */
+  myGuess: MapPoint | null;
+  /** 揭曉後才有 */
+  myScore: number | null;
+  myDistance: number | null;
+}
+
+export interface AdminPlayerRow extends PublicPlayer {
+  online: boolean;
+  bound: boolean;
+  answered: boolean;
+}
+
+/** 管理畫面 */
+export interface AdminView extends CommonView {
+  question: Question | null;
+  bankSize: number;
+  groups: GroupProgress[];
+  players: AdminPlayerRow[];
+  join: JoinInfo;
+}
+
+/** 送出答案的回覆 */
+export type SubmitAck = { ok: true } | { ok: false; error: string };

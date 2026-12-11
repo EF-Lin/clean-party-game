@@ -32,7 +32,8 @@ export function loadRoster(): PublicPlayer[] {
       console.warn(`[名單] 第 ${i + 2} 列「${name}」的屆次「${year}」無法對應組別，已略過`);
       return;
     }
-    players.push({ id: `r${i}`, name, group });
+    // 名單沒有同名，用姓名當 id：CSV 列順序改變也不會對錯人
+    players.push({ id: `r:${name}`, name, group });
   });
   console.log(`[名單] 讀入 ${players.length} 人`);
   return players;

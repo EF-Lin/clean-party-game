@@ -39,3 +39,16 @@ export const TIMING = {
   /** 時間到之後額外接受答案的寬限（毫秒），吸收網路延遲 */
   graceMs: 2000,
 };
+
+/**
+ * 樓層平面圖的長寬比（高 / 寬）。三張樓層圖必須是同樣比例。
+ * 換成重新繪製的地圖時，記得改這個值。
+ */
+export const MAP_ASPECT = 800 / 1200;
+
+/** 樓層地圖圖檔路徑 */
+export const MAP_URL: Record<Floor, string> = {
+  "1F": "/maps/1F.svg",
+  "2F": "/maps/2F.svg",
+  "3F": "/maps/3F.svg",
+};
