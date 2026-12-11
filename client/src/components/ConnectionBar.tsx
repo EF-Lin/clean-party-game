@@ -1,9 +1,9 @@
 import type { ConnStatus } from "../connection.ts";
 
 const LABEL: Record<ConnStatus, string> = {
-  online: "● 已連線",
-  connecting: "● 重新連線中…",
-  offline: "● 網路中斷，正在重新連線…",
+  online: "已連線",
+  connecting: "重新連線中…",
+  offline: "網路中斷，正在重新連線…",
 };
 
 /**

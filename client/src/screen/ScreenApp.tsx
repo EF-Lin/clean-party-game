@@ -33,7 +33,7 @@ export function ScreenApp() {
       case "final":
         body = (
           <main className="center">
-            <h1 className="title big">{state.phase === "final" ? "🏆 最終結果" : "目前排名"}</h1>
+            <h1 className="title big">{state.phase === "final" ? "最終結果" : "目前排名"}</h1>
             <Standings standings={state.standings} />
           </main>
         );
@@ -96,10 +96,10 @@ function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOffset: nu
     <main className="question-show">
       <header>
         <span>
-          第 {view.qIndex + 1} / {view.qTotal} 題{view.mode === "board" && " · 🖍 黑板模式"}
+          第 {view.qIndex + 1} / {view.qTotal} 題{view.mode === "board" && <span className="tag">黑板模式</span>}
         </span>
         <span className={`countdown ${!locked && left !== null && left <= 5 ? "urgent" : ""}`}>
-          {locked ? "⏹ 時間到" : `⏱ ${left ?? "-"}`}
+          {locked ? "時間到" : `${left ?? "-"}`}
         </span>
       </header>
       {view.imageUrl && <img className="question-image" src={view.imageUrl} alt="題目照片" />}
@@ -132,7 +132,7 @@ function RevealShow({ view }: { view: ScreenView }) {
   const onFloor = view.guesses.filter((g) => g.point.floor === floor);
   const markers: Marker[] = [
     ...onFloor.map((g) => ({ x: g.point.x, y: g.point.y, color: groupColor(g.group), kind: "dot" as const })),
-    { x: r.answer.x, y: r.answer.y, color: "#ffd34e", kind: "star" },
+    { x: r.answer.x, y: r.answer.y, color: "var(--color-signal)", kind: "star" },
   ];
   const wrongFloor = view.guesses.length - onFloor.length;
 
@@ -185,7 +185,8 @@ function DrawShow({ view }: { view: ScreenView }) {
         <DrawCurrent key={current.seq} draw={current} board={board} />
       ) : (
         <section className="draw-current">
-          <h1 className="title big">第 {view.qIndex + 1} 題 · 🖍 黑板模式</h1>
+          <h1 className="title big">第 {view.qIndex + 1} 題</h1>
+          <span className="tag">黑板模式</span>
           <p>每組抽出一位代表，上台在黑板上作答！</p>
         </section>
       )}

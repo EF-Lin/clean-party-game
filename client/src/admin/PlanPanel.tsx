@@ -68,11 +68,12 @@ export function PlanPanel({ view, act }: { view: AdminView; act: Act }) {
             </span>
             {!plan.shuffle && (
               <>
-                <button className="secondary small" disabled={i === 0} onClick={() => move(q.id, -1)}>
+                <button className="secondary small" aria-label="往前移" disabled={i === 0} onClick={() => move(q.id, -1)}>
                   ▲
                 </button>
                 <button
                   className="secondary small"
+                  aria-label="往後移"
                   disabled={i === checked.length - 1}
                   onClick={() => move(q.id, 1)}
                 >

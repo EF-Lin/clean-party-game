@@ -47,12 +47,12 @@ export function BoardInputPanel({ view, act }: { view: AdminView; act: Act }) {
       <div className="tabs">
         {groups.map((g) => {
           const e = entries[g.id];
-          const mark = e === undefined ? "" : e === null ? " ✗" : ` ✓${e.floor}`;
+          const mark = e === undefined ? "" : e === null ? " 放棄" : ` ${e.floor}`;
           return (
             <button
               key={g.id}
               className={current === g.id ? "active" : ""}
-              style={{ borderBottom: `4px solid ${g.color}` }}
+              style={{ "--g": g.color } as React.CSSProperties}
               onClick={() => setSelected(g.id)}
             >
               {g.name}

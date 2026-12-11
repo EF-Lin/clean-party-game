@@ -138,14 +138,20 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
     <div className="page admin">
       <ConnectionBar status={status} />
       <main className="admin-main">
+        <div className="admin-cols">
+        <div className="admin-col">
         {/* 遊戲進行中把控制列固定在上方；大廳時不固定，免得擋住題目編輯器 */}
-        <section className={`panel ${state.phase === "lobby" ? "" : "sticky"}`}>
+        <section className={`panel control ${state.phase === "lobby" ? "" : "sticky"}`}>
           <div className="row spread">
-            <strong>
-              {state.mode === "board" && inQuestion && "🖍 黑板 · "}
-              {state.mode === "board" && state.phase === "draw" ? "抽代表" : PHASE_LABEL[state.phase]}
-              {inQuestion && ` · 第 ${state.qIndex + 1}/${state.qTotal} 題`}
-              {state.phase === "question" && ` · ⏱ ${left}`}
+            <strong className="control-status">
+              {state.mode === "board" && inQuestion && <span className="tag">黑板</span>}
+              <span>{state.mode === "board" && state.phase === "draw" ? "抽代表" : PHASE_LABEL[state.phase]}</span>
+              {inQuestion && (
+                <span>
+                  第 {state.qIndex + 1}/{state.qTotal} 題
+                </span>
+              )}
+              {state.phase === "question" && <span>剩 {left} 秒</span>}
             </strong>
             <button className="secondary small" onClick={onLogout}>
               登出
@@ -153,10 +159,13 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
           </div>
           {label && (
             <button className="big" onClick={() => act("advance", { expect: state.step })}>
-              {label} ▶
+              {label}
             </button>
           )}
           {error && <p className="error">{error}</p>}
+        </section>
+
+        <section className="panel">
           <label className="check">
             <input
               type="checkbox"
@@ -174,7 +183,7 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
         {q && inQuestion && (
           <section className="panel">
             <h3>本題（只有你看得到正解）</h3>
-            <div className="row" style={{ justifyContent: "flex-start" }}>
+            <div className="row start">
               <img className="thumb" src={`/images/${encodeURIComponent(q.image)}`} alt="" />
               <div>
                 <p>
@@ -183,7 +192,7 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
                 {q.note && <p className="hint">{q.note}</p>}
               </div>
             </div>
-            <FloorMap floor={q.floor} markers={[{ x: q.x, y: q.y, color: "#ffd34e", kind: "star" }]} />
+            <FloorMap floor={q.floor} markers={[{ x: q.x, y: q.y, color: "var(--color-signal)", kind: "star" }]} />
             <button
               className="secondary"
               onClick={() => confirm("跳過本題？本題不計分，直接進入下一題。") && act("skip")}
@@ -227,6 +236,8 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
 
         {state.phase === "lobby" && <PlanPanel view={state} act={act} />}
         <GroupsPanel view={state} act={act} />
+        </div>
+        <div className="admin-col">
         {state.played.length > 0 && <PlayedPanel view={state} act={act} />}
         <PlayersPanel view={state} act={act} clockOffset={clockOffset} />
         <QuestionBank view={state} act={act} password={password} />
@@ -242,6 +253,8 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
             新遊戲（分數歸零）
           </button>
         </section>
+        </div>
+        </div>
       </main>
     </div>
   );
@@ -411,13 +424,13 @@ function PlayersPanel({ view, act, clockOffset }: { view: AdminView; act: Act; c
   );
 }
 
-function statusText(p: AdminPlayerRow, now: number): string {
-  if (p.kicked) return "⛔ 已剔除";
-  if (!p.bound) return "未加入";
-  if (p.online) return "🟢 在線";
-  if (p.lastSeen === null) return "🔴 離線";
+function PlayerStatus({ p, now }: { p: AdminPlayerRow; now: number }) {
+  if (p.kicked) return <span className="status-kicked">已剔除</span>;
+  if (!p.bound) return <span>未加入</span>;
+  if (p.online) return <span className="status-online">在線</span>;
+  if (p.lastSeen === null) return <span className="status-offline">離線</span>;
   const min = Math.floor((now - p.lastSeen) / 60000);
-  return min < 1 ? "🔴 剛離線" : `🔴 離線 ${min} 分`;
+  return <span className="status-offline">{min < 1 ? "剛離線" : `離線 ${min} 分`}</span>;
 }
 
 function PlayerRow({
@@ -441,20 +454,22 @@ function PlayerRow({
           {p.walkIn && <small>（現場）</small>}
         </td>
         <td style={{ color: groupColor(p.group) }}>{groupName(p.group)}</td>
-        <td>{statusText(p, now)}</td>
-        <td>{p.answered ? "✓" : ""}</td>
+        <td>
+          <PlayerStatus p={p} now={now} />
+        </td>
+        <td>{p.answered ? "已答" : ""}</td>
       </tr>
       {open && (
         <tr className="player-actions">
           <td colSpan={4}>
-            <div className="row" style={{ justifyContent: "flex-start" }}>
+            <div className="row start">
               {p.kicked ? (
                 <button onClick={() => act("unkick", { playerId: p.id })}>加回</button>
               ) : (
                 <button
                   className="danger"
                   onClick={() =>
-                    confirm(`剔除 ${p.name}？他的手機會被踢回選人畫面，也不會被抽中。`) &&
+                    confirm(`剔除 ${p.name}？這支手機會被踢回選人畫面，也不會被抽中。`) &&
                     act("kick", { playerId: p.id })
                   }
                 >
@@ -465,7 +480,7 @@ function PlayerRow({
                 <button
                   className="secondary"
                   onClick={() =>
-                    confirm(`解除 ${p.name} 的手機綁定？他可以用另一支手機重新選名字。`) &&
+                    confirm(`解除 ${p.name} 的手機綁定？之後可以用另一支手機重新選名字。`) &&
                     act("unbind", { playerId: p.id })
                   }
                 >

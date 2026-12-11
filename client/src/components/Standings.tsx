@@ -13,7 +13,7 @@ export function Standings({ standings, highlight }: { standings: GroupStanding[]
           <span className="name">{groupName(s.group)}</span>
           <span className="bar">
             <span
-              style={{ width: `${(s.total / max) * 100}%`, background: groupColor(s.group) }}
+              style={{ "--fill": s.total / max, background: groupColor(s.group) } as React.CSSProperties}
             />
           </span>
           <span className="total">{s.total.toLocaleString()}</span>

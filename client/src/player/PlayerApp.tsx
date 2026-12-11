@@ -123,7 +123,7 @@ function NamePicker({ socket, view }: { socket: Socket; view: PlayerView }) {
             <button
               disabled={p.taken}
               onClick={() => setPicked(p)}
-              style={{ borderLeftColor: groupColor(p.group) }}
+              style={{ "--g": groupColor(p.group) } as React.CSSProperties}
             >
               {p.name}
               {p.taken && <small>（已被選走）</small>}
@@ -174,14 +174,14 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
       break;
     case "question":
       body = view.myGuess ? (
-        <Waiting text="已送出 ✓" sub="等待揭曉…" />
+        <Waiting text="已送出" sub="等待揭曉…" />
       ) : (
         <Answering key={view.qIndex} socket={socket} view={view} clockOffset={clockOffset} />
       );
       break;
     case "locked":
       body = view.myGuess ? (
-        <Waiting text="已送出 ✓" sub="等待揭曉…" />
+        <Waiting text="已送出" sub="等待揭曉…" />
       ) : (
         <Waiting text="時間到！" sub="這題沒有作答" />
       );
@@ -196,7 +196,7 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
     case "final":
       body = (
         <main className="center">
-          <h2>{view.phase === "final" ? "🏆 最終結果" : "目前排名"}</h2>
+          <h2>{view.phase === "final" ? "最終結果" : "目前排名"}</h2>
           <Standings standings={view.standings} highlight={me.group} />
         </main>
       );
@@ -267,12 +267,17 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
 
   return (
     <main className="answering">
-      <div className={`countdown ${left !== null && left <= 5 ? "urgent" : ""}`}>⏱ {left ?? "-"}</div>
+      <div className={`countdown ${left !== null && left <= 5 ? "urgent" : ""}`}>剩 {left ?? "-"} 秒</div>
       <div className="tabs floors">
         {FLOORS.map((f) => (
-          <button key={f} className={floor === f ? "active" : ""} onClick={() => setFloor(f)}>
+          <button
+            key={f}
+            className={`${floor === f ? "active" : ""} ${pin?.floor === f ? "has-pin" : ""}`}
+            style={{ "--pin": groupColor(view.me!.group) } as React.CSSProperties}
+            onClick={() => setFloor(f)}
+          >
             {f}
-            {pin?.floor === f && " 📍"}
+            {pin?.floor === f && <span className="visually-hidden">（圖釘在這層）</span>}
           </button>
         ))}
       </div>
@@ -303,7 +308,7 @@ function MyResult({ view }: { view: PlayerView }) {
   if (!r) return <Waiting text="揭曉中…" />;
   const g = view.myGuess;
   const sameFloor = g && g.floor === r.answer.floor;
-  const markers: Marker[] = [{ x: r.answer.x, y: r.answer.y, color: "#ffd34e", kind: "star" }];
+  const markers: Marker[] = [{ x: r.answer.x, y: r.answer.y, color: "var(--color-signal)", kind: "star" }];
   if (g && sameFloor) markers.unshift({ x: g.x, y: g.y, color: groupColor(view.me!.group), kind: "pin" });
 
   return (
@@ -321,7 +326,7 @@ function MyResult({ view }: { view: PlayerView }) {
       ) : (
         <p className="big-score">{view.myScore?.toLocaleString()} 分</p>
       )}
-      <p className="hint">接下來每組會抽一個人，他的分數就是全組的分數！</p>
+      <p className="hint">接下來每組會抽一個人，這個人的分數就是全組的分數！</p>
     </main>
   );
 }
@@ -342,7 +347,7 @@ function DrawStatus({ view }: { view: PlayerView }) {
   if (mine.winnerId === me.id) {
     return (
       <main className="center">
-        <h1 className="title">🎯 你被抽中了！</h1>
+        <h1 className="title">你被抽中了！</h1>
         <p className="big-score">{mine.score.toLocaleString()} 分</p>
       </main>
     );
@@ -357,7 +362,7 @@ function DrawStatus({ view }: { view: PlayerView }) {
           <p className="big-score">{mine.score.toLocaleString()} 分</p>
         </>
       ) : (
-        <h1 className="title">這題你們組沒人作答 😢</h1>
+        <h1 className="title">這題你們組沒人作答</h1>
       )}
     </main>
   );
@@ -379,13 +384,13 @@ function BoardStatus({ view }: { view: PlayerView }) {
   const shown = mine && (!isLatest || ready);
   return (
     <main className="center">
-      <h1 className="title">🖍 黑板模式</h1>
+      <h1 className="title">黑板模式</h1>
       <p>這題每組派一位代表上台，在黑板上作答。看前面！</p>
       {!shown ? (
         <p className="hint">{groupName(me.group)} 的代表抽籤中…</p>
       ) : mine.winnerId === me.id ? (
         <>
-          <h2 className="title">🎯 你是 {groupName(me.group)} 的代表！</h2>
+          <h2 className="title">你是 {groupName(me.group)} 的代表！</h2>
           {view.phase === "draw" && <p>請上台！</p>}
         </>
       ) : (

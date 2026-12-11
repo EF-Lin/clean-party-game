@@ -133,7 +133,7 @@ export function FloorMap({ floor, markers = [], line, onPick, zoomable = false }
       <div ref={contentRef} className="floor-map-content" style={contentStyle}>
         <img src={MAP_URL[floor]} alt={`${floor} 平面圖`} draggable={false} />
         {line && (
-          <svg className="floor-map-line" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <svg aria-hidden="true" className="floor-map-line" viewBox="0 0 100 100" preserveAspectRatio="none">
             <line
               x1={line.x1 * 100}
               y1={line.y1 * 100}

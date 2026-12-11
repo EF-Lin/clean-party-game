@@ -141,7 +141,7 @@ function QuestionEditor({
           {FLOORS.map((f) => (
             <button key={f} className={floor === f ? "active" : ""} onClick={() => setFloor(f)}>
               {f}
-              {q.floor === f && " ⭐"}
+              {q.floor === f && "（正解）"}
             </button>
           ))}
         </div>
