@@ -3,6 +3,7 @@ import { FLOORS, TIMING, type Floor } from "../../../shared/config.ts";
 import type { AdminView, Question } from "../../../shared/types.ts";
 import { FloorMap } from "../components/FloorMap.tsx";
 import type { Act } from "./AdminApp.tsx";
+import { useConfirm } from "./ConfirmDialog.tsx";
 
 const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
 
@@ -10,6 +11,7 @@ const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
 export function QuestionBank({ view, act, password }: { view: AdminView; act: Act; password: string }) {
   const [editing, setEditing] = useState<Partial<Question> | null>(null);
   const [expanded, setExpanded] = useState(view.bank.length === 0);
+  const confirm = useConfirm();
   const inGame = view.phase !== "lobby" && view.phase !== "final";
 
   if (editing) {
@@ -58,7 +60,15 @@ export function QuestionBank({ view, act, password }: { view: AdminView; act: Ac
                   <button
                     className="danger small"
                     disabled={locked}
-                    onClick={() => confirm(`刪除「${q.answerName}」？照片也會一併刪除。`) && act("deleteQuestion", { id: q.id })}
+                    onClick={async () => {
+                      const ok = await confirm({
+                        title: `刪除「${q.answerName}」？`,
+                        body: <p>題目和照片會一起刪除，不能復原。</p>,
+                        ok: "刪除",
+                        danger: true,
+                      });
+                      if (ok) act("deleteQuestion", { id: q.id });
+                    }}
                   >
                     刪除
                   </button>

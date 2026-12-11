@@ -245,3 +245,228 @@
   box-shadow: 0 0 0 2px var(--color-ink);
   align-self: flex-start;
 }
+
+/* ───────── 管理畫面專用的連線列、分頁、控制列摘要 ───────── */
+
+/* 上方狀態列：左邊伺服器連線、右邊投影是否連上 */
+.admin-conn {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+/* 每個分頁的內容（筆電兩欄時全部顯示） */
+.admin-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  min-width: 0;
+}
+
+/* 手機、直放平板：控制列下面有「流程／玩家／題庫」分頁，一次只顯示一頁 */
+.admin-tabs {
+  padding-bottom: var(--px);
+}
+
+.admin-tabs button {
+  flex: 1;
+}
+
+@container admin (width < 60rem) {
+  .admin-cols[data-active="flow"] .admin-pane:not([data-pane="flow"]),
+  .admin-cols[data-active="players"] .admin-pane:not([data-pane="players"]),
+  .admin-cols[data-active="bank"] .admin-pane:not([data-pane="bank"]) {
+    display: none;
+  }
+}
+
+@container admin (width >= 60rem) {
+  .admin-tabs {
+    display: none;
+  }
+}
+
+/* 控制列第一行：狀態文字可以換行，「登出」固定在右上角不被擠下去 */
+.control > .row.spread {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.control-status {
+  min-width: 0;
+}
+
+.control > .row.spread > button {
+  flex: none;
+}
+
+/* 控制列：按鈕下面的提示與各組摘要 */
+.control-hint {
+  color: var(--color-paper-dim);
+  font-size: 0.875rem;
+}
+
+.control-hint.warn {
+  color: var(--color-warn);
+}
+
+.control-urgent {
+  color: var(--color-bad);
+}
+
+.control-best {
+  font-size: 0.875rem;
+}
+
+.chips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1) var(--s-4);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-1);
+}
+
+/* 組別色塊（不放數字） */
+.chip::before {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  background: var(--g);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+.chip-name {
+  color: var(--g);
+}
+
+.chip.dim {
+  color: var(--color-paper-dim);
+}
+
+.chip-total {
+  color: var(--color-signal);
+}
+
+/* ───────── 對話框（確認、加減分） ───────── */
+
+.modal {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-paper);
+  width: min(28rem, calc(100vw - 2 * var(--s-4)));
+  max-height: calc(100dvh - 2 * var(--s-4));
+  overflow: visible;
+}
+
+.modal::backdrop {
+  background: color-mix(in srgb, var(--color-ink) 75%, transparent);
+}
+
+.modal-inner {
+  max-height: calc(100dvh - 2 * var(--s-4));
+  overflow-y: auto;
+}
+
+.modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  padding-top: var(--s-2);
+}
+
+.adjust-quick {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-3);
+  padding: var(--px);
+}
+
+.adjust-input {
+  width: 8em;
+}
+
+.adjust-preview {
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.adjust-preview strong {
+  color: var(--color-signal);
+  font-weight: normal;
+}
+
+/* ───────── 斷線遮罩與提示 ───────── */
+
+.offline-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  background: color-mix(in srgb, var(--color-ink) 70%, transparent);
+}
+
+.offline-box {
+  width: min(28rem, 100%);
+}
+
+.offline-box h3 {
+  color: var(--color-warn);
+}
+
+.admin-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(var(--s-6), env(safe-area-inset-bottom, 0px));
+  translate: -50% 0;
+  z-index: 50;
+  padding: var(--s-2) var(--s-4);
+  background: var(--color-ok);
+  color: var(--color-on-signal);
+  box-shadow: var(--edge), var(--drop);
+}
+
+/* ───────── 黑板輸入、名單提示 ───────── */
+
+.board-saved {
+  color: var(--color-ok);
+  min-height: 1.5em;
+}
+
+.board-done {
+  color: var(--color-ok);
+}
+
+.roster-skipped summary {
+  color: var(--color-warn);
+  cursor: pointer;
+}
+
+.roster-skipped ul {
+  margin: var(--s-2) 0;
+  padding-left: var(--s-6);
+}
+
+/* 編輯器打開時會捲到它的位置，留出固定控制列的空間 */
+.editor {
+  scroll-margin-top: var(--s-4);
+}
