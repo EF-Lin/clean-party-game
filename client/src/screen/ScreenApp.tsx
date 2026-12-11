@@ -143,6 +143,8 @@ function DrawCurrent({ draw, board }: { draw: DrawResult; board: boolean }) {
         winner={draw.winnerName}
         color={groupColor(draw.group)}
         onDone={() => setFinished(true)}
+        onTick={() => playSound("rouletteTick")}
+        onBang={() => playSound("bang")}
       />
       <p className={`big-score ${finished ? "" : "invisible"}`}>
         {board ? "請上台！" : `${draw.score.toLocaleString()} 分`}
