@@ -53,7 +53,9 @@ function broadcast() {
   }
 }
 
-const game = new Game(loadRoster(), loadQuestions(), scheduleBroadcast);
+const roster = loadRoster();
+const game = new Game(roster.players, loadQuestions(), scheduleBroadcast);
+game.rosterSkipped = roster.skipped;
 game.join = { publicUrl: process.env.PUBLIC_URL || null, lanIp: findLanIp() };
 
 /** 找出這台電腦在區域網路的 IPv4，給玩家用手機連 */
@@ -127,6 +129,12 @@ io.on("connection", (socket) => {
 
   socket.data.role = role;
   socket.join(role);
+
+  if (role === "screen") {
+    // 管理畫面要顯示投影是否連上
+    game.setScreens(io.sockets.adapter.rooms.get("screen")?.size ?? 0);
+    socket.on("disconnect", () => game.setScreens(io.sockets.adapter.rooms.get("screen")?.size ?? 0));
+  }
 
   if (role === "player") {
     // 玩家身分一律用裝置 token 查；被剔除或解除綁定後，這支手機自然回到選人畫面

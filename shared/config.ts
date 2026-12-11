@@ -38,6 +38,8 @@ export const TIMING = {
   defaultTimeLimit: 30,
   /** 時間到之後額外接受答案的寬限（毫秒），吸收網路延遲 */
   graceMs: 2000,
+  /** 俄羅斯輪盤動畫長度（毫秒）。投影的輪盤和手機公布抽籤結果的時間都依這個值 */
+  rouletteMs: 3500,
 };
 
 /**

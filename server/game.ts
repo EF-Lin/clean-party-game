@@ -13,6 +13,10 @@ import type {
   Question,
   QuestionMode,
   QuestionPlan,
+  RevealInfo,
+  RosterSkip,
+  RoundHistory,
+  RoundResult,
   ScreenView,
   SubmitAck,
 } from "../shared/types.ts";
@@ -26,7 +30,12 @@ interface PlayerRec extends PublicPlayer {
   kicked: boolean;
   /** 現場新增（不在報名名單） */
   walkIn?: boolean;
+  /** 被剔除時綁定的裝置 token：那支手機不能再選任何名字；加回時恢復綁定 */
+  kickedToken?: string | null;
 }
+
+/** 存檔裡的抽籤結果（落點與距離在送出畫面時才由答案算出） */
+type StoredDraw = Omit<DrawResult, "winnerPoint" | "winnerDistance">;
 
 interface Answer {
   point: MapPoint;
@@ -45,7 +54,7 @@ interface Persisted {
   /** answers[qIndex][playerId] */
   answers: Record<number, Record<string, Answer>>;
   /** draws[qIndex] */
-  draws: Record<number, DrawResult[]>;
+  draws: Record<number, StoredDraw[]>;
   adjustments: Partial<Record<GroupId, number>>;
   /** 作廢的題目（不計分） */
   voided: number[];
@@ -61,6 +70,10 @@ interface Persisted {
   modes: Record<number, QuestionMode>;
   /** 黑板模式：主持人輸入的各組答案（null = 放棄） */
   board: Record<number, Partial<Record<GroupId, MapPoint | null>>>;
+  /** 被主持人解除綁定的裝置 token（重新選名字前，手機顯示說明用） */
+  unbound: string[];
+  /** 總結算已經揭曉的組數 */
+  finalRevealed: number;
 }
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
@@ -82,7 +95,10 @@ export class Game {
   /** token → 最後一次離線的時間 */
   private lastSeen = new Map<string, number>();
   private lockTimer: NodeJS.Timeout | null = null;
+  /** 連線中的投影畫面數 */
+  private screens = 0;
   public join: JoinInfo = { publicUrl: null, lanIp: null };
+  public rosterSkipped: RosterSkip[] = [];
 
   constructor(
     roster: PublicPlayer[],
@@ -102,6 +118,8 @@ export class Game {
         boardMode: saved.boardMode ?? false,
         modes: saved.modes ?? {},
         board: saved.board ?? {},
+        unbound: saved.unbound ?? [],
+        finalRevealed: saved.finalRevealed ?? 0,
       };
       // 名單有新增的人就補進來；既有的人保留綁定狀態
       const known = new Set(saved.players.map((p) => p.id));
@@ -128,6 +146,8 @@ export class Game {
         boardMode: false,
         modes: {},
         board: {},
+        unbound: [],
+        finalRevealed: 0,
       };
     }
   }
@@ -162,7 +182,7 @@ export class Game {
     return (this.s.answers[qIndex] ??= {});
   }
 
-  private drawsOf(qIndex = this.s.qIndex): DrawResult[] {
+  private drawsOf(qIndex = this.s.qIndex): StoredDraw[] {
     return (this.s.draws[qIndex] ??= []);
   }
 
@@ -240,6 +260,7 @@ export class Game {
     } else {
       this.s.phase = "final";
       this.s.deadline = null;
+      this.s.finalRevealed = 0;
       this.scheduleLock();
     }
   }
@@ -249,7 +270,7 @@ export class Game {
    * 一般模式：從這題有作答、沒被剔除的人裡抽。
    * 黑板模式：還沒作答，從這組所有沒被剔除的人裡抽（不用手機也能被抽到）。
    */
-  private makeDraw(group: GroupId, exclude?: string | null): DrawResult {
+  private makeDraw(group: GroupId, exclude?: string | null): StoredDraw {
     const answers = this.answersOf();
     const board = this.mode === "board";
     const pool = this.s.players.filter((p) => p.group === group && !p.kicked && (board || answers[p.id]));
@@ -263,6 +284,7 @@ export class Game {
       winnerId: winner?.id ?? null,
       winnerName: winner?.name ?? null,
       score: winner && answers[winner.id] ? answers[winner.id].score : 0,
+      at: Date.now(),
     };
   }
 
@@ -287,19 +309,32 @@ export class Game {
     this.onChange();
   }
 
+  /** 投影畫面連線數（由 socket 層回報） */
+  setScreens(n: number) {
+    if (n === this.screens) return;
+    this.screens = n;
+    this.onChange();
+  }
+
   // ───────── 玩家動作 ─────────
 
   /** 玩家選自己的名字，綁定這台裝置 */
   claim(token: string, playerId: unknown): ActionResult {
     if (!token) return fail("裝置識別碼遺失，請重新整理");
     if (this.byToken(token)) return fail("你已經選過名字了");
+    if (this.isKickedToken(token)) return fail("你已經被主持人移出遊戲，有問題請找主持人");
     const p = this.player(playerId);
     if (!p) return fail("找不到這個名字");
     if (p.kicked) return fail("這個名字目前無法使用，請找主持人");
     if (p.token && p.token !== token) return fail("這個名字已經被別的手機選走了，請找主持人");
     p.token = token;
+    this.s.unbound = this.s.unbound.filter((t) => t !== token);
     this.changed();
     return OK;
+  }
+
+  private isKickedToken(token: string) {
+    return this.s.players.some((p) => p.kicked && p.kickedToken === token);
   }
 
   submit(token: string, qIndex: unknown, point: unknown): SubmitAck {
@@ -380,8 +415,14 @@ export class Game {
       case "leaderboard":
         this.gotoNext();
         break;
-      case "final":
-        return fail("遊戲已經結束");
+      case "final": {
+        // 由最後一名往第一名，一次揭曉一個名次（並列的同時揭曉）
+        const order = [...this.standings()].sort((a, b) => b.rank - a.rank);
+        if (this.s.finalRevealed >= order.length) return fail("遊戲已經結束");
+        const rank = order[this.s.finalRevealed].rank;
+        this.s.finalRevealed += order.filter((x) => x.rank === rank).length;
+        break;
+      }
     }
     this.stepped();
     return OK;
@@ -488,6 +529,7 @@ export class Game {
       voided: [],
       modes: {},
       board: {},
+      finalRevealed: 0,
     } satisfies Partial<Persisted>);
     this.scheduleLock();
     this.stepped();
@@ -562,21 +604,31 @@ export class Game {
 
   // ───────── 主持人：玩家與分數 ─────────
 
-  /** 剔除：那支手機回到選人畫面，名字鎖定、不能作答、不會被抽中 */
+  /**
+   * 剔除：那支手機顯示「已被移出遊戲」、不能再選任何名字；
+   * 這個名字鎖定、不能作答、不會被抽中。
+   */
   kick(playerId: unknown): ActionResult {
     const p = this.player(playerId);
     if (!p) return fail("找不到這位玩家");
+    if (p.kicked) return OK;
     p.kicked = true;
+    p.kickedToken = p.token;
     p.token = null;
     this.changed();
     return OK;
   }
 
-  /** 加回：解除鎖定，可以重新選這個名字 */
+  /** 加回：解除鎖定；原本那支手機自動恢復身分，沒綁過手機的話可以重新選這個名字 */
   unkick(playerId: unknown): ActionResult {
     const p = this.player(playerId);
     if (!p) return fail("找不到這位玩家");
+    if (!p.kicked) return OK;
     p.kicked = false;
+    // 那支手機被剔除後不能選名字，不會綁到別人，可以直接恢復
+    const t = p.kickedToken;
+    if (t && !this.s.players.some((x) => x.token === t)) p.token = t;
+    p.kickedToken = null;
     this.changed();
     return OK;
   }
@@ -585,6 +637,7 @@ export class Game {
   unbind(playerId: unknown): ActionResult {
     const p = this.player(playerId);
     if (!p) return fail("找不到這位玩家");
+    if (p.token && !this.s.unbound.includes(p.token)) this.s.unbound.push(p.token);
     p.token = null;
     this.changed();
     return OK;
@@ -621,11 +674,12 @@ export class Game {
 
   // ───────── 各畫面的狀態快照 ─────────
 
-  private standings(): GroupStanding[] {
+  /** 各組累計分數與名次。exclude：不算這一題（用來求「上一輪名次」） */
+  private standings(exclude?: number): GroupStanding[] {
     const totals = GROUPS.map((g) => {
       let total = this.s.adjustments[g.id] ?? 0;
       for (const [qi, list] of Object.entries(this.s.draws)) {
-        if (this.s.voided.includes(Number(qi))) continue;
+        if (this.s.voided.includes(Number(qi)) || Number(qi) === exclude) continue;
         for (const d of list) if (d.group === g.id) total += d.score;
       }
       return { group: g.id as GroupId, total };
@@ -634,6 +688,66 @@ export class Game {
       ...t,
       rank: 1 + totals.filter((o) => o.total > t.total).length,
     }));
+  }
+
+  /** 某一題各組的得分（作廢 = 0；揭曉前一律 0） */
+  private roundScores(qIndex: number): Partial<Record<GroupId, number>> {
+    const out: Partial<Record<GroupId, number>> = {};
+    const hidden = qIndex === this.s.qIndex && !this.revealed();
+    for (const d of this.s.draws[qIndex] ?? []) {
+      out[d.group] = this.s.voided.includes(qIndex) || hidden ? 0 : d.score;
+    }
+    return out;
+  }
+
+  private lastRound(): RoundResult[] | null {
+    if (this.s.qIndex < 0 || this.s.phase === "lobby") return null;
+    const prev = this.standings(this.s.qIndex);
+    const scores = this.roundScores(this.s.qIndex);
+    return GROUPS.map((g) => ({
+      group: g.id,
+      delta: scores[g.id] ?? 0,
+      prevRank: prev.find((x) => x.group === g.id)!.rank,
+    }));
+  }
+
+  private history(): RoundHistory[] {
+    if (this.s.phase === "lobby") return [];
+    return Object.keys(this.s.draws)
+      .map(Number)
+      .filter((qi) => qi <= this.s.qIndex)
+      .sort((a, b) => a - b)
+      .map((qi) => ({ qIndex: qi, voided: this.s.voided.includes(qi), scores: this.roundScores(qi) }));
+  }
+
+  /** 本題最接近正解的人（一般模式；最多 3 位，同分都列） */
+  private best(): RevealInfo["best"] {
+    if (this.mode === "board") return [];
+    const list = Object.entries(this.answersOf())
+      .flatMap(([pid, a]) => {
+        const p = this.player(pid);
+        return p && !p.kicked && a.score > 0 ? [{ name: p.name, group: p.group, score: a.score }] : [];
+      })
+      .sort((a, b) => b.score - a.score);
+    const cut = list[Math.min(2, list.length - 1)]?.score ?? 0;
+    return list.filter((x) => x.score >= cut);
+  }
+
+  /** 送到畫面的抽籤結果：揭曉前隱藏分數與落點 */
+  private publicDraws(): DrawResult[] {
+    if (this.s.phase === "lobby") return [];
+    const shown = this.revealed();
+    const answers = this.answersOf();
+    return this.drawsOf().map((d) => {
+      const a = shown && d.winnerId ? answers[d.winnerId] : undefined;
+      return {
+        ...d,
+        at: d.at ?? 0,
+        score: shown ? d.score : 0,
+        winnerPoint: a?.point ?? null,
+        winnerDistance: a ? a.distance : null,
+      };
+    });
   }
 
   private groupProgress(): GroupProgress[] {
@@ -672,10 +786,14 @@ export class Game {
             answer: { floor: q.floor, x: q.x, y: q.y },
             answerName: q.answerName,
             note: q.note,
+            best: this.best(),
           }
         : null,
-      draws: this.s.phase === "lobby" ? [] : [...this.drawsOf()],
+      draws: this.publicDraws(),
       standings: this.standings(),
+      lastRound: this.lastRound(),
+      history: this.history(),
+      finalRevealed: this.s.phase === "final" ? this.s.finalRevealed : 0,
     };
   }
 
@@ -700,9 +818,12 @@ export class Game {
     const p = this.byToken(token);
     const me = p ? { id: p.id, name: p.name, group: p.group } : null;
     const a = me && this.s.phase !== "lobby" ? this.answersOf()[me.id] : undefined;
+    const notice = me ? null : this.isKickedToken(token) ? "kicked" : this.s.unbound.includes(token) ? "unbound" : null;
     return {
       ...this.common(),
-      roster: me
+      notice,
+      // 被剔除的手機不給名單
+      roster: me || notice === "kicked"
         ? null
         : this.s.players
             .filter((x) => !x.kicked)
@@ -727,6 +848,8 @@ export class Game {
       bankSize: this.bank.length,
       groups: this.groupProgress(),
       join: this.join,
+      screens: this.screens,
+      rosterSkipped: this.rosterSkipped,
       adjustments: this.s.adjustments,
       boardMode: this.s.boardMode,
       boardEntries: this.s.board[this.s.qIndex] ?? {},

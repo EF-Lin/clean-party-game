@@ -52,6 +52,8 @@ export interface RevealInfo {
   answer: MapPoint;
   answerName: string;
   note?: string;
+  /** 本題最接近正解的人（最多 3 位，同分都列；黑板模式為空）。只有姓名與組別 */
+  best: { name: string; group: GroupId; score: number }[];
 }
 
 /** 某組這題的抽籤結果 */
@@ -64,7 +66,30 @@ export interface DrawResult {
   /** 中選者；該組沒人作答時為 null */
   winnerId: string | null;
   winnerName: string | null;
+  /** 揭曉前（黑板模式的抽代表、作答階段）一律是 0，避免提早透露 */
   score: number;
+  /** 中選者這題的落點；揭曉前或沒有作答時為 null */
+  winnerPoint: MapPoint | null;
+  /** 中選者和正解的距離（同樓層才有，樓層錯為 -1）；揭曉前或沒有作答時為 null */
+  winnerDistance: number | null;
+  /** 抽出的時間（伺服器時間）；手機用它算輪盤何時播完，重連後不用重等 */
+  at: number;
+}
+
+/** 某組在某一題的得分（排行榜「本題 +多少」與名次變化用） */
+export interface RoundResult {
+  group: GroupId;
+  /** 本題得分（作廢的題目為 0） */
+  delta: number;
+  /** 加上本題之前的名次 */
+  prevRank: number;
+}
+
+/** 已出過的某一題，各組的得分明細 */
+export interface RoundHistory {
+  qIndex: number;
+  voided: boolean;
+  scores: Partial<Record<GroupId, number>>;
 }
 
 export interface GroupStanding {
@@ -92,6 +117,15 @@ export interface CommonView {
   /** 已經公布的抽籤結果（依抽出順序） */
   draws: DrawResult[];
   standings: GroupStanding[];
+  /** 目前這一題各組得分與上一輪名次；大廳時為 null */
+  lastRound: RoundResult[] | null;
+  /** 已出過的每一題各組得分明細（依題號） */
+  history: RoundHistory[];
+  /**
+   * 總結算：已經揭曉了幾組（由最後一名往第一名，主持人按一次揭曉一個名次，並列的同時揭曉）。
+   * 不是總結算時為 0。
+   */
+  finalRevealed: number;
 }
 
 /**
@@ -131,6 +165,11 @@ export interface PlayerView extends CommonView {
   /** 揭曉後才有 */
   myScore: number | null;
   myDistance: number | null;
+  /**
+   * 這支手機沒有身分時的原因（重新整理後也會保留）：
+   * kicked = 被主持人剔除（不能選名字，roster 為 null）；unbound = 被解除綁定，可以重新選名字。
+   */
+  notice: "kicked" | "unbound" | null;
 }
 
 export interface AdminPlayerRow extends PublicPlayer {
@@ -173,6 +212,17 @@ export interface AdminView extends CommonView {
   groups: GroupProgress[];
   players: AdminPlayerRow[];
   join: JoinInfo;
+  /** 目前連線中的投影畫面數 */
+  screens: number;
+  /** 報名名單匯入時被略過的列（屆次無法對應組別） */
+  rosterSkipped: RosterSkip[];
+}
+
+export interface RosterSkip {
+  /** CSV 的列號（含標題列，從 1 開始） */
+  row: number;
+  name: string;
+  year: string;
 }
 
 /** 送出答案的回覆 */
