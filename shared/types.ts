@@ -20,8 +20,46 @@ export type Phase =
 
 export type Role = "player" | "screen" | "admin";
 
-/** phone：玩家用手機作答；board：黑板模式（先抽代表，代表上台在黑板作答，主持人代為輸入） */
-export type QuestionMode = "phone" | "board";
+/**
+ * phone：玩家用手機作答；board：黑板模式（先抽代表，代表上台在黑板作答，主持人代為輸入）；
+ * quiz：地質知識王（抽組、抽代表上台回答知識題，主持人判對錯）
+ */
+export type QuestionMode = "phone" | "board" | "quiz";
+
+/** 遊戲分兩階段：quiz = 地質知識王（第一階段），explore = 地質探勘（第二階段，猜地點） */
+export type Stage = "quiz" | "explore";
+
+/** 地質知識王的題目（完整版，只有伺服器與管理員看得到答案） */
+export interface QuizQuestion {
+  id: string;
+  /** 題目文字 */
+  text: string;
+  /** 選填：data/images/ 底下的檔名 */
+  image?: string;
+  /** 正解 */
+  answer: string;
+  /** 選填：揭曉時的解說 */
+  explanation?: string;
+  timeLimit?: number;
+}
+
+/** 知識王抽組設定：從哪些組裡抽、每題抽幾組（優先抽上台次數少的組） */
+export interface QuizPick {
+  groups: GroupId[];
+  count: number;
+}
+
+/** 送到各畫面的知識王本題資訊 */
+export interface QuizView {
+  /** 本題被抽中上台的組（還沒抽組時為空陣列） */
+  groups: GroupId[];
+  /** 題目：代表都抽完、進入出題後才有 */
+  text: string | null;
+  imageUrl: string | null;
+  /** 揭曉後才有 */
+  answer: string | null;
+  explanation: string | null;
+}
 
 /** 題目（完整版，只有伺服器與管理員看得到正解） */
 export interface Question {
@@ -74,6 +112,8 @@ export interface DrawResult {
   winnerDistance: number | null;
   /** 抽出的時間（伺服器時間）；手機用它算輪盤何時播完，重連後不用重等 */
   at: number;
+  /** 知識王：主持人判定答對（true）/ 答錯（false）；還沒判或不是知識王為 null。揭曉前一律 null */
+  correct: boolean | null;
 }
 
 /** 某組在某一題的得分（排行榜「本題 +多少」與名次變化用） */
@@ -87,6 +127,10 @@ export interface RoundResult {
 
 /** 已出過的某一題，各組的得分明細 */
 export interface RoundHistory {
+  /** 題目的唯一編號（跨兩個階段，作廢時用） */
+  key: number;
+  stage: Stage;
+  /** 該階段的第幾題（從 0 開始） */
   qIndex: number;
   voided: boolean;
   scores: Partial<Record<GroupId, number>>;
@@ -104,11 +148,18 @@ export interface CommonView {
   /** 伺服器送出這份狀態時的時間，前端用來校正時差 */
   serverNow: number;
   phase: Phase;
+  /** 目前的階段；大廳時是「接下來要開始的階段」 */
+  stage: Stage;
   /** 目前這一題的模式 */
   mode: QuestionMode;
-  /** 第幾題（從 0 開始）；大廳時為 -1 */
+  /** 目前階段的第幾題（從 0 開始）；大廳時為 -1 */
   qIndex: number;
+  /** 目前階段的題數 */
   qTotal: number;
+  /** 兩個階段各有幾題 */
+  stageTotals: Record<Stage, number>;
+  /** 知識王本題資訊；不是知識王時為 null */
+  quiz: QuizView | null;
   /** 作答截止時間（伺服器時間，毫秒） */
   deadline: number | null;
   timeLimit: number;
@@ -185,6 +236,9 @@ export interface AdminPlayerRow extends PublicPlayer {
 
 /** 已經出過的題目（管理員作廢用） */
 export interface PlayedQuestion {
+  /** 題目的唯一編號（跨兩個階段，作廢時帶回來） */
+  key: number;
+  stage: Stage;
   qIndex: number;
   answerName: string;
   voided: boolean;
@@ -195,6 +249,20 @@ export interface AdminView extends CommonView {
   /** 目前進度的識別碼；主持人按「下一步」時帶回來，避免重送造成連跳兩步 */
   step: string;
   question: Question | null;
+  /** 知識王目前這題（含答案） */
+  quizQuestion: QuizQuestion | null;
+  /** 知識王題庫（含答案） */
+  quizBank: QuizQuestion[];
+  quizPlan: QuestionPlan;
+  /** 依目前設定，知識王會出幾題 */
+  quizPlanCount: number;
+  quizPick: QuizPick;
+  /** 本場知識王題目順序 */
+  quizList: string[];
+  /** 知識王本題各組的判定（揭曉前也看得到） */
+  quizJudge: Partial<Record<GroupId, boolean>>;
+  /** 知識王各組本場已上台次數 */
+  quizAppearances: Partial<Record<GroupId, number>>;
   /** 整個題庫（含正解，只有管理員看得到） */
   bank: Question[];
   plan: QuestionPlan;

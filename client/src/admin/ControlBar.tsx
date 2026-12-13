@@ -21,6 +21,63 @@ export function boardProgress(v: AdminView) {
   return { groups, missing };
 }
 
+/** 知識王：被抽中、有代表但還沒判對錯的組 */
+export function quizMissing(v: AdminView) {
+  return GROUPS.filter((g) => v.draws.some((d) => d.group === g.id && d.winnerId) && !(g.id in v.quizJudge));
+}
+
+/** 「下一題」按鈕要寫什麼：同階段下一題、進入地質探勘、或總結算 */
+function nextQuestionLabel(v: AdminView) {
+  const nextBoard = v.boardMode ? "（黑板模式）" : "";
+  if (v.qIndex + 1 < v.qTotal) return `下一題（第 ${v.qIndex + 2} 題）${v.stage === "explore" ? nextBoard : ""}`;
+  if (v.stage === "quiz" && v.stageTotals.explore > 0) return `進入地質探勘（第 1 題）${nextBoard}`;
+  return "進入總結算";
+}
+
+/** 知識王的「下一步」 */
+function quizLabel(v: AdminView): string | null {
+  const groups = v.quiz?.groups ?? [];
+  switch (v.phase) {
+    case "draw": {
+      if (groups.length === 0) return `抽出上台的組（${Math.min(v.quizPick.count, v.quizPick.groups.length)} 組）`;
+      const next = GROUPS.find((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id));
+      return next ? `抽 ${next.name} 代表` : "顯示題目";
+    }
+    case "question":
+      return v.deadline === null ? "開始倒數" : "提早結束倒數";
+    case "locked":
+      return "顯示答案";
+    case "reveal":
+      return "顯示排行榜";
+    case "leaderboard":
+      return nextQuestionLabel(v);
+    default:
+      return null;
+  }
+}
+
+function quizHint(v: AdminView): string | null {
+  const groups = v.quiz?.groups ?? [];
+  switch (v.phase) {
+    case "draw":
+      if (groups.length === 0) return "依下面「抽組設定」抽組；上台次數少的組優先";
+      return GROUPS.some((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id))
+        ? "代表不在現場？在下面按重抽"
+        : "代表都上台了，按下後投影顯示題目（還不會倒數）";
+    case "question":
+      return v.deadline === null ? "題目已經在投影上，準備好就開始倒數" : "倒數結束會自動停止";
+    case "locked":
+      return "可以先在下面判定對錯，再顯示答案";
+    case "reveal":
+      return null;
+    case "leaderboard":
+      if (v.qIndex + 1 < v.qTotal) return null;
+      return v.stageTotals.explore > 0 ? "知識王結束，接著開始地質探勘" : "這是最後一題，接著由最後一名往前揭曉名次";
+    default:
+      return null;
+  }
+}
+
 /** 總結算：由最後一名往前，下一個要揭曉的名次與並列組數；全部揭曉完為 null */
 function nextFinal(v: AdminView) {
   const order = [...v.standings].sort((a, b) => b.rank - a.rank);
@@ -33,9 +90,13 @@ function nextFinal(v: AdminView) {
 function nextLabel(v: AdminView): string | null {
   const board = v.mode === "board";
   const nextBoard = v.boardMode ? "（黑板模式）" : "";
+  if (v.mode === "quiz" && v.phase !== "lobby" && v.phase !== "final") return quizLabel(v);
   switch (v.phase) {
-    case "lobby":
-      return `開始遊戲（共 ${v.planCount} 題）${nextBoard}`;
+    case "lobby": {
+      const { quiz, explore } = v.stageTotals;
+      if (quiz > 0) return `開始地質知識王（${quiz} 題${explore ? `，接著地質探勘 ${explore} 題` : ""}）`;
+      return `開始遊戲（共 ${explore} 題）${nextBoard}`;
+    }
     case "question":
       return "提早鎖定";
     case "locked":
@@ -48,7 +109,7 @@ function nextLabel(v: AdminView): string | null {
       return board ? "出題，開始倒數" : "顯示排行榜";
     }
     case "leaderboard":
-      return v.qIndex + 1 < v.qTotal ? `下一題（第 ${v.qIndex + 2} 題）${nextBoard}` : "進入總結算";
+      return nextQuestionLabel(v);
     case "final": {
       const f = nextFinal(v);
       if (!f) return null;
@@ -60,9 +121,12 @@ function nextLabel(v: AdminView): string | null {
 /** 按鈕下面的一句話：按下去之後會發生什麼，或還在等什麼 */
 function nextHint(v: AdminView): string | null {
   const board = v.mode === "board";
+  if (v.mode === "quiz" && v.phase !== "lobby" && v.phase !== "final") return quizHint(v);
   switch (v.phase) {
     case "lobby":
-      return v.planCount === 0 ? "題庫是空的，先到「題庫」新增題目" : "按下後投影開始第 1 題";
+      return v.stageTotals.quiz + v.stageTotals.explore === 0
+        ? "題庫是空的，先到「題庫」新增題目"
+        : "按下後投影開始第 1 題";
     case "question":
       return board ? "代表在黑板上標記；可以邊倒數邊輸入答案" : "倒數結束會自動鎖定";
     case "locked":
@@ -76,6 +140,7 @@ function nextHint(v: AdminView): string | null {
     }
     case "leaderboard": {
       if (v.qIndex + 1 >= v.qTotal) return "這是最後一題，接著由最後一名往前揭曉名次";
+      if (v.stage !== "explore") return null;
       const id = v.playlist[v.qIndex + 1];
       const q = v.bank.find((x) => x.id === id);
       return q ? `下一題：${q.answerName}（${q.floor}）` : null;
@@ -136,7 +201,8 @@ export function ControlBar({
   const board = view.mode === "board";
   const inQuestion = view.phase !== "lobby" && view.phase !== "final";
   const { missing } = boardProgress(view);
-  const boardBlocked = board && view.phase === "locked" && missing.length > 0;
+  const quizBlockedBy = view.mode === "quiz" && view.phase === "reveal" ? quizMissing(view) : [];
+  const boardBlocked = (board && view.phase === "locked" && missing.length > 0) || quizBlockedBy.length > 0;
   const busy = sent === view.step;
 
   async function next() {
@@ -152,14 +218,24 @@ export function ControlBar({
   if (busy) buttonText = "處理中…";
   else if (cooling) buttonText = `${label}（輪盤轉動中 ${Math.ceil((coolUntil - serverNow) / 1000)} 秒）`;
 
-  const hint = boardBlocked ? `還沒輸入答案：${missing.map((g) => g.name).join("、")}` : nextHint(view);
+  const hint = quizBlockedBy.length
+    ? `還沒判定對錯：${quizBlockedBy.map((g) => g.name).join("、")}`
+    : boardBlocked
+      ? `還沒輸入答案：${missing.map((g) => g.name).join("、")}`
+      : nextHint(view);
+  const quiz = view.mode === "quiz";
+  let status: string = PHASE_LABEL[view.phase];
+  if (board && view.phase === "draw") status = "抽代表";
+  if (quiz && view.phase === "question") status = view.deadline === null ? "顯示題目" : "作答中";
+  if (quiz && view.phase === "locked") status = "時間到";
 
   return (
     <section className={`panel control ${sticky ? "sticky" : ""}`} aria-label="流程控制">
       <div className="row spread">
         <strong className="control-status">
           {board && inQuestion && <span className="tag">黑板</span>}
-          <span>{board && view.phase === "draw" ? "抽代表" : PHASE_LABEL[view.phase]}</span>
+          {quiz && inQuestion && <span className="tag">知識王</span>}
+          <span>{status}</span>
           {inQuestion && (
             <span>
               第 {view.qIndex + 1}/{view.qTotal} 題
@@ -195,6 +271,26 @@ export function ControlBar({
 /** 這個階段最需要看的資訊（精簡版，詳細的在下面的面板） */
 function PhaseSummary({ view }: { view: AdminView }) {
   const board = view.mode === "board";
+
+  if (view.mode === "quiz" && view.phase !== "lobby" && view.phase !== "final" && view.phase !== "leaderboard") {
+    const groups = view.quiz?.groups ?? [];
+    if (groups.length === 0) return null;
+    return (
+      <ul className="chips" aria-label="本題上台的組">
+        {groups.map((g) => {
+          const d = view.draws.find((x) => x.group === g);
+          const j = view.quizJudge[g];
+          return (
+            <Chip key={g} group={g} dim={!d}>
+              {d ? (d.winnerName ?? "沒有組員") : "—"}
+              {j === true && "（答對）"}
+              {j === false && "（答錯）"}
+            </Chip>
+          );
+        })}
+      </ul>
+    );
+  }
 
   if (view.phase === "lobby") {
     const joined = view.groups.reduce((n, g) => n + g.joined, 0);

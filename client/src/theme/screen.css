@@ -1128,3 +1128,69 @@
 :root[data-motion="reduce"] .screen .answer-ring {
   opacity: 1;
 }
+
+/* ───────── 地質知識王（基本版面；聖誕風格由協作者接手） ───────── */
+
+.quiz-stage {
+  align-content: center;
+  justify-items: center;
+  gap: 0.6em;
+  padding: 0.5em 1em;
+  text-align: center;
+}
+
+.quiz-text {
+  max-width: 28em;
+  font-size: 1.6em;
+  line-height: 1.5;
+  overflow-wrap: break-word;
+  min-width: 0;
+}
+
+.quiz-image {
+  max-width: 100%;
+  max-height: 40vh;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.quiz-answer {
+  padding: 0.4em 1em;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 var(--px) var(--color-signal);
+  animation: stamp-in 360ms steps(4) both;
+}
+
+.quiz-answer-label {
+  color: var(--color-paper-dim);
+}
+
+.quiz-answer-text {
+  font-size: 2em;
+  color: var(--color-signal);
+}
+
+.quiz-explanation {
+  max-width: 32em;
+  color: var(--color-paper-dim);
+}
+
+.quiz-mark {
+  margin-inline-start: 0.4em;
+}
+
+.quiz-mark.ok {
+  color: var(--color-ok);
+}
+
+.quiz-mark.ng {
+  color: var(--color-bad);
+}
+
+.quiz-versus {
+  font-size: 2em;
+}
+
+.quiz-vs {
+  color: var(--color-paper-dim);
+}

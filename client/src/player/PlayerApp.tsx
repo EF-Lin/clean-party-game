@@ -77,7 +77,7 @@ function Kicked() {
 
 /** 這一題的識別：題號 + 截止時間（新遊戲重新從第 1 題開始時也不會撞到舊紀錄） */
 function attemptId(view: PlayerView) {
-  return `${view.qIndex}:${view.deadline}`;
+  return `${view.stage}:${view.qIndex}:${view.deadline}`;
 }
 const pinKey = (id: string) => `pin:${id}`;
 const sentKey = (id: string) => `sent:${id}`;
@@ -228,13 +228,22 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
       <span style={{ color: groupColor(me.group) }}>{groupName(me.group)}</span>
       {view.qIndex >= 0 && view.phase !== "final" && (
         <span>
-          第 {view.qIndex + 1}/{view.qTotal} 題
+          {view.stage === "quiz" ? "知識王" : ""}第 {view.qIndex + 1}/{view.qTotal} 題
         </span>
       )}
     </header>
   );
 
   let body: React.ReactNode;
+  // 地質知識王：手機只顯示「看前面」與上台代表
+  if (view.mode === "quiz" && ["draw", "question", "locked", "reveal"].includes(view.phase)) {
+    return (
+      <>
+        {header}
+        <QuizStatus view={view} clockOffset={clockOffset} />
+      </>
+    );
+  }
   // 黑板模式：手機只是看結果，作答在黑板上
   if (view.mode === "board" && ["draw", "question", "locked", "reveal"].includes(view.phase)) {
     return (
@@ -515,6 +524,44 @@ function DrawStatus({ view, clockOffset }: { view: PlayerView; clockOffset: numb
 }
 
 /** 黑板模式：顯示我們組的代表（等投影的輪盤轉完才公布） */
+/** 地質知識王：看前面！被抽中的組與代表（等投影輪盤播完才公布） */
+function QuizStatus({ view, clockOffset }: { view: PlayerView; clockOffset: number }) {
+  const me = view.me!;
+  const groups = view.quiz?.groups ?? [];
+  const onStage = groups.includes(me.group);
+  const mine = view.draws.find((d) => d.group === me.group);
+  const shown = useDrawShown(mine, clockOffset);
+
+  return (
+    <main className="center">
+      <h1 className="title">地質知識王</h1>
+      <p>看前面的投影幕！</p>
+      {groups.length === 0 ? (
+        <p className="hint">正在抽出這題上台的組…</p>
+      ) : !onStage ? (
+        <p>
+          這題由 {groups.map((g) => groupName(g)).join("、")} 上台回答，{groupName(me.group)} 這題休息。
+        </p>
+      ) : !mine || !shown ? (
+        <p className="hint">{groupName(me.group)} 被抽中了！代表抽籤中…</p>
+      ) : mine.winnerId === me.id ? (
+        <>
+          <h2 className="title">你是 {groupName(me.group)} 的代表！</h2>
+          {view.phase === "draw" && <p>請上台！</p>}
+        </>
+      ) : (
+        <p>
+          {groupName(me.group)} 的代表：<strong>{mine.winnerName ?? "（沒有人）"}</strong>
+        </p>
+      )}
+      {view.phase === "reveal" && view.quiz?.answer && <p>答案：{view.quiz.answer}</p>}
+      {view.phase === "reveal" && mine?.correct != null && (
+        <p className="big-score">{mine.correct ? `答對！+${mine.score.toLocaleString()} 分` : "答錯了"}</p>
+      )}
+    </main>
+  );
+}
+
 function BoardStatus({ view, clockOffset }: { view: PlayerView; clockOffset: number }) {
   const me = view.me!;
   const mine = view.draws.find((d) => d.group === me.group);

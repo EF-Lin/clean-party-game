@@ -1,10 +1,16 @@
 import type { AdminView, QuestionPlan } from "../../../shared/types.ts";
 import type { Act } from "./AdminApp.tsx";
 
-/** 本場出題設定（只在大廳顯示） */
-export function PlanPanel({ view, act }: { view: AdminView; act: Act }) {
-  const { plan, bank } = view;
-  const setPlan = (patch: Partial<QuestionPlan>) => act("setPlan", { plan: { ...plan, ...patch } });
+/** 本場出題設定（只在大廳顯示）。stage：地質探勘或地質知識王 */
+export function PlanPanel({ view, act, stage = "explore" }: { view: AdminView; act: Act; stage?: "explore" | "quiz" }) {
+  const quiz = stage === "quiz";
+  const plan = quiz ? view.quizPlan : view.plan;
+  const bank = quiz
+    ? view.quizBank.map((q) => ({ id: q.id, label: q.text }))
+    : view.bank.map((q) => ({ id: q.id, label: `${q.answerName}（${q.floor}）` }));
+  const planCount = quiz ? view.quizPlanCount : view.planCount;
+  const setPlan = (patch: Partial<QuestionPlan>) =>
+    act(quiz ? "setQuizPlan" : "setPlan", { plan: { ...plan, ...patch } });
 
   const checked = plan.ids.map((id) => bank.find((q) => q.id === id)).filter((q) => q !== undefined);
   const unchecked = bank.filter((q) => !plan.ids.includes(q.id));
@@ -20,7 +26,9 @@ export function PlanPanel({ view, act }: { view: AdminView; act: Act }) {
 
   return (
     <section className="panel">
-      <h3>本場出題（將出 {view.planCount} 題）</h3>
+      <h3>
+        {quiz ? "地質知識王" : "地質探勘"}出題（將出 {planCount} 題）
+      </h3>
       <p className="hint">
         {plan.ids.length === 0
           ? "目前沒有勾選 = 使用整個題庫（依題庫順序）。"
@@ -63,9 +71,7 @@ export function PlanPanel({ view, act }: { view: AdminView; act: Act }) {
           <li key={q.id}>
             <input type="checkbox" checked onChange={() => setPlan({ ids: plan.ids.filter((x) => x !== q.id) })} />
             <span className="order">{i + 1}.</span>
-            <span className="name">
-              {q.answerName}（{q.floor}）
-            </span>
+            <span className="name">{q.label}</span>
             {!plan.shuffle && (
               <>
                 <button className="secondary small" aria-label="往前移" disabled={i === 0} onClick={() => move(q.id, -1)}>
@@ -87,9 +93,7 @@ export function PlanPanel({ view, act }: { view: AdminView; act: Act }) {
           <li key={q.id} className="dim">
             <input type="checkbox" checked={false} onChange={() => setPlan({ ids: [...plan.ids, q.id] })} />
             <span className="order" />
-            <span className="name">
-              {q.answerName}（{q.floor}）
-            </span>
+            <span className="name">{q.label}</span>
           </li>
         ))}
       </ul>

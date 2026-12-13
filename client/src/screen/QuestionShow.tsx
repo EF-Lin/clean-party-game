@@ -8,10 +8,15 @@ import { playSound } from "./sound.ts";
 /** 倒數剩幾秒開始變紅、滴答 */
 const URGENT_SECONDS = 5;
 
-/** 出題中／時間到：照片＋倒數＋時間條＋各組作答進度（黑板模式改顯示上台代表） */
+/**
+ * 出題中／時間到：照片＋倒數＋時間條＋各組作答進度（黑板模式改顯示上台代表）。
+ * 地質知識王：照片換成題目文字（可附圖），右邊是上台代表；揭曉時顯示答案與對錯。
+ */
 export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOffset: number }) {
   const left = useCountdown(view.deadline, clockOffset);
-  const locked = view.phase === "locked";
+  const quiz = view.mode === "quiz" ? view.quiz : null;
+  const revealed = view.phase === "reveal";
+  const locked = view.phase === "locked" || revealed;
   const urgent = !locked && left !== null && left <= URGENT_SECONDS;
 
   // 最後 5 秒每秒滴答一下
@@ -24,7 +29,7 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
   // 時間到的那一刻（不是一打開畫面就已經鎖定）
   const wasLocked = useRef(locked);
   useEffect(() => {
-    if (locked && !wasLocked.current) playSound("timeUp");
+    if (view.phase === "locked" && !wasLocked.current) playSound("timeUp");
     wasLocked.current = locked;
   }, [locked]);
 
@@ -35,17 +40,56 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
     <main className="question-show">
       <header>
         <span>
-          第 {view.qIndex + 1} / {view.qTotal} 題{view.mode === "board" && <span className="tag">黑板模式</span>}
+          {quiz && "地質知識王 "}第 {view.qIndex + 1} / {view.qTotal} 題
+          {view.mode === "board" && <span className="tag">黑板模式</span>}
         </span>
-        <span className={`countdown${urgent ? " urgent" : ""}`}>{locked ? "時間到" : `${left ?? "-"}`}</span>
+        <span className={`countdown${urgent ? " urgent" : ""}`}>
+          {revealed ? "答案" : locked ? "時間到" : view.deadline === null ? "準備" : `${left ?? "-"}`}
+        </span>
       </header>
       <TimeBar view={view} clockOffset={clockOffset} locked={locked} urgent={urgent} />
       <div className="question-body">
-        <div className="question-stage">
-          {view.imageUrl && <img className="question-image" src={view.imageUrl} alt="題目照片" />}
-          {locked && <div className="stamp">時間到！</div>}
-        </div>
-        {view.mode === "board" ? (
+        {quiz ? (
+          <div className="question-stage quiz-stage">
+            <p className="quiz-text">{quiz.text}</p>
+            {quiz.imageUrl && <img className="quiz-image" src={quiz.imageUrl} alt="題目圖片" />}
+            {revealed && quiz.answer && (
+              <div className="quiz-answer">
+                <p className="quiz-answer-label">答案</p>
+                <p className="quiz-answer-text">{quiz.answer}</p>
+                {quiz.explanation && <p className="quiz-explanation">{quiz.explanation}</p>}
+              </div>
+            )}
+            {view.phase === "locked" && <div className="stamp">時間到！</div>}
+          </div>
+        ) : (
+          <div className="question-stage">
+            {view.imageUrl && <img className="question-image" src={view.imageUrl} alt="題目照片" />}
+            {locked && <div className="stamp">時間到！</div>}
+          </div>
+        )}
+        {quiz ? (
+          <aside className="progress">
+            <p className="progress-title">上台代表</p>
+            <ul className="answered-bars reps">
+              {quiz.groups.map((g) => {
+                const d = view.draws.find((x) => x.group === g);
+                return (
+                  <li key={g}>
+                    <span className="name" style={{ color: groupColor(g) }}>
+                      {groupName(g)}
+                    </span>
+                    <span className="rep">
+                      {d?.winnerName ?? "—"}
+                      {revealed && d?.correct === true && <b className="quiz-mark ok">答對</b>}
+                      {revealed && d?.correct === false && <b className="quiz-mark ng">答錯</b>}
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </aside>
+        ) : view.mode === "board" ? (
           <aside className="progress">
             <p className="progress-title">上台代表</p>
             <ul className="answered-bars reps">

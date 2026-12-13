@@ -25,7 +25,7 @@ let disconnects = 0;
 for (let i = 0; i < COUNT; i++) {
   const token = `bot-${i}`;
   const socket = io(URL, { auth: { role: "player", token }, reconnectionDelay: 300 });
-  let answeredQ = -2;
+  let answeredQ = "";
   let claiming = false;
 
   socket.on("state", async (v: PlayerView) => {
@@ -38,8 +38,10 @@ for (let i = 0; i < COUNT; i++) {
       claiming = false;
       return;
     }
-    if (v.me && v.phase === "question" && !v.myGuess && answeredQ !== v.qIndex) {
-      answeredQ = v.qIndex;
+    // 只有地質探勘的手機作答題要作答（知識王、黑板模式不用手機）
+    const qKey = `${v.stage}:${v.qIndex}`;
+    if (v.me && v.mode === "phone" && v.phase === "question" && !v.myGuess && answeredQ !== qKey) {
+      answeredQ = qKey;
       // 隨機延遲 1–8 秒再作答，比較像真人
       setTimeout(() => {
         const point = { floor: FLOORS[Math.floor(Math.random() * FLOORS.length)], x: Math.random(), y: Math.random() };

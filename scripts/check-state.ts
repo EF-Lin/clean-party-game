@@ -23,6 +23,12 @@ for (const [qi, answers] of Object.entries<Record<string, { score: number }>>(s.
   const groups = draws.map((d: { group: string }) => d.group);
   if (new Set(groups).size !== groups.length) problems.push(`第 ${+qi + 1} 題：同一組被抽了兩次`);
   for (const d of draws) {
+    // 知識王：分數由主持人判定，答對 3000、答錯或沒判 0
+    if (s.modes?.[qi] === "quiz") {
+      const expect = d.correct === true ? 3000 : 0;
+      if (d.score !== expect) problems.push(`第 ${+qi + 1} 題 ${d.group}：知識王分數和判定不符`);
+      continue;
+    }
     if (d.winnerId === null) {
       if (d.score !== 0) problems.push(`第 ${+qi + 1} 題 ${d.group}：沒人中選卻有分數`);
       continue;

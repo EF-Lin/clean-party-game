@@ -25,7 +25,12 @@ export function ScreenApp() {
         body = <QuestionShow view={state} clockOffset={clockOffset} />;
         break;
       case "reveal":
-        body = <RevealShow key={state.qIndex} view={state} />;
+        body =
+          state.mode === "quiz" ? (
+            <QuestionShow view={state} clockOffset={clockOffset} />
+          ) : (
+            <RevealShow key={`${state.stage}-${state.qIndex}`} view={state} />
+          );
         break;
       case "draw":
         body = <DrawShow view={state} />;
@@ -117,12 +122,32 @@ function GroupBars({ groups, field }: { groups: GroupProgress[]; field: "joined"
 function DrawShow({ view }: { view: ScreenView }) {
   const current = view.draws[view.draws.length - 1];
   const done = view.draws.slice(0, -1);
-  // 黑板模式：這時候是在抽「上台的代表」，還沒有分數
-  const board = view.mode === "board";
+  // 黑板模式、知識王：這時候是在抽「上台的代表」，還沒有分數
+  const board = view.mode === "board" || view.mode === "quiz";
+  const quizGroups = view.mode === "quiz" ? (view.quiz?.groups ?? []) : null;
   return (
     <main className={`draw-show${current ? "" : " intro"}`}>
       {current ? (
         <DrawCurrent key={current.seq} draw={current} board={board} />
+      ) : quizGroups ? (
+        <section className="draw-current">
+          <h1 className="title big">地質知識王 第 {view.qIndex + 1} 題</h1>
+          {quizGroups.length === 0 ? (
+            <p>即將抽出上台的組…</p>
+          ) : (
+            <>
+              <p className="quiz-versus">
+                {quizGroups.map((g, i) => (
+                  <span key={g}>
+                    {i > 0 && <span className="quiz-vs"> VS </span>}
+                    <span style={{ color: groupColor(g) }}>{groupName(g)}</span>
+                  </span>
+                ))}
+              </p>
+              <p>每組抽出一位代表上台回答！</p>
+            </>
+          )}
+        </section>
       ) : (
         <section className="draw-current">
           <h1 className="title big">第 {view.qIndex + 1} 題</h1>

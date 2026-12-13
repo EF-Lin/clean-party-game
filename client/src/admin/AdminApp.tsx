@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { GROUPS } from "../../../shared/config.ts";
+import { GROUPS, QUIZ } from "../../../shared/config.ts";
 import type { AdminView, SubmitAck } from "../../../shared/types.ts";
 import { FloorMap } from "../components/FloorMap.tsx";
 import { joinUrl, useCountdown, useGame } from "../connection.ts";
@@ -11,6 +11,7 @@ import { GroupsPanel } from "./GroupsPanel.tsx";
 import { PlanPanel } from "./PlanPanel.tsx";
 import { PlayersPanel } from "./PlayersPanel.tsx";
 import { QuestionBank } from "./QuestionBank.tsx";
+import { QuizBank } from "./QuizBank.tsx";
 
 const PW_KEY = "admin-password";
 
@@ -159,17 +160,22 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
 
             {state.phase === "lobby" && (
               <div className="admin-pane" data-pane="bank">
+                <PlanPanel view={state} act={act} stage="quiz" />
                 <PlanPanel view={state} act={act} />
               </div>
             )}
             <div className="admin-pane" data-pane="flow">
               {state.mode === "board" && (state.phase === "question" || state.phase === "locked") && (
-                <BoardInputPanel key={state.qIndex} view={state} act={act} />
+                <BoardInputPanel key={`${state.stage}-${state.qIndex}`} view={state} act={act} />
               )}
-              {(state.phase === "draw" || state.phase === "leaderboard") && state.draws.length > 0 && (
-                <DrawPanel view={state} act={act} />
-              )}
+              {state.mode === "quiz" && inQuestion && <QuizPanel view={state} act={act} />}
+              {state.mode !== "quiz" &&
+                (state.phase === "draw" || state.phase === "leaderboard") &&
+                state.draws.length > 0 && <DrawPanel view={state} act={act} />}
               {inQuestion && <QuestionPanel view={state} act={act} />}
+              {(state.stage === "quiz" || state.stageTotals.quiz > 0) && state.phase !== "final" && (
+                <QuizPickPanel view={state} act={act} />
+              )}
               <section className="panel">
                 <label className="check">
                   <input
@@ -194,6 +200,7 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
               <PlayersPanel view={state} act={act} clockOffset={clockOffset} />
             </div>
             <div className="admin-pane" data-pane="bank">
+              <QuizBank view={state} act={act} password={password} />
               <QuestionBank view={state} act={act} password={password} />
             </div>
             <div className="admin-pane" data-pane="flow">
@@ -244,6 +251,157 @@ function QuestionPanel({ view, act }: { view: AdminView; act: Act }) {
       >
         跳過本題（不計分）
       </button>
+    </section>
+  );
+}
+
+// ───────── 地質知識王：本題（抽人、判對錯） ─────────
+
+function QuizPanel({ view, act }: { view: AdminView; act: Act }) {
+  const confirm = useConfirm();
+  const q = view.quizQuestion;
+  const groups = view.quiz?.groups ?? [];
+  const canJudge = ["locked", "reveal", "leaderboard"].includes(view.phase);
+  return (
+    <section className="panel">
+      <h3>本題（只有你看得到答案）</h3>
+      {q && (
+        <div className="row start">
+          {q.image && <img className="thumb" src={`/images/${encodeURIComponent(q.image)}`} alt="" />}
+          <div>
+            <p>{q.text}</p>
+            <p>
+              答案：<strong>{q.answer}</strong>
+            </p>
+            {q.explanation && <p className="hint">{q.explanation}</p>}
+          </div>
+        </div>
+      )}
+
+      {groups.length > 0 && (
+        <table>
+          <tbody>
+            {groups.map((gid) => {
+              const g = GROUPS.find((x) => x.id === gid)!;
+              const d = view.draws.find((x) => x.group === gid);
+              const j = view.quizJudge[gid];
+              return (
+                <tr key={gid}>
+                  <td style={{ color: g.color }}>{g.name}</td>
+                  <td>{d ? (d.winnerName ?? "（沒有組員）") : "—"}</td>
+                  <td>
+                    {canJudge && d?.winnerId && (
+                      <div className="row start">
+                        <button
+                          className={j === true ? "small" : "secondary small"}
+                          aria-pressed={j === true}
+                          onClick={() => act("quizJudge", { group: gid, correct: j === true ? null : true })}
+                        >
+                          答對
+                        </button>
+                        <button
+                          className={j === false ? "small" : "secondary small"}
+                          aria-pressed={j === false}
+                          onClick={() => act("quizJudge", { group: gid, correct: j === false ? null : false })}
+                        >
+                          答錯
+                        </button>
+                      </div>
+                    )}
+                    {view.phase === "draw" && d && d.candidates.length > 0 && (
+                      <button
+                        className="secondary small"
+                        onClick={async () => {
+                          const ok = await confirm({
+                            title: `重抽 ${g.name}？`,
+                            body: <p>{d.winnerName} 不在現場時使用。投影重新播放輪盤，盡量不抽到同一人。</p>,
+                            ok: "重抽",
+                          });
+                          if (ok) act("redraw", { group: gid });
+                        }}
+                      >
+                        重抽
+                      </button>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+      {canJudge && <p className="hint">答對 +{QUIZ.correctScore.toLocaleString()} 分；再按一次可以取消判定。</p>}
+
+      <div className="row start">
+        {view.phase === "draw" && groups.length > 0 && (
+          <button
+            className="secondary"
+            onClick={async () => {
+              const ok = await confirm({
+                title: "重新抽組？",
+                body: <p>已抽出的組和代表都會清掉，依目前的抽組設定重新抽。</p>,
+                ok: "重新抽組",
+              });
+              if (ok) act("quizRepick");
+            }}
+          >
+            重新抽組
+          </button>
+        )}
+        <button
+          className="secondary"
+          onClick={async () => {
+            const ok = await confirm({
+              title: `跳過知識王第 ${view.qIndex + 1} 題？`,
+              body: <p>這題作廢、不計分，直接進入下一題。之後可以在「已出過的題目」恢復分數。</p>,
+              ok: "跳過本題",
+              danger: true,
+            });
+            if (ok) act("skip");
+          }}
+        >
+          跳過本題（不計分）
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** 知識王抽組設定：從哪些組抽、每題抽幾組（下一次抽組時生效） */
+function QuizPickPanel({ view, act }: { view: AdminView; act: Act }) {
+  const { groups, count } = view.quizPick;
+  const set = (patch: Partial<typeof view.quizPick>) => act("setQuizPick", { pick: { groups, count, ...patch } });
+  return (
+    <section className="panel">
+      <h3>知識王抽組設定</h3>
+      <p className="hint">勾選可以被抽的組；只勾兩組 = 指定這兩組上台。上台次數少的組優先被抽。</p>
+      <div className="row start">
+        {GROUPS.map((g) => (
+          <label key={g.id} className="check">
+            <input
+              type="checkbox"
+              checked={groups.includes(g.id)}
+              onChange={(e) =>
+                set({ groups: e.target.checked ? [...groups, g.id] : groups.filter((x) => x !== g.id) })
+              }
+            />
+            <span style={{ color: g.color }}>{g.name}</span>
+            <span className="hint">（上台 {view.quizAppearances[g.id] ?? 0} 次）</span>
+          </label>
+        ))}
+      </div>
+      <label className="check">
+        每題抽
+        <input
+          type="number"
+          min={1}
+          max={GROUPS.length}
+          className="narrow"
+          value={count}
+          onChange={(e) => e.target.value !== "" && set({ count: Number(e.target.value) })}
+        />
+        組
+      </label>
     </section>
   );
 }
@@ -309,8 +467,10 @@ function PlayedPanel({ view, act }: { view: AdminView; act: Act }) {
       <table>
         <tbody>
           {view.played.map((p) => (
-            <tr key={p.qIndex} className={p.voided ? "dim" : ""}>
-              <td>第 {p.qIndex + 1} 題</td>
+            <tr key={p.key} className={p.voided ? "dim" : ""}>
+              <td>
+                {p.stage === "quiz" ? "知識王" : "探勘"}第 {p.qIndex + 1} 題
+              </td>
               <td>{p.answerName}</td>
               <td>{p.voided ? "已作廢" : ""}</td>
               <td>
@@ -327,7 +487,7 @@ function PlayedPanel({ view, act }: { view: AdminView; act: Act }) {
                             danger: true,
                           },
                     );
-                    if (ok) act("toggleVoid", { qIndex: p.qIndex });
+                    if (ok) act("toggleVoid", { qIndex: p.key });
                   }}
                 >
                   {p.voided ? "恢復" : "作廢"}

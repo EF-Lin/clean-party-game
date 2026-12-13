@@ -10,6 +10,7 @@ import type { Role } from "../shared/types.ts";
 import { Game, type ActionResult } from "./game.ts";
 import { CLIENT_DIST } from "./paths.ts";
 import { IMAGES_DIR, loadQuestions, saveImage } from "./questions.ts";
+import { loadQuiz } from "./quiz.ts";
 import { loadRoster } from "./roster.ts";
 import { flush } from "./store.ts";
 
@@ -54,7 +55,7 @@ function broadcast() {
 }
 
 const roster = loadRoster();
-const game = new Game(roster.players, loadQuestions(), scheduleBroadcast);
+const game = new Game(roster.players, loadQuestions(), loadQuiz(), scheduleBroadcast);
 game.rosterSkipped = roster.skipped;
 game.join = { publicUrl: process.env.PUBLIC_URL || null, lanIp: findLanIp() };
 
@@ -174,6 +175,12 @@ io.on("connection", (socket) => {
       boardAnswer: (a) => game.boardAnswer(a.group, a.point),
       saveQuestion: (a) => game.saveQuestion(a.question),
       deleteQuestion: (a) => game.deleteQuestion(a.id),
+      setQuizPlan: (a) => game.setQuizPlan(a.plan),
+      setQuizPick: (a) => game.setQuizPick(a.pick),
+      quizRepick: () => game.quizRepick(),
+      quizJudge: (a) => game.quizJudge(a.group, a.correct),
+      saveQuiz: (a) => game.saveQuiz(a.question),
+      deleteQuiz: (a) => game.deleteQuiz(a.id),
     };
     socket.on("admin:action", (name: unknown, args: unknown, ack: unknown) => {
       const reply = safeAck(ack);

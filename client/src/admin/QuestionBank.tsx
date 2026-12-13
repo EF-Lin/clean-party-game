@@ -218,7 +218,7 @@ function QuestionEditor({
  * 把手機拍的大照片縮到最長邊 1920px 的 JPEG，上傳比較快、投影也夠清楚。
  * 瀏覽器不支援時就原檔上傳。
  */
-async function shrinkImage(file: File): Promise<Blob> {
+export async function shrinkImage(file: File): Promise<Blob> {
   const MAX = 1920;
   try {
     const bitmap = await createImageBitmap(file);
