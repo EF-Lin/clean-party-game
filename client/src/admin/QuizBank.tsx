@@ -4,6 +4,7 @@ import type { AdminView, QuizQuestion } from "../../../shared/types.ts";
 import type { Act } from "./AdminApp.tsx";
 import { useConfirm } from "./ConfirmDialog.tsx";
 import { shrinkImage } from "./QuestionBank.tsx";
+import { isDirty, useUnsavedGuard } from "./useUnsaved.tsx";
 
 const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
 
@@ -95,12 +96,24 @@ function QuizEditor({
   onSave: (q: Partial<QuizQuestion>) => Promise<void>;
   onCancel: () => void;
 }) {
-  const [q, setQ] = useState<Partial<QuizQuestion>>({ timeLimit: TIMING.defaultTimeLimit, ...initial });
+  const [start] = useState<Partial<QuizQuestion>>(() => ({ timeLimit: TIMING.defaultTimeLimit, ...initial }));
+  const [q, setQ] = useState<Partial<QuizQuestion>>(start);
+  const [tried, setTried] = useState(false);
+  const cancel = useUnsavedGuard(isDirty(q, start), onCancel);
+  // 和伺服器的檢查一致，先在這裡列出還缺什麼
+  const missing = [
+    !q.text?.trim() && "題目",
+    !q.answer?.trim() && "答案",
+    q.timeLimit !== undefined && (q.timeLimit < 5 || q.timeLimit > 300) && "倒數秒數（5～300）",
+  ].filter((x): x is string => !!x);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => ref.current?.scrollIntoView({ block: "start" }), []);
+  // 用大括號包起來：新版瀏覽器的 scrollIntoView 會回傳 Promise，直接回傳會被 React 當成清除函式而當掉
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "start" });
+  }, []);
 
   async function upload(file: File) {
     setUploading(true);
@@ -125,7 +138,7 @@ function QuizEditor({
     <section className="panel editor" ref={ref}>
       <h3>{initial.id ? "編輯知識王題目" : "新增知識王題目"}</h3>
 
-      <label className="field">
+      <label className={`field ${tried && !q.text?.trim() ? "invalid" : ""}`}>
         <span>1. 題目</span>
         <textarea
           value={q.text ?? ""}
@@ -157,7 +170,7 @@ function QuizEditor({
         )}
       </label>
 
-      <label className="field">
+      <label className={`field ${tried && !q.answer?.trim() ? "invalid" : ""}`}>
         <span>3. 答案（揭曉時顯示）</span>
         <input
           value={q.answer ?? ""}
@@ -189,13 +202,16 @@ function QuizEditor({
       </label>
 
       {error && <p className="error">{error}</p>}
+      {tried && missing.length > 0 && <p className="error">還沒填：{missing.join("、")}</p>}
       <div className="row">
-        <button className="secondary" onClick={onCancel} disabled={saving}>
+        <button className="secondary" onClick={cancel} disabled={saving}>
           取消
         </button>
         <button
           disabled={saving || uploading}
           onClick={async () => {
+            setTried(true);
+            if (missing.length > 0) return;
             setSaving(true);
             await onSave(q);
             setSaving(false);

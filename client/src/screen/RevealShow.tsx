@@ -42,6 +42,20 @@ export function RevealShow({ view }: { view: ScreenView }) {
       kind: "dot" as const,
       className: `reveal-dot reveal-g${groupIndex(g.group)}`,
     })),
+    // 各組被抽中的代表：用大頭針標出（一般模式；黑板模式的落點就是代表的標記）
+    ...view.draws.flatMap((d) =>
+      d.winnerPoint && d.winnerPoint.floor === floor && view.mode === "phone"
+        ? [
+            {
+              x: d.winnerPoint.x,
+              y: d.winnerPoint.y,
+              color: groupColor(d.group),
+              kind: "pin" as const,
+              className: "reveal-rep reveal-late",
+            },
+          ]
+        : [],
+    ),
     // 正解：脈動的光圈＋黑色外框的大星星（外框是墊在下面的一顆黑星）
     { x: r.answer.x, y: r.answer.y, color: "transparent", kind: "dot", className: "answer-ring reveal-late" },
     { x: r.answer.x, y: r.answer.y, color: "var(--color-ink)", kind: "star", className: "answer-star-edge reveal-late" },
@@ -56,23 +70,26 @@ export function RevealShow({ view }: { view: ScreenView }) {
         <FloorMap floor={floor} markers={markers} />
       </div>
       <aside>
-        {view.imageUrl && <img className="thumb" src={view.imageUrl} alt="題目照片" />}
+        {/* 一般模式右邊還要放各組代表和本題最佳，放不下照片（出題時已經看過） */}
+        {view.imageUrl && board && <img className="thumb" src={view.imageUrl} alt="題目照片" />}
         <div className="reveal-answer reveal-late">
           <p className="reveal-label">正解 · {floor}</p>
           <h1 className="title">{r.answerName}</h1>
           {r.note && <p className="note">{r.note}</p>}
         </div>
-        {board ? (
-          <ul className="draw-done reveal-late">
+        {/* 各組被抽中的代表與全組得分（一般模式在揭曉前已經抽好） */}
+        {view.draws.length > 0 && (
+          <ul className={`draw-done reveal-late${board ? "" : " reveal-reps"}`} aria-label="各組代表的分數">
             {view.draws.map((d) => (
               <li key={d.seq}>
                 <span style={{ color: groupColor(d.group) }}>{groupName(d.group)}</span>
                 <span>{d.winnerName ?? "—"}</span>
-                <span>{d.winnerPoint ? d.score.toLocaleString() : "放棄"}</span>
+                <span>{d.winnerPoint ? d.score.toLocaleString() : board ? "放棄" : "0"}</span>
               </li>
             ))}
           </ul>
-        ) : (
+        )}
+        {!board && (
           <>
             {r.best.length > 0 && (
               <div className="reveal-best reveal-late">
@@ -90,14 +107,6 @@ export function RevealShow({ view }: { view: ScreenView }) {
                 </ol>
               </div>
             )}
-            <ul className="legend">
-              {GROUPS.map((g) => (
-                <li key={g.id}>
-                  <span className="dot" style={{ background: g.color }} />
-                  {g.name}
-                </li>
-              ))}
-            </ul>
             <p className="reveal-stat">
               共 {view.guesses.length} 人作答，{wrongFloor} 人猜錯樓層
             </p>

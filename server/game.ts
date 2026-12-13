@@ -240,7 +240,8 @@ export class Game {
   /** 目前的階段；大廳時是接下來要開始的階段 */
   private get stage(): Stage {
     if (this.s.phase === "lobby") return this.planIdsFor(this.quizBank, this.s.quizPlan, false).length ? "quiz" : "explore";
-    if (this.s.qIndex < 0) return "explore";
+    // 中場休息：知識王已經結束，畫面先換成地質探勘
+    if (this.s.phase === "break" || this.s.qIndex < 0) return "explore";
     return this.stageOf(this.s.qIndex);
   }
 
@@ -520,6 +521,12 @@ export class Game {
           const missing = this.missingBoardGroups();
           if (missing.length) return fail(`還沒輸入答案：${missing.join("、")}`);
         }
+        // 一般模式：時間到先一組一組抽人，抽完才揭曉正解和被抽中者的分數
+        if (this.mode === "phone") {
+          this.drawsOf().push(this.makeDraw(GROUPS[0].id));
+          this.s.phase = "draw";
+          break;
+        }
         this.s.phase = "reveal";
         break;
       }
@@ -549,8 +556,8 @@ export class Game {
           }
           break;
         }
-        // 黑板模式揭曉時，分數已經由主持人輸入算好，直接看排行榜
-        if (this.mode === "board" && this.s.phase === "reveal") {
+        // 揭曉之後就看排行榜（一般模式在揭曉前抽人；黑板模式的分數由主持人輸入算好）
+        if (this.s.phase === "reveal") {
           this.s.phase = "leaderboard";
           break;
         }
@@ -562,11 +569,26 @@ export class Game {
           // 黑板模式：五組代表都抽完 → 出題倒數
           this.startCountdown();
         } else {
-          this.s.phase = "leaderboard";
+          // 一般模式：五組都抽完 → 揭曉
+          this.s.phase = "reveal";
         }
         break;
       }
       case "leaderboard":
+        // 知識王的最後一題之後、地質探勘開始之前，先進中場休息（活動中間會休息）
+        if (
+          this.stageOf(this.s.qIndex) === "quiz" &&
+          this.s.qIndex + 1 === this.s.quizList.length &&
+          this.s.playlist.length > 0
+        ) {
+          this.s.phase = "break";
+          this.s.deadline = null;
+          this.scheduleLock();
+          break;
+        }
+        this.gotoNext();
+        break;
+      case "break":
         this.gotoNext();
         break;
       case "final": {
@@ -592,7 +614,7 @@ export class Game {
 
   /** 跳過本題：本題作廢（不計分），直接進下一題 */
   skip(): ActionResult {
-    if (this.s.phase === "lobby" || this.s.phase === "final") return fail("現在沒有進行中的題目");
+    if (["lobby", "break", "final"].includes(this.s.phase)) return fail("現在沒有進行中的題目");
     if (!this.s.voided.includes(this.s.qIndex)) this.s.voided.push(this.s.qIndex);
     this.gotoNext();
     this.stepped();
@@ -693,7 +715,7 @@ export class Game {
     if (this.mode === "board" || this.mode === "quiz") {
       // 黑板模式只能在出題前（抽代表階段）重抽，例如被抽到的人不在現場
       if (this.s.phase !== "draw") return fail("只能在出題前重抽代表");
-    } else if (this.s.phase !== "draw" && this.s.phase !== "leaderboard") {
+    } else if (!["draw", "reveal", "leaderboard"].includes(this.s.phase)) {
       return fail("現在不是抽籤階段");
     }
     if (!isGroup(group)) return fail("組別錯誤");
@@ -930,6 +952,8 @@ export class Game {
       let total = this.s.adjustments[g.id] ?? 0;
       for (const [qi, list] of Object.entries(this.s.draws)) {
         if (this.s.voided.includes(Number(qi)) || Number(qi) === exclude) continue;
+        // 目前這題揭曉前不算分，免得抽人時分數提早送出
+        if (Number(qi) === this.s.qIndex && !this.scoresOpen()) continue;
         for (const d of list) if (d.group === g.id) total += d.score;
       }
       return { group: g.id as GroupId, total };
@@ -943,7 +967,7 @@ export class Game {
   /** 某一題各組的得分（作廢 = 0；揭曉前一律 0） */
   private roundScores(qIndex: number): Partial<Record<GroupId, number>> {
     const out: Partial<Record<GroupId, number>> = {};
-    const hidden = qIndex === this.s.qIndex && !this.revealed();
+    const hidden = qIndex === this.s.qIndex && !this.scoresOpen();
     for (const d of this.s.draws[qIndex] ?? []) {
       out[d.group] = this.s.voided.includes(qIndex) || hidden ? 0 : d.score;
     }
@@ -978,7 +1002,7 @@ export class Game {
 
   /** 知識王本題資訊：抽人時只有被抽中的組；出題後才有題目；揭曉後才有答案 */
   private quizView(): QuizView | null {
-    if (this.s.phase === "lobby" || this.s.phase === "final" || this.mode !== "quiz") return null;
+    if (["lobby", "break", "final"].includes(this.s.phase) || this.mode !== "quiz") return null;
     const q = this.quizAt(this.s.qIndex);
     const shown = this.s.phase !== "draw";
     const rev = this.revealed();
@@ -1035,10 +1059,14 @@ export class Game {
     });
   }
 
+  /** 目前這題的分數可以公開了嗎（揭曉之後，包含中場休息、總結算） */
+  private scoresOpen(): boolean {
+    return this.revealed() || this.s.phase === "break" || this.s.phase === "final";
+  }
+
   private revealed(): boolean {
-    // 黑板模式、知識王的「抽代表」在出題前，這時還不能公開正解
-    if (this.mode !== "phone" && this.s.phase === "draw") return false;
-    return ["reveal", "draw", "leaderboard"].includes(this.s.phase);
+    // 抽人一律在揭曉前：一般模式時間到先抽人；黑板模式、知識王是出題前抽代表。抽人時還不能公開正解和分數
+    return this.s.phase === "reveal" || this.s.phase === "leaderboard";
   }
 
   private common(): CommonView {
@@ -1046,6 +1074,8 @@ export class Game {
     const showAnswer = this.revealed() && q;
     const stage = this.stage;
     const lobby = this.s.phase === "lobby";
+    // 中場休息：知識王結束、地質探勘還沒開始，畫面像大廳一樣等主持人開始下一階段
+    const pause = this.s.phase === "break";
     const stageTotals = lobby
       ? {
           quiz: this.planIdsFor(this.quizBank, this.s.quizPlan, false).length,
@@ -1056,8 +1086,8 @@ export class Game {
       serverNow: Date.now(),
       phase: this.s.phase,
       stage,
-      mode: lobby ? (stage === "quiz" ? "quiz" : this.s.boardMode ? "board" : "phone") : this.mode,
-      qIndex: lobby || this.s.qIndex < 0 ? -1 : this.relIndex(this.s.qIndex),
+      mode: lobby || pause ? (stage === "quiz" ? "quiz" : this.s.boardMode ? "board" : "phone") : this.mode,
+      qIndex: lobby || pause || this.s.qIndex < 0 ? -1 : this.relIndex(this.s.qIndex),
       qTotal: stageTotals[stage],
       stageTotals,
       quiz: this.quizView(),
@@ -1072,7 +1102,7 @@ export class Game {
             best: this.best(),
           }
         : null,
-      draws: this.publicDraws(),
+      draws: pause ? [] : this.publicDraws(),
       standings: this.standings(),
       lastRound: this.lastRound(),
       history: this.history(),

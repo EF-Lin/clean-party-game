@@ -125,7 +125,7 @@ export function PlayerPreview() {
           )}
           <Clinometer view={view} />
           <FieldTitle view={view} />
-          <p className="hint">接下來每組會抽一個人，這個人的分數就是全組的分數！</p>
+          <p className="rep-result">大二 的代表 王小明：全組拿到 3,200 分</p>
         </main>
       );
       break;

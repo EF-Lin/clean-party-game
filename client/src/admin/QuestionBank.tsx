@@ -4,6 +4,7 @@ import type { AdminView, Question } from "../../../shared/types.ts";
 import { FloorMap } from "../components/FloorMap.tsx";
 import type { Act } from "./AdminApp.tsx";
 import { useConfirm } from "./ConfirmDialog.tsx";
+import { isDirty, useUnsavedGuard } from "./useUnsaved.tsx";
 
 const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
 
@@ -95,14 +96,20 @@ function QuestionEditor({
   onSave: (q: Partial<Question>) => Promise<void>;
   onCancel: () => void;
 }) {
-  const [q, setQ] = useState<Partial<Question>>({ timeLimit: TIMING.defaultTimeLimit, ...initial });
+  const [start] = useState<Partial<Question>>(() => ({ timeLimit: TIMING.defaultTimeLimit, ...initial }));
+  const [q, setQ] = useState<Partial<Question>>(start);
+  const [tried, setTried] = useState(false);
+  const cancel = useUnsavedGuard(isDirty(q, start), onCancel);
   const [floor, setFloor] = useState<Floor>(initial.floor ?? "1F");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const ref = useRef<HTMLElement>(null);
   // 打開編輯器時捲到它的位置（題庫在頁面最下面）
-  useEffect(() => ref.current?.scrollIntoView({ block: "start" }), []);
+  // 用大括號包起來：新版瀏覽器的 scrollIntoView 會回傳 Promise，直接回傳會被 React 當成清除函式而當掉
+  useEffect(() => {
+    ref.current?.scrollIntoView({ block: "start" });
+  }, []);
 
   async function upload(file: File) {
     setUploading(true);
@@ -124,12 +131,19 @@ function QuestionEditor({
   }
 
   const hasPoint = q.floor !== undefined && q.x !== undefined && q.y !== undefined;
+  // 和伺服器的檢查一致，先在這裡列出還缺什麼，不用按了儲存才看到錯誤
+  const missing = [
+    !q.image && "照片",
+    !hasPoint && "地圖上的位置",
+    !q.answerName?.trim() && "正解名稱",
+    q.timeLimit !== undefined && (q.timeLimit < 5 || q.timeLimit > 300) && "倒數秒數（5～300）",
+  ].filter((x): x is string => !!x);
 
   return (
     <section className="panel editor" ref={ref}>
       <h3>{initial.id ? "編輯題目" : "新增題目"}</h3>
 
-      <label className="field">
+      <label className={`field ${tried && !q.image ? "invalid" : ""}`}>
         <span>1. 題目照片</span>
         {q.image && <img className="editor-photo" src={imageUrl(q.image)} alt="題目照片" />}
         <input
@@ -145,7 +159,7 @@ function QuestionEditor({
         {uploading && <span className="hint">上傳中…</span>}
       </label>
 
-      <div className="field">
+      <div className={`field ${tried && !hasPoint ? "invalid" : ""}`}>
         <span>2. 在地圖上點出拍攝地點{hasPoint && `（目前：${q.floor}）`}</span>
         <div className="tabs floors">
           {FLOORS.map((f) => (
@@ -163,7 +177,7 @@ function QuestionEditor({
         />
       </div>
 
-      <label className="field">
+      <label className={`field ${tried && !q.answerName?.trim() ? "invalid" : ""}`}>
         <span>3. 正解名稱（揭曉時顯示）</span>
         <input
           value={q.answerName ?? ""}
@@ -195,13 +209,16 @@ function QuestionEditor({
       </label>
 
       {error && <p className="error">{error}</p>}
+      {tried && missing.length > 0 && <p className="error">還沒填：{missing.join("、")}</p>}
       <div className="row">
-        <button className="secondary" onClick={onCancel} disabled={saving}>
+        <button className="secondary" onClick={cancel} disabled={saving}>
           取消
         </button>
         <button
           disabled={saving || uploading}
           onClick={async () => {
+            setTried(true);
+            if (missing.length > 0) return;
             setSaving(true);
             await onSave(q);
             setSaving(false);

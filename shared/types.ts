@@ -16,6 +16,7 @@ export type Phase =
   | "reveal" // 揭曉正解
   | "draw" // 一組一組抽人
   | "leaderboard" // 排行榜
+  | "break" // 中場休息：知識王結束、地質探勘還沒開始（主持人按了才開始）
   | "final"; // 總結算
 
 export type Role = "player" | "screen" | "admin";

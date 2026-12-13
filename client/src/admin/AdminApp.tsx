@@ -122,7 +122,7 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
   };
 
   const offline = status !== "online";
-  const inQuestion = state.phase !== "lobby" && state.phase !== "final";
+  const inQuestion = !["lobby", "break", "final"].includes(state.phase);
 
   return (
     <div className="page admin">
@@ -170,32 +170,18 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
               )}
               {state.mode === "quiz" && inQuestion && <QuizPanel view={state} act={act} />}
               {state.mode !== "quiz" &&
-                (state.phase === "draw" || state.phase === "leaderboard") &&
+                ["draw", "reveal", "leaderboard"].includes(state.phase) &&
                 state.draws.length > 0 && <DrawPanel view={state} act={act} />}
               {inQuestion && <QuestionPanel view={state} act={act} />}
-              {(state.stage === "quiz" || state.stageTotals.quiz > 0) && state.phase !== "final" && (
+              {/* 抽組設定只有知識王階段用得到（大廳時 stage 是接下來要開始的階段） */}
+              {state.stage === "quiz" && state.phase !== "final" && (
                 <QuizPickPanel view={state} act={act} />
               )}
-              <section className="panel">
-                <label className="check">
-                  <input
-                    type="checkbox"
-                    checked={state.boardMode}
-                    onChange={(e) => act("setBoardMode", { on: e.target.checked })}
-                  />
-                  黑板模式（網路不行時用；從下一題開始生效）
-                </label>
-              </section>
               <GroupsPanel view={state} act={act} />
             </div>
           </div>
 
           <div className="admin-col">
-            {state.played.length > 0 && (
-              <div className="admin-pane" data-pane="flow">
-                <PlayedPanel view={state} act={act} />
-              </div>
-            )}
             <div className="admin-pane" data-pane="players">
               <PlayersPanel view={state} act={act} clockOffset={clockOffset} />
             </div>
@@ -204,7 +190,7 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
               <QuestionBank view={state} act={act} password={password} />
             </div>
             <div className="admin-pane" data-pane="flow">
-              <ResetPanel view={state} act={act} />
+              <AdvancedPanel view={state} act={act} />
             </div>
           </div>
         </div>
@@ -231,7 +217,11 @@ function QuestionPanel({ view, act }: { view: AdminView; act: Act }) {
           {q.note && <p className="hint">{q.note}</p>}
         </div>
       </div>
-      <FloorMap floor={q.floor} markers={[{ x: q.x, y: q.y, color: "var(--color-signal)", kind: "star" }]} />
+      {/* 地圖很佔空間，預設摺起來；要對答案時再打開 */}
+      <details className="answer-map">
+        <summary>看正解位置（{q.floor} 地圖）</summary>
+        <FloorMap floor={q.floor} markers={[{ x: q.x, y: q.y, color: "var(--color-signal)", kind: "star" }]} />
+      </details>
       <button
         className="secondary"
         onClick={async () => {
@@ -423,8 +413,8 @@ function DrawPanel({ view, act }: { view: AdminView; act: Act }) {
               <tr key={g.id}>
                 <td style={{ color: g.color }}>{g.name}</td>
                 <td>{d ? (d.winnerName ?? (board ? "（沒有組員）" : "（無人作答）")) : "—"}</td>
-                {/* 黑板模式抽代表時還沒作答，分數一律 0，不顯示 */}
-                <td>{d && !(board && view.phase === "draw") ? d.score.toLocaleString() : ""}</td>
+                {/* 抽人一律在揭曉前，這時還沒有公開分數，不顯示 */}
+                <td>{d && view.phase !== "draw" ? d.score.toLocaleString() : ""}</td>
                 <td>
                   {canRedraw && (
                     <button
@@ -459,11 +449,11 @@ function DrawPanel({ view, act }: { view: AdminView; act: Act }) {
 
 // ───────── 已出過的題目 ─────────
 
-function PlayedPanel({ view, act }: { view: AdminView; act: Act }) {
+function PlayedTable({ view, act }: { view: AdminView; act: Act }) {
   const confirm = useConfirm();
+  if (view.played.length === 0) return <p className="hint">還沒有出過題目。</p>;
   return (
-    <section className="panel">
-      <h3>已出過的題目</h3>
+    <>
       <table>
         <tbody>
           {view.played.map((p) => (
@@ -497,17 +487,28 @@ function PlayedPanel({ view, act }: { view: AdminView; act: Act }) {
           ))}
         </tbody>
       </table>
-    </section>
+    </>
   );
 }
 
-// ───────── 玩家網址與新遊戲 ─────────
+// ───────── 進階：不常用或危險的操作（預設摺起來） ─────────
 
-function ResetPanel({ view, act }: { view: AdminView; act: Act }) {
+function AdvancedPanel({ view, act }: { view: AdminView; act: Act }) {
   const confirm = useConfirm();
+  const voided = view.played.filter((p) => p.voided).length;
   return (
-    <section className="panel">
-      <p className="hint">玩家網址：{joinUrl(view.join)}</p>
+    <details className="panel advanced">
+      <summary>
+        <h3>進階</h3>
+        <span className="hint">
+          已出過的題目（{view.played.length} 題{voided > 0 ? `，作廢 ${voided} 題` : ""}）、玩家網址、新遊戲
+        </span>
+      </summary>
+      <h4>已出過的題目</h4>
+      <PlayedTable view={view} act={act} />
+      <h4>玩家網址</h4>
+      <p className="hint">{joinUrl(view.join)}</p>
+      <h4>新遊戲</h4>
       <button
         className="danger"
         onClick={async () => {
@@ -527,6 +528,6 @@ function ResetPanel({ view, act }: { view: AdminView; act: Act }) {
       >
         新遊戲（分數歸零）
       </button>
-    </section>
+    </details>
   );
 }

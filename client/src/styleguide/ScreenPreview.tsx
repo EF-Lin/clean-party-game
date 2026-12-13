@@ -209,9 +209,9 @@ export function ScreenPreview() {
         <button className={`small${quiz ? " active" : ""}`} onClick={() => setQuiz(!quiz)}>
           知識王階段
         </button>
-        {(["run", "dash", "peek"] as const).map((k) => (
+        {(["run", "dash", "peek", "slash"] as const).map((k) => (
           <button key={k} className="small" onClick={() => window.dispatchEvent(new CustomEvent(CAMEO_EVENT, { detail: k }))}>
-            {k === "run" ? "老胡快走" : k === "dash" ? "老胡衝刺" : "老胡探頭"}
+            {k === "run" ? "老胡快走" : k === "dash" ? "老胡衝刺" : k === "peek" ? "老胡探頭" : "老胡斜切"}
           </button>
         ))}
         {THEMES.map((t) => (

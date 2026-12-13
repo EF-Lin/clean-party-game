@@ -153,3 +153,16 @@
 .answering .countdown {
   text-wrap: balance;
 }
+
+/* 揭曉時：我們組代表的分數（就是全組這題的分數） */
+.rep-result {
+  margin: 0;
+  color: var(--color-signal);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.rep-result .nowrap {
+  font-weight: normal;
+  white-space: nowrap;
+}

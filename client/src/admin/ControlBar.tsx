@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GROUPS, TIMING, type GroupId } from "../../../shared/config.ts";
 import type { AdminView } from "../../../shared/types.ts";
 import { groupColor, groupName } from "../groups.ts";
@@ -11,6 +11,7 @@ const PHASE_LABEL: Record<AdminView["phase"], string> = {
   reveal: "揭曉",
   draw: "抽人",
   leaderboard: "排行榜",
+  break: "中場休息",
   final: "總結算",
 };
 
@@ -30,7 +31,7 @@ export function quizMissing(v: AdminView) {
 function nextQuestionLabel(v: AdminView) {
   const nextBoard = v.boardMode ? "（黑板模式）" : "";
   if (v.qIndex + 1 < v.qTotal) return `下一題（第 ${v.qIndex + 2} 題）${v.stage === "explore" ? nextBoard : ""}`;
-  if (v.stage === "quiz" && v.stageTotals.explore > 0) return `進入地質探勘（第 1 題）${nextBoard}`;
+  if (v.stage === "quiz" && v.stageTotals.explore > 0) return "知識王結束，進入中場休息";
   return "進入總結算";
 }
 
@@ -72,7 +73,9 @@ function quizHint(v: AdminView): string | null {
       return null;
     case "leaderboard":
       if (v.qIndex + 1 < v.qTotal) return null;
-      return v.stageTotals.explore > 0 ? "知識王結束，接著開始地質探勘" : "這是最後一題，接著由最後一名往前揭曉名次";
+      return v.stageTotals.explore > 0
+        ? "投影會顯示目前排名和 QR code，等你按「開始地質探勘」才會開始"
+        : "這是最後一題，接著由最後一名往前揭曉名次";
     default:
       return null;
   }
@@ -100,16 +103,18 @@ function nextLabel(v: AdminView): string | null {
     case "question":
       return "提早鎖定";
     case "locked":
-      return "揭曉答案";
+      return board ? "揭曉答案" : `開始抽人（抽 ${GROUPS[0].name}）`;
     case "reveal":
+      return "顯示排行榜";
     case "draw": {
-      if (board && v.phase === "reveal") return "顯示排行榜";
       const next = GROUPS.find((g) => !v.draws.some((d) => d.group === g.id));
       if (next) return board ? `抽 ${next.name} 代表` : `抽 ${next.name}`;
-      return board ? "出題，開始倒數" : "顯示排行榜";
+      return board ? "出題，開始倒數" : "揭曉答案";
     }
     case "leaderboard":
       return nextQuestionLabel(v);
+    case "break":
+      return `開始地質探勘（共 ${v.stageTotals.explore} 題）${nextBoard}`;
     case "final": {
       const f = nextFinal(v);
       if (!f) return null;
@@ -130,13 +135,17 @@ function nextHint(v: AdminView): string | null {
     case "question":
       return board ? "代表在黑板上標記；可以邊倒數邊輸入答案" : "倒數結束會自動鎖定";
     case "locked":
-      return board ? "按下後投影顯示正解與各組代表的標記" : "按下後投影顯示正解與所有人的落點";
+      return board
+        ? "按下後投影顯示正解與各組代表的標記"
+        : `接著一組一組抽人（每組輪盤約 ${Math.round(TIMING.rouletteMs / 1000)} 秒），抽完才揭曉分數`;
     case "reveal":
-      return board ? null : `接著一組一組抽人（每組輪盤約 ${Math.round(TIMING.rouletteMs / 1000)} 秒）`;
+      return null;
     case "draw": {
       const left = GROUPS.filter((g) => !v.draws.some((d) => d.group === g.id)).length;
       if (left > 0) return `還有 ${left} 組沒抽`;
-      return board ? "代表不在現場？在下面「本題抽籤結果」按重抽" : null;
+      return board
+        ? "代表不在現場？在下面「本題抽籤結果」按重抽"
+        : "按下後投影顯示正解、所有人的落點和各組代表的分數";
     }
     case "leaderboard": {
       if (v.qIndex + 1 >= v.qTotal) return "這是最後一題，接著由最後一名往前揭曉名次";
@@ -145,6 +154,8 @@ function nextHint(v: AdminView): string | null {
       const q = v.bank.find((x) => x.id === id);
       return q ? `下一題：${q.answerName}（${q.floor}）` : null;
     }
+    case "break":
+      return "休息時間：投影顯示目前排名和 QR code，還沒加入的人可以先掃碼。準備好再按";
     case "final": {
       const f = nextFinal(v);
       return f ? `還剩 ${f.left} 組沒揭曉` : "名次全部揭曉完畢";
@@ -191,6 +202,23 @@ export function ControlBar({
   // 伺服器送來新的進度 = 上一次按的已經生效
   useEffect(() => setSent(null), [view.step]);
 
+  // 把控制列的高度告訴整個管理畫面：固定在上方時，捲動到某個面板要留出這段空間，免得被蓋住
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    const main = el?.closest<HTMLElement>(".admin-main");
+    if (!el || !main) return;
+    if (!sticky) {
+      main.style.setProperty("--admin-control-h", "0px");
+      return;
+    }
+    const update = () => main.style.setProperty("--admin-control-h", `${el.offsetHeight}px`);
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [sticky]);
+
   const lastDrawAt = view.draws.reduce((m, d) => Math.max(m, d.at), 0);
   const coolUntil = view.phase === "draw" && lastDrawAt ? lastDrawAt + TIMING.rouletteMs : 0;
   const serverNow = Date.now() + clockOffset;
@@ -199,7 +227,7 @@ export function ControlBar({
 
   const label = nextLabel(view);
   const board = view.mode === "board";
-  const inQuestion = view.phase !== "lobby" && view.phase !== "final";
+  const inQuestion = !["lobby", "break", "final"].includes(view.phase);
   const { missing } = boardProgress(view);
   const quizBlockedBy = view.mode === "quiz" && view.phase === "reveal" ? quizMissing(view) : [];
   const boardBlocked = (board && view.phase === "locked" && missing.length > 0) || quizBlockedBy.length > 0;
@@ -230,7 +258,7 @@ export function ControlBar({
   if (quiz && view.phase === "locked") status = "時間到";
 
   return (
-    <section className={`panel control ${sticky ? "sticky" : ""}`} aria-label="流程控制">
+    <section ref={ref} className={`panel control ${sticky ? "sticky" : ""}`} aria-label="流程控制">
       <div className="row spread">
         <strong className="control-status">
           {board && inQuestion && <span className="tag">黑板</span>}
@@ -245,9 +273,21 @@ export function ControlBar({
             <span className={left <= 5 ? "control-urgent" : ""}>剩 {left} 秒</span>
           )}
         </strong>
-        <button className="secondary small" onClick={onLogout}>
-          登出
-        </button>
+        <div className="control-actions">
+          {view.phase !== "final" && (
+            <button
+              className={`small board-switch ${view.boardMode ? "" : "secondary"}`}
+              aria-pressed={view.boardMode}
+              aria-label="黑板模式（網路不行時用，地質探勘從下一題開始生效）"
+              onClick={() => act("setBoardMode", { on: !view.boardMode })}
+            >
+              黑板<span className="board-switch-long">模式</span>：{view.boardMode ? "開" : "關"}
+            </button>
+          )}
+          <button className="secondary small" onClick={onLogout}>
+            登出
+          </button>
+        </div>
       </div>
 
       {label && (
@@ -342,7 +382,7 @@ function PhaseSummary({ view }: { view: AdminView }) {
     );
   }
 
-  if (view.phase === "reveal" && !board && view.reveal && view.reveal.best.length > 0) {
+  if (view.phase === "reveal" && !board && view.draws.length === 0 && view.reveal && view.reveal.best.length > 0) {
     return (
       <p className="control-best">
         最接近：
@@ -365,7 +405,8 @@ function PhaseSummary({ view }: { view: AdminView }) {
           return (
             <Chip key={g.id} group={g.id} dim={!d}>
               {name}
-              {d && !board && ` ${d.score.toLocaleString()}`}
+              {/* 一般模式：分數揭曉後才有 */}
+              {d && !board && view.phase === "reveal" && ` ${d.score.toLocaleString()}`}
             </Chip>
           );
         })}

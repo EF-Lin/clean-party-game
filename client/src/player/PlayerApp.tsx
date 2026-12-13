@@ -268,6 +268,17 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
         </main>
       );
       break;
+    case "break":
+      body = (
+        <main className="center">
+          <h1 className="title">中場休息</h1>
+          <p>地質知識王結束了！休息一下，地質探勘等等開始。</p>
+          <p className="hint">接下來要用手機在地圖上作答，畫面開著、不用重新掃碼</p>
+          <Standings standings={view.standings} highlight={me.group} />
+          <GeoGuide view={view} phase="lobby" />
+        </main>
+      );
+      break;
     case "question":
       body = view.myGuess ? (
         <Sent view={view} guess={view.myGuess} clockOffset={clockOffset} />
@@ -464,7 +475,7 @@ function Sent({ view, guess, clockOffset }: { view: PlayerView; guess: MapPoint;
         />
       </div>
       <p className="hint">
-        {view.phase === "question" && left ? `等其他人作答… 還剩 ${left} 秒` : "等待揭曉…"}
+        {view.phase === "question" && left ? `等其他人作答… 還剩 ${left} 秒` : "時間到！接著每組抽一個人，再揭曉答案"}
       </p>
       <GeoGuide view={view} phase="question" />
     </main>
@@ -477,6 +488,8 @@ function MyResult({ view }: { view: PlayerView }) {
   if (!r) return <Waiting text="揭曉中…" />;
   const g = view.myGuess;
   const sameFloor = g && g.floor === r.answer.floor;
+  // 這題我們組被抽中的代表（一般模式在揭曉前已經抽好）
+  const rep = view.draws.find((d) => d.group === view.me!.group);
   const markers: Marker[] = [{ x: r.answer.x, y: r.answer.y, color: "var(--color-signal)", kind: "star" }];
   if (g && sameFloor) markers.unshift({ x: g.x, y: g.y, color: groupColor(view.me!.group), kind: "pin" });
 
@@ -495,9 +508,23 @@ function MyResult({ view }: { view: PlayerView }) {
       ) : (
         <p className="big-score">{view.myScore?.toLocaleString()} 分</p>
       )}
+      {rep && (
+        <p className="rep-result">
+          {rep.winnerId === view.me!.id
+            ? `你是 ${groupName(view.me!.group)} 的代表，全組拿到 ${rep.score.toLocaleString()} 分！`
+            : rep.winnerName
+              ? (
+                  <>
+                    {groupName(view.me!.group)} 的代表 <b className="nowrap">{rep.winnerName}</b>
+                    <br />
+                    全組拿到 {rep.score.toLocaleString()} 分
+                  </>
+                )
+              : `${groupName(view.me!.group)} 這題沒人作答，0 分`}
+        </p>
+      )}
       <Clinometer view={view} />
       <FieldTitle view={view} />
-      <p className="hint">接下來每組會抽一個人，這個人的分數就是全組的分數！</p>
     </main>
   );
 }
@@ -519,7 +546,7 @@ function DrawStatus({ view, clockOffset }: { view: PlayerView; clockOffset: numb
     return (
       <main className="center">
         <h1 className="title">你被抽中了！</h1>
-        <p className="big-score">{mine.score.toLocaleString()} 分</p>
+        <p>你的分數就是 {groupName(me.group)} 這題的分數，揭曉時公布！</p>
         <GeoGuide view={view} phase="cheer" />
       </main>
     );
@@ -530,8 +557,7 @@ function DrawStatus({ view, clockOffset }: { view: PlayerView; clockOffset: numb
         <>
           <p>這題由</p>
           <h1 className="title">{mine.winnerName}</h1>
-          <p>代表 {groupName(me.group)}</p>
-          <p className="big-score">{mine.score.toLocaleString()} 分</p>
+          <p>代表 {groupName(me.group)}，分數揭曉時公布！</p>
         </>
       ) : (
         <h1 className="title">這題你們組沒人作答</h1>

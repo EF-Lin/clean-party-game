@@ -466,7 +466,146 @@
   padding-left: var(--s-6);
 }
 
-/* 編輯器打開時會捲到它的位置，留出固定控制列的空間 */
-.editor {
-  scroll-margin-top: var(--s-4);
+/* 捲動到某個面板時（例如打開題目編輯器），留出固定控制列的高度，免得被蓋住。
+   --admin-control-h 由 ControlBar 量好後寫在 .admin-main 上 */
+.admin-main .panel {
+  scroll-margin-top: calc(var(--admin-control-h, 0px) + var(--s-4));
+}
+
+/* ───────── P1：控制列上的小開關、摺疊區 ───────── */
+
+/* 控制列右上角：黑板模式開關 + 登出 */
+.control-actions {
+  display: flex;
+  flex: none;
+  gap: var(--s-3);
+  align-items: center;
+}
+
+.board-switch {
+  white-space: nowrap;
+}
+
+/* 本題的正解地圖（預設摺起來）與「進階」摺疊區 */
+.answer-map summary,
+.advanced summary {
+  cursor: pointer;
+  min-height: var(--target);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  flex-wrap: wrap;
+}
+
+.answer-map summary {
+  color: var(--color-signal);
+}
+
+.answer-map[open] summary {
+  margin-bottom: var(--s-2);
+}
+
+/* <details> 不一定能當 flex 容器，用 margin 排間距 */
+.advanced {
+  display: block;
+}
+
+.advanced > * + * {
+  margin-top: var(--s-3);
+}
+
+.advanced h4 {
+  margin: var(--s-4) 0 0;
+  font-size: 1rem;
+  font-weight: normal;
+  color: var(--color-paper-dim);
+}
+
+/* 手機：控制列固定在上方，摘要壓成一行（可以左右滑），少佔一點畫面 */
+@container admin (width < 40rem) {
+  .control.sticky .chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .control.sticky .chip,
+  .control.sticky .chip-total {
+    white-space: nowrap;
+  }
+
+  .control .control-hint {
+    font-size: 0.8125rem;
+  }
+
+  .control-status {
+    font-size: 0.9375rem;
+  }
+
+  /* 窄螢幕：開關寫「黑板：關」就好，讓狀態文字少換行 */
+  .board-switch-long {
+    display: none;
+  }
+}
+
+/* 直放平板：單欄，主要按鈕再大一點，方便單手按 */
+@container admin (40rem <= width < 60rem) {
+  .control .big {
+    min-height: 4rem;
+  }
+}
+
+/* 摺疊區的小三角形（summary 改成 flex 後瀏覽器內建的三角形會消失，自己畫） */
+.answer-map summary,
+.advanced summary {
+  list-style: none;
+}
+
+.answer-map summary::-webkit-details-marker,
+.advanced summary::-webkit-details-marker {
+  display: none;
+}
+
+.answer-map summary::before,
+.advanced summary::before {
+  content: "▸";
+  color: var(--color-signal);
+}
+
+.answer-map[open] > summary::before,
+.advanced[open] > summary::before {
+  content: "▾";
+}
+
+/* ───────── P2：玩家篩選與排序、復原提示、編輯器缺欄提示 ───────── */
+
+.player-tools {
+  justify-content: flex-start;
+}
+
+.player-tools input {
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.player-tools select {
+  flex: 0 1 auto;
+}
+
+.undo-toast {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  width: max-content;
+  max-width: calc(100% - 2 * var(--s-4));
+}
+
+/* 沒填的欄位：標題變警告色、左邊加一條粗線 */
+.field.invalid > span:first-child {
+  color: var(--color-bad);
+}
+
+.field.invalid {
+  box-shadow: inset 4px 0 0 var(--color-bad);
+  padding-left: var(--s-3);
 }

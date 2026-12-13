@@ -237,6 +237,19 @@
   color: var(--color-signal);
 }
 
+/* 中場休息：右邊改放目前排名，字縮小一點才放得下五組 */
+.lobby-standings {
+  font-size: 0.8em;
+}
+
+.lobby-standings .standings {
+  margin: 0;
+}
+
+.lobby-standings .hint {
+  margin: 0;
+}
+
 .group-bars {
   list-style: none;
   padding: 0;
@@ -569,6 +582,11 @@
 
 .reveal-show .title {
   font-size: 1.75em;
+}
+
+/* 一般模式揭曉：各組代表的分數（右邊還有本題最佳，字小一點） */
+.reveal-show .reveal-reps {
+  font-size: 0.8em;
 }
 
 .reveal-show .reveal-answer {

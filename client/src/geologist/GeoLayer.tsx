@@ -95,8 +95,8 @@ export function GeoLayer({ view }: { view: ScreenView | null }) {
   }
   return (
     <>
-      {/* 老胡隨機從邊緣跑過、探頭：放在投影內容的後面，不會擋到任何資訊 */}
-      <GeoCameos active />
+      {/* 老胡隨機從邊緣跑過、探頭（在投影內容後面）；偶爾斜切過正中間（在前面，作答倒數時不會） */}
+      <GeoCameos active allowFront={view.phase !== "question" && view.phase !== "locked"} />
       <div className={`geo-layer geo-${view.phase}`} aria-hidden="true">
         {content}
         {wipe > 0 && <div key={`wipe-${wipe}`} className="geo-wipe" />}
@@ -441,10 +441,10 @@ function StrataColumn({ done, total, core = false }: { done: number; total: numb
             className={i < done ? "dug" : undefined}
             style={{ "--strata": `var(--color-strata-${(i % 5) + 1})` } as React.CSSProperties}
           >
-            {i === done - 1 && !core && <span className="geo-column-here">▶</span>}
+            {i === done - 1 && !core && <span className="geo-column-here" aria-hidden="true" />}
           </li>
         ))}
-        <li className={`geo-column-core${core ? " dug" : ""}`}>{core && <span className="geo-column-here">▶</span>}</li>
+        <li className={`geo-column-core${core ? " dug" : ""}`}>{core && <span className="geo-column-here" aria-hidden="true" />}</li>
       </ol>
       <span className="geo-column-label">地心</span>
     </div>

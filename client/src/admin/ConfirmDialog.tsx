@@ -6,6 +6,8 @@ export interface ConfirmOptions {
   body?: ReactNode;
   /** 確認按鈕上的字，例如「剔除」；預設「確定」 */
   ok?: string;
+  /** 取消按鈕上的字；預設「取消」 */
+  cancel?: string;
   /** 危險動作（紅色按鈕，預設焦點放在「取消」） */
   danger?: boolean;
 }
@@ -59,7 +61,7 @@ function ConfirmModal({ opts, onClose }: { opts: ConfirmOptions; onClose: (ok: b
       {opts.body && <div className="modal-body">{opts.body}</div>}
       <div className="modal-actions">
         <button className="secondary" autoFocus={opts.danger} onClick={() => onClose(false)}>
-          取消
+          {opts.cancel ?? "取消"}
         </button>
         <button className={opts.danger ? "danger" : ""} autoFocus={!opts.danger} onClick={() => onClose(true)}>
           {opts.ok ?? "確定"}

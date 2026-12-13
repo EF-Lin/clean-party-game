@@ -287,14 +287,16 @@
 }
 
 /* 現在挖到這一層 */
+/* 三角形用 CSS 畫，不用「▶」字元：手機會把它畫成 emoji 圖示 */
 .geo-column-here {
   position: absolute;
   left: 100%;
   top: 50%;
   translate: 0.3em -50%;
-  font-size: 1.4em;
-  line-height: 1;
-  color: var(--color-signal);
+  width: 0.8em;
+  height: 1em;
+  background: var(--color-signal);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
   animation: blink 800ms steps(2) infinite;
 }
 
@@ -394,22 +396,31 @@
 }
 
 :root[data-theme="geology"] .player .me-bar > span:first-child::before {
-  content: "▶ ";
-  color: var(--color-signal);
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.7em;
+  margin-right: 0.4em;
+  background: var(--color-signal);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
 /* ───── ▶ 游標：名單、分頁、樓層按鈕被選到時前面出現 ▶ ───── */
 
 :root[data-theme="geology"] .player .name-list button:is(:hover, :focus-visible):not(:disabled)::before,
 :root[data-theme="geology"] .player .tabs button.active::before {
-  content: "▶";
-  margin-right: 0.2em;
-  color: var(--color-signal);
+  content: "";
+  display: inline-block;
+  width: 0.5em;
+  height: 0.7em;
+  margin-right: 0.3em;
+  background: var(--color-signal);
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
   animation: blink 800ms steps(2) infinite;
 }
 
 :root[data-theme="geology"] .player .tabs button.active::before {
-  color: inherit;
+  background: currentColor;
 }
 
 /* ───── 老胡＋對話框 ───── */
@@ -1097,6 +1108,47 @@
   88%,
   100% {
     transform: translateX(100%);
+  }
+}
+
+/* 斜切：從角落衝過畫面正中間到對角。這一次畫在內容前面，只衝一下 */
+.geo-cameo-layer.front {
+  z-index: 5;
+}
+
+.geo-cameo-slash {
+  top: 0;
+  translate: none;
+  animation: cameo-slash var(--ms) steps(16) both;
+  filter: drop-shadow(-0.6em -0.35em 0 rgb(63 127 208 / 0.35)) drop-shadow(-1.2em -0.7em 0 rgb(63 127 208 / 0.18));
+}
+
+.geo-cameo-slash.from-right {
+  animation-name: cameo-slash-left;
+  filter: drop-shadow(0.6em -0.35em 0 rgb(63 127 208 / 0.35)) drop-shadow(1.2em -0.7em 0 rgb(63 127 208 / 0.18));
+}
+
+.geo-cameo-slash.from-bottom {
+  animation-direction: reverse;
+}
+
+/* 左上 → 右下（from-bottom 反過來：右下 → 左上） */
+@keyframes cameo-slash {
+  from {
+    transform: translate(-8em, -8em);
+  }
+  to {
+    transform: translate(calc(100cqw + 2em), calc(100cqh + 2em));
+  }
+}
+
+/* 右上 → 左下（from-bottom 反過來：左下 → 右上） */
+@keyframes cameo-slash-left {
+  from {
+    transform: translate(calc(100cqw + 2em), -8em);
+  }
+  to {
+    transform: translate(-8em, calc(100cqh + 2em));
   }
 }
 
