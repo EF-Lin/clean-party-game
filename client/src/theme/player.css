@@ -22,6 +22,30 @@
   z-index: 1;
 }
 
+/* 頂列在 320px 也排成一行：組別、題號不換行，名字太長就用「…」 */
+.me-bar > span {
+  white-space: nowrap;
+  flex: none;
+}
+
+.me-bar > span:first-child {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 窄手機（地質主題的頂列還有三個工具圖示）：題號縮成「1/3」、間距變小，名字才放得下 */
+@media (max-width: 359px) {
+  .me-bar {
+    gap: var(--s-2);
+  }
+
+  .me-q-word {
+    display: none;
+  }
+}
+
 .picker {
   padding: var(--s-4);
   display: flex;
@@ -37,8 +61,60 @@
   font-weight: normal;
 }
 
+/* 搜尋框＋右邊的「×」清除鈕 */
+.search-box {
+  position: relative;
+}
+
 .search {
   width: 100%;
+  padding-right: calc(var(--target) + var(--s-2));
+}
+
+.search-clear {
+  position: absolute;
+  top: 50%;
+  right: var(--s-1);
+  translate: 0 -50%;
+  width: var(--target);
+  height: var(--target);
+  min-height: 0;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--color-paper-dim);
+  font-size: var(--fs-big);
+}
+
+/* 名單依組別分段：段落標題是組名（組別色）＋人數 */
+.name-section h3 {
+  display: flex;
+  align-items: baseline;
+  gap: var(--s-2);
+  margin: 0 0 var(--s-3);
+  font-size: var(--fs-big);
+  font-weight: normal;
+  color: var(--g);
+  /* 地質主題的背景花紋很雜，加黑邊才看得清楚 */
+  text-shadow: var(--px) var(--px) 0 var(--color-ink);
+}
+
+.name-section h3 small {
+  color: var(--color-paper-dim);
+  font-size: var(--fs-small);
+}
+
+/* 找不到名字時的說明（可能有「在全部組別裡找」按鈕） */
+.picker-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  background: var(--color-panel);
+  box-shadow: var(--edge);
+  color: var(--color-paper);
+  font-size: var(--fs-body);
 }
 
 .name-list {
@@ -74,12 +150,43 @@
   box-shadow: 0 0 0 2px var(--color-ink);
 }
 
-.name-list button:disabled::before {
+/* 搜尋結果：名字右邊標組別 */
+.name-list .name-group {
+  margin-left: auto;
+  color: var(--color-paper-dim);
+  font-size: var(--fs-small);
+}
+
+/* 已被選走：看起來像停用，但還是可以按（按了會說明怎麼辦） */
+.name-list button.taken {
+  background: var(--color-panel-lo);
+  color: var(--color-paper-dim);
+  box-shadow: var(--edge);
+}
+
+.name-list button.taken::before {
   background: var(--color-paper-dim);
 }
 
+/* 「名字已被選走」的說明 */
+.taken-help {
+  max-width: 24rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  background: var(--color-panel);
+  box-shadow: var(--edge);
+  text-align: left;
+}
+
+.taken-help p {
+  margin: 0;
+}
+
 /* 「（已被選走）」換到名字下一行，兩欄時名字才不會被擠成一字一行 */
-.name-list button:has(small) {
+.name-list button:has(small),
+.name-list button:has(.name-group) {
   flex-wrap: wrap;
 }
 
@@ -165,4 +272,204 @@
 .rep-result .nowrap {
   font-weight: normal;
   white-space: nowrap;
+}
+
+/* ───────── 作答畫面：上（倒數、樓層）｜中（地圖）｜下（說明、送出） ───────── */
+
+/* 地圖放在剩下空間的正中間，送出鈕固定在畫面底部（大拇指按得到） */
+.answering.play {
+  gap: var(--s-2);
+}
+
+.answer-top {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.answer-top .tabs {
+  padding-bottom: 0;
+}
+
+.answer-map {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.answer-bottom {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  /* 底部留給 iPhone 的「小白條」 */
+  padding: var(--s-2) 0 calc(var(--s-1) + env(safe-area-inset-bottom, 0px));
+  background: var(--color-night);
+  z-index: 1;
+}
+
+/* 倒數條：一格一格縮短（4px 一格），最後 5 秒變紅 */
+.timebar {
+  height: calc(3 * var(--px));
+  background: var(--color-panel-lo);
+  box-shadow: var(--edge);
+}
+
+.timebar span {
+  display: block;
+  height: 100%;
+  width: calc(var(--left, 1) * 100%);
+  /* 支援 round() 的瀏覽器：寬度對齊 4px 格子，看起來一格一格的 */
+  width: round(down, calc(var(--left, 1) * 100%), var(--px));
+  background: var(--color-signal);
+  transition: width 1s steps(4);
+}
+
+.timebar.urgent span {
+  background: var(--color-bad);
+}
+
+/* ───────── 揭曉、抽人、排行榜、總結算 ───────── */
+
+/* 題目備註（揭曉時） */
+.reveal-note {
+  max-width: 24rem;
+  margin: 0 auto;
+  padding: var(--s-2) var(--s-3);
+  background: var(--color-panel);
+  box-shadow: var(--edge);
+  color: var(--color-paper);
+  text-align: left;
+}
+
+/* 被抽中當代表／得到冠軍：整個畫面套上組別色的粗框，遠遠就看得出來 */
+.center.picked {
+  box-shadow: inset 0 0 0 calc(3 * var(--px)) var(--g);
+  animation: picked-flash 1.2s steps(2) 3;
+}
+
+@keyframes picked-flash {
+  50% {
+    box-shadow: inset 0 0 0 calc(3 * var(--px)) transparent;
+  }
+}
+
+/* 各組抽到誰 */
+.draw-list {
+  list-style: none;
+  margin: 0;
+  padding: var(--s-2) var(--s-3);
+  width: min(100%, 22rem);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  background: var(--color-panel);
+  box-shadow: var(--edge);
+  font-size: var(--fs-small);
+}
+
+.draw-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.draw-list li.me {
+  color: var(--color-signal);
+}
+
+.draw-list .draw-group {
+  color: var(--g);
+}
+
+.draw-list li.me .draw-group::after {
+  content: "（你們）";
+  color: var(--color-paper-dim);
+}
+
+/* 排行榜上方：我們組第幾名（放在面板裡，背景花紋才不會干擾） */
+.my-standing {
+  padding: var(--s-2) var(--s-4);
+  background: var(--color-panel);
+  box-shadow: var(--edge);
+}
+
+.my-standing p {
+  margin: 0;
+}
+
+.my-rank {
+  font-size: var(--fs-big);
+}
+
+.my-rank b {
+  color: var(--g);
+  font-weight: normal;
+  font-size: var(--fs-title);
+  text-shadow: var(--px) var(--px) 0 var(--color-ink);
+}
+
+.rank-move {
+  margin-left: var(--s-2);
+  font-size: var(--fs-body);
+}
+
+.rank-move.up {
+  color: var(--color-ok);
+}
+
+.rank-move.down {
+  color: var(--color-bad);
+}
+
+/* 總結算 */
+.final-mine p {
+  margin: 0;
+}
+
+.final-wait {
+  color: var(--color-signal);
+  animation: blink 1.2s steps(2) infinite;
+}
+
+/* ───────── 橫拿手機作答：地圖在左、倒數／樓層／送出在右 ───────── */
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .player {
+    max-width: none;
+  }
+
+  .answering.play {
+    display: grid;
+    /* 地圖欄寬 = 能用的高度 ÷ 地圖長寬比（--map-aspect 由程式傳入 MAP_ASPECT），右欄放控制項 */
+    grid-template-columns: minmax(0, min(62vw, calc((100dvh - 7.5rem) / var(--map-aspect, 0.6667)))) minmax(11rem, 1fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "map top"
+      "map bottom";
+    align-items: start;
+    column-gap: var(--s-4);
+  }
+
+  .answer-top {
+    grid-area: top;
+  }
+
+  .answer-map {
+    grid-area: map;
+    align-self: center;
+  }
+
+  .answer-bottom {
+    grid-area: bottom;
+    position: static;
+    align-self: end;
+    background: none;
+  }
+
+  .answering.play .countdown {
+    font-size: var(--fs-heading);
+  }
 }
