@@ -227,10 +227,19 @@
 
 .join-url {
   margin: 0;
-  color: var(--color-paper-dim);
-  font-size: 0.72em;
+  color: var(--color-paper);
   text-align: center;
   overflow-wrap: anywhere;
+}
+
+/* 大廳（不是中場休息）：QR code 是主角，放大到後排也掃得到；中場休息的主角是排名，維持原樣 */
+.lobby:not(.pause) .lobby-content {
+  width: min(100%, 40em);
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+}
+
+.lobby:not(.pause) .qr {
+  width: min(100%, 16em, calc(var(--screen-height) * 0.46));
 }
 
 .lobby-groups h2 b {
@@ -268,6 +277,16 @@
   background: var(--color-panel-lo);
   font-size: 1.1em;
   font-variant-numeric: tabular-nums;
+}
+
+/* 揭曉（16:9）：右上角是正解框，角標移到左下角（4:3 的正解框在左下，維持上方中央） */
+@media (min-aspect-ratio: 3/2) {
+  .screen:has(.reveal-show) .sound-badge {
+    top: auto;
+    bottom: 0.4em;
+    left: 0.5em;
+    translate: none;
+  }
 }
 
 .screen:has(.lobby) .sound-badge {
@@ -584,11 +603,6 @@
   font-size: 1.75em;
 }
 
-/* 一般模式揭曉：各組代表的分數（右邊還有本題最佳，字小一點） */
-.reveal-show .reveal-reps {
-  font-size: 0.8em;
-}
-
 .reveal-show .reveal-answer {
   display: flex;
   flex-direction: column;
@@ -647,6 +661,7 @@
   border: 2px solid var(--color-ink);
 }
 
+/* 抽人：左邊是正在抽的這一組，右邊一欄各組代表的名牌 */
 .draw-show {
   flex: 1;
   min-height: 0;
@@ -657,12 +672,18 @@
   align-items: center;
 }
 
+/* 還沒有名牌（知識王抽組）時置中 */
+.draw-show:not(:has(.draw-plates)) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
 .draw-current {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 0.5em;
   min-width: 0;
+  min-height: 0;
   text-align: center;
 }
 
@@ -670,29 +691,121 @@
   margin: 0;
 }
 
-.draw-done {
+.big-score.screen-score {
+  font-size: 2em;
+}
+
+/* 重新整理時動畫早就播完：直接顯示中選者 */
+.draw-static {
+  font-size: 2em;
+  padding: 0.3em 1em;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 0.12em var(--c);
+}
+
+.draw-plates {
   list-style: none;
   padding: 0;
   margin: 0;
   display: flex;
   flex-direction: column;
-  gap: 0.4em;
+  gap: 0.6em;
 }
 
-.draw-done li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
+.draw-plates li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
   gap: 0.75em;
-  font-variant-numeric: tabular-nums;
+  padding: 0.25em 0.6em;
+  background: color-mix(in srgb, var(--color-ink) 80%, transparent);
+  box-shadow: 0 0 0 0.12em var(--c);
 }
 
-.big-score.screen-score {
-  font-size: 2em;
+.draw-plates .who {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
 }
 
-/* 黑板模式開場（還沒抽任何一組）：置中 */
-.draw-show.intro {
+.draw-plates .grp {
+  color: var(--c);
+}
+
+.draw-plates .who {
+  color: var(--color-paper);
+}
+
+.draw-plates li.empty {
+  box-shadow: 0 0 0 0.12em color-mix(in srgb, var(--c) 45%, var(--color-ink));
+}
+
+.draw-plates li.drawing {
+  animation: plate-wait 800ms steps(2) infinite;
+}
+
+.draw-plates li.in {
+  background: color-mix(in srgb, var(--c) 30%, var(--color-ink));
+  animation: plate-flip 320ms steps(4) both;
+}
+
+.draw-plates li.in .who {
+  color: var(--color-signal);
+}
+
+@keyframes plate-wait {
+  50% {
+    translate: 0 -0.2em;
+  }
+}
+
+/* 翻牌：上下壓扁再彈開 */
+@keyframes plate-flip {
+  from {
+    scale: 1 0.1;
+  }
+  60% {
+    scale: 1 1.1;
+  }
+}
+
+/* 代表到齊：名牌排成一列放大到中間 */
+.draw-show.all {
   grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  gap: 1.5em;
+}
+
+.draw-show.all .draw-plates {
+  flex-direction: row;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 1.4em;
+}
+
+.draw-show.all .draw-plates li {
+  flex-direction: column;
+  align-items: center;
+  min-width: 5.5em;
+  gap: 0.1em;
+}
+
+.draw-show.all .draw-plates .who {
+  text-align: center;
+}
+
+.draw-all {
+  animation: late-in 300ms steps(3) both;
+}
+
+/* 知識王抽組：名字閃動時抖一下，停下來時彈出 */
+.quiz-versus.shuffling .quiz-team {
+  opacity: 0.85;
+}
+
+.quiz-versus.landed .quiz-team {
+  display: inline-block;
+  animation: score-pop 300ms steps(3) both;
 }
 
 /* 投影上不用比 1em 小的字、也不用灰字 */
@@ -710,13 +823,21 @@
   color: var(--color-paper);
 }
 
-/* ───────── 揭曉：落點依組出現、正解顯眼 ───────── */
+/* ───────── 揭曉：正解 → 各組代表一組一組揭曉（節奏在 RevealShow.tsx） ───────── */
 
-/* 落點跟著投影字級放大（原本固定 16px） */
-.reveal-map .marker-dot {
-  width: 0.7em;
-  height: 0.7em;
-  border-width: 0.12em;
+/* 全體玩家的落點：淡淡的當背景，主角是代表 */
+.reveal-map .marker-dot.reveal-bg {
+  width: 0.55em;
+  height: 0.55em;
+  border-width: 0.1em;
+  opacity: 0.45;
+  animation: fade-in 400ms steps(4) both;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* 正解：黃星（上）＋黑星（墊在下面當外框）＋脈動的光圈 */
@@ -734,6 +855,11 @@
   z-index: 3;
 }
 
+.reveal-map .answer-star,
+.reveal-map .answer-star-edge {
+  animation: star-drop 400ms steps(4) both;
+}
+
 .reveal-map .marker.answer-ring {
   width: 3.6em;
   height: 3.6em;
@@ -744,7 +870,7 @@
     inset 0 0 0 0.15em var(--color-ink);
   z-index: 2;
   opacity: 0;
-  animation: ring-pulse 1.2s steps(6) 1.8s infinite;
+  animation: ring-pulse 1.2s steps(6) 400ms infinite;
 }
 
 /* 放大要寫在 transform 裡（跟 .marker 的置中位移一起），
@@ -760,51 +886,6 @@
   }
 }
 
-/* 落點一組一組出現（間隔要跟 RevealShow.tsx 的 GROUP_STEP_MS 一致） */
-.reveal-dot {
-  animation: dot-in 240ms steps(3) both;
-}
-
-.reveal-g1 {
-  animation-delay: 300ms;
-}
-
-.reveal-g2 {
-  animation-delay: 600ms;
-}
-
-.reveal-g3 {
-  animation-delay: 900ms;
-}
-
-.reveal-g4 {
-  animation-delay: 1200ms;
-}
-
-@keyframes dot-in {
-  from {
-    opacity: 0;
-    scale: 2.5;
-  }
-}
-
-/* 落點都出現之後：正解、名稱、本題最佳（時間要跟 RevealShow.tsx 的 ANSWER_AT_MS 一致） */
-.reveal-late {
-  animation: late-in 300ms steps(3) 1.8s both;
-}
-
-@keyframes late-in {
-  from {
-    opacity: 0;
-    translate: 0 0.5em;
-  }
-}
-
-.reveal-map .reveal-late.answer-star,
-.reveal-map .reveal-late.answer-star-edge {
-  animation: star-drop 400ms steps(4) 1.8s both;
-}
-
 @keyframes star-drop {
   from {
     opacity: 0;
@@ -816,8 +897,188 @@
   }
 }
 
-.reveal-stat {
+/* 代表的大頭針：從上面掉下來；正在揭曉的那一組跳動 */
+/* 地質主題的圖釘是鎚子（themes.css，層級較後面）；代表的鎚子要放大，只能用 !important 蓋過 */
+.reveal-map .marker-pin.reveal-rep {
+  width: 1.7em !important;
+  height: 2.1em !important;
+  border-width: 0.22em;
+  z-index: 5;
+  animation: pin-drop 360ms steps(4) both;
+}
+
+/* 鎚柄上的組色小旗子跟著放大 */
+.reveal-map .marker-pin.reveal-rep::after {
+  left: 54% !important;
+  top: 31% !important;
+  width: 36% !important;
+  height: 22% !important;
+}
+
+.reveal-map .marker-pin.reveal-rep.now {
+  z-index: 7;
+  animation:
+    pin-drop 360ms steps(4) both,
+    pin-bob 600ms steps(2) 360ms 2;
+}
+
+@keyframes pin-drop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 3em)) scale(calc(1 / var(--z, 1)));
+  }
+}
+
+@keyframes pin-bob {
+  50% {
+    transform: translate(-50%, calc(-100% - 0.4em)) scale(calc(1 / var(--z, 1)));
+  }
+}
+
+/* 代表和正解之間的連線（組色虛線） */
+.floor-map-line line.rep-line {
+  stroke-width: 4;
+  stroke-dasharray: 8 6;
+  animation: fade-in 300ms steps(3) 200ms both;
+}
+
+/* 代表針上方的分數牌 */
+.reveal-map .marker-dot.rep-score {
+  width: 0;
+  height: 0;
+  border: 0;
+  background: none;
+  z-index: 6;
+  overflow: visible;
+}
+
+.reveal-map .rep-score::after {
+  content: attr(data-label);
+  position: absolute;
+  left: 0;
+  bottom: 2.1em;
+  translate: -50% 0;
+  padding: 0.05em 0.35em;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
   color: var(--color-paper);
+  background: var(--color-ink);
+  box-shadow: 0 0 0 0.12em var(--c);
+  animation: score-pop 300ms steps(3) 250ms both;
+}
+
+@keyframes score-pop {
+  from {
+    opacity: 0;
+    scale: 0.4;
+  }
+}
+
+/* 右邊：正解名稱 */
+.reveal-show .reveal-answer.hidden {
+  visibility: hidden;
+}
+
+.reveal-show .in {
+  animation: late-in 300ms steps(3) both;
+}
+
+@keyframes late-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5em;
+  }
+}
+
+/* 本題最佳現在在各組揭曉完才出現：themes.css 的「傷害數字」原本延遲 2.2 秒起跳，這裡縮短（themes 層在後面，只能用 !important） */
+.reveal-show .reveal-best li .pts {
+  animation-delay: 0.15s !important;
+}
+
+.reveal-show .reveal-best li:nth-child(2) .pts {
+  animation-delay: 0.4s !important;
+}
+
+.reveal-show .reveal-best li:nth-child(3) .pts {
+  animation-delay: 0.65s !important;
+}
+
+/* 右邊：各組代表與全組得分（主角，字放大）。欄寬用 subgrid 讓五列對齊 */
+.reveal-show .reveal-reps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: 0.2em 0.5em;
+  font-size: 1.1em;
+}
+
+.reveal-reps li {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  padding: 0.05em 0.4em;
+  border-left: 0.25em solid var(--c);
+  background: color-mix(in srgb, var(--color-ink) 55%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+.reveal-reps .grp {
+  color: var(--c);
+}
+
+.reveal-reps .rep {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reveal-reps .pts {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* 猜錯樓層、無人作答…：放在代表名字下一行 */
+.reveal-reps .why {
+  grid-column: 2 / -1;
+  color: var(--color-bad);
+}
+
+.reveal-reps .pts b {
+  color: var(--color-paper);
+}
+
+.reveal-reps li.on .pts b {
+  color: var(--color-signal);
+}
+
+.reveal-reps li.now {
+  background: color-mix(in srgb, var(--c) 35%, var(--color-ink));
+  animation: row-hit 400ms steps(4);
+}
+
+.reveal-reps li.now .pts b {
+  display: inline-block;
+  animation: score-pop 300ms steps(3) 250ms both;
+}
+
+@keyframes row-hit {
+  from {
+    translate: -0.6em 0;
+  }
+}
+
+.reveal-stat {
+  margin: 0.4em 0 0;
+  text-align: center;
+  color: var(--color-paper);
+}
+
+.reveal-stat.hidden {
+  visibility: hidden;
 }
 
 /* 4:3 投影：地圖放上面、說明排成一列放下面 */
@@ -831,7 +1092,7 @@
   }
 
   .reveal-map {
-    width: min(100%, calc((var(--screen-height) - 8.5em) * 1.5));
+    width: min(100%, calc((var(--screen-height) - 10.5em) * 1.5));
     align-self: center;
   }
 
@@ -845,10 +1106,17 @@
     flex: 1;
   }
 
+  /* 4:3 放不下：代表的分數最重要，本題最佳和統計不顯示 */
   .reveal-show .thumb,
   .reveal-show .legend,
-  .reveal-show .reveal-stat {
+  .reveal-show .reveal-stat,
+  .reveal-show .reveal-best {
     display: none;
+  }
+
+  .reveal-show .reveal-reps {
+    flex: 1.4;
+    font-size: 1em;
   }
 }
 
@@ -1148,50 +1416,156 @@
   opacity: 1;
 }
 
-/* ───────── 地質知識王（基本版面；聖誕風格由協作者接手） ───────── */
+/* ───────── 地質知識王（版面；聖誕風格的裝飾由協作者接手） ───────── */
 
 .quiz-stage {
   align-content: center;
   justify-items: center;
-  gap: 0.6em;
-  padding: 0.5em 1em;
+  gap: 1em;
+  padding: 0.8em 1.5em;
   text-align: center;
 }
 
+/* 有題目圖片：左圖右文 */
+.quiz-stage.has-image {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+}
+
+.quiz-main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8em;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* 題目要讓後排看得清楚 */
 .quiz-text {
-  max-width: 28em;
-  font-size: 1.6em;
-  line-height: 1.5;
+  margin: 0;
+  max-width: 18em;
+  font-size: 2.6em;
+  line-height: 1.4;
   overflow-wrap: break-word;
   min-width: 0;
 }
 
+.quiz-stage.has-image .quiz-text {
+  font-size: 2em;
+}
+
+/* 顯示答案時題目縮小，讓位給答案和各組卡片 */
+.quiz-stage.revealed .quiz-text {
+  font-size: 1.5em;
+}
+
 .quiz-image {
   max-width: 100%;
-  max-height: 40vh;
+  max-height: calc(var(--screen-height) * 0.6);
   min-height: 0;
   object-fit: contain;
 }
 
+.quiz-stage.revealed .quiz-image {
+  max-height: calc(var(--screen-height) * 0.4);
+}
+
+/* 時間到：印章縮在右上角，不蓋住題目 */
+.stamp.corner {
+  left: auto;
+  top: 0.4em;
+  right: 0.6em;
+  translate: none;
+  font-size: 1.6em;
+}
+
 .quiz-answer {
-  padding: 0.4em 1em;
+  padding: 0.4em 1.2em;
   background: var(--color-ink);
   box-shadow: 0 0 0 var(--px) var(--color-signal);
   animation: stamp-in 360ms steps(4) both;
 }
 
+.quiz-answer p {
+  margin: 0;
+}
+
 .quiz-answer-label {
-  color: var(--color-paper-dim);
+  color: var(--color-paper);
 }
 
 .quiz-answer-text {
-  font-size: 2em;
+  font-size: 2.6em;
   color: var(--color-signal);
 }
 
 .quiz-explanation {
-  max-width: 32em;
-  color: var(--color-paper-dim);
+  max-width: 28em;
+  color: var(--color-paper);
+}
+
+/* 各組卡片：組名、代表、對錯、得分，依序翻開 */
+.quiz-results {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1em;
+}
+
+.quiz-results li {
+  min-width: 7em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1em;
+  padding: 0.4em 1em;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 0.15em var(--c);
+  font-variant-numeric: tabular-nums;
+}
+
+.quiz-results.animate li {
+  animation: plate-flip 360ms steps(4) both;
+  animation-delay: calc(300ms + var(--i) * 600ms);
+}
+
+.quiz-results .grp {
+  color: var(--c);
+}
+
+.quiz-results .mark {
+  font-size: 1.3em;
+}
+
+.quiz-results .ok .mark {
+  color: var(--color-ok);
+}
+
+.quiz-results .ng .mark {
+  color: var(--color-bad);
+}
+
+.quiz-results .pts {
+  font-weight: normal;
+  font-size: 1.5em;
+  color: var(--color-signal);
+}
+
+.quiz-results .ng .pts {
+  color: var(--color-paper);
+}
+
+/* 顯示答案時右邊的上台代表收起來（卡片已經有了），內容置中 */
+.question-body.quiz-revealed {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.question-body.quiz-revealed .progress {
+  display: none;
 }
 
 .quiz-mark {
@@ -1211,5 +1585,100 @@
 }
 
 .quiz-vs {
-  color: var(--color-paper-dim);
+  color: var(--color-paper);
+}
+
+/* ───────── 過場（StageTransition.tsx） ───────── */
+
+/* 知識王換畫面：一條針織緞帶由上往下刷過去（時間要跟 WIPE_MS 一致） */
+.xmas-wipe {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  height: 22%;
+  z-index: 30;
+  background: var(--color-knit-red) url("/screen/christmas-knit.png") repeat-x center / auto 100%;
+  image-rendering: pixelated;
+  box-shadow:
+    0 calc(var(--px) * -2) 0 var(--color-knit-trim),
+    0 calc(var(--px) * 2) 0 var(--color-knit-trim);
+  pointer-events: none;
+  animation: xmas-wipe 600ms steps(8) both;
+}
+
+@keyframes xmas-wipe {
+  from {
+    translate: 0 -110%;
+  }
+  to {
+    translate: 0 560%;
+  }
+}
+
+/* 換階段的標題卡（時間要跟 CARD_MS 一致）：從中間展開、停一下、收起來 */
+.stage-card {
+  position: absolute;
+  inset: 0;
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--color-ink) 70%, transparent);
+  pointer-events: none;
+  animation: stage-card-fade 2600ms steps(26) both;
+}
+
+.stage-card-inner {
+  width: 100%;
+  padding: 0.8em 1em;
+  text-align: center;
+  background: var(--color-ink);
+  box-shadow:
+    0 calc(var(--px) * -2) 0 var(--color-signal),
+    0 calc(var(--px) * 2) 0 var(--color-signal);
+  animation: stage-card-open 2600ms steps(26) both;
+}
+
+.stage-card p {
+  margin: 0;
+}
+
+.stage-card-kicker {
+  font-size: 1.5em;
+  color: var(--color-signal);
+}
+
+.stage-card-title {
+  font-size: 4em;
+  color: var(--color-paper);
+}
+
+.stage-card-sub {
+  font-size: 1.25em;
+  color: var(--color-paper);
+}
+
+@keyframes stage-card-fade {
+  0% {
+    opacity: 0;
+  }
+  10%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes stage-card-open {
+  0% {
+    scale: 1 0;
+  }
+  12%,
+  86% {
+    scale: 1 1;
+  }
+  100% {
+    scale: 1 0;
+  }
 }

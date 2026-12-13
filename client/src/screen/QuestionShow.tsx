@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { GroupProgress, ScreenView } from "../../../shared/types.ts";
+import type { GroupProgress, QuizView, ScreenView } from "../../../shared/types.ts";
 import { useCountdown } from "../connection.ts";
 import { groupColor, groupName } from "../groups.ts";
 import { motionReduced } from "./ScreenOverlays.tsx";
@@ -48,20 +48,9 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
         </span>
       </header>
       <TimeBar view={view} clockOffset={clockOffset} locked={locked} urgent={urgent} />
-      <div className="question-body">
+      <div className={`question-body${quiz && revealed ? " quiz-revealed" : ""}`}>
         {quiz ? (
-          <div className="question-stage quiz-stage">
-            <p className="quiz-text">{quiz.text}</p>
-            {quiz.imageUrl && <img className="quiz-image" src={quiz.imageUrl} alt="題目圖片" />}
-            {revealed && quiz.answer && (
-              <div className="quiz-answer">
-                <p className="quiz-answer-label">答案</p>
-                <p className="quiz-answer-text">{quiz.answer}</p>
-                {quiz.explanation && <p className="quiz-explanation">{quiz.explanation}</p>}
-              </div>
-            )}
-            {view.phase === "locked" && <div className="stamp">時間到！</div>}
-          </div>
+          <QuizStage view={view} quiz={quiz} />
         ) : (
           <div className="question-stage">
             {view.imageUrl && <img className="question-image" src={view.imageUrl} alt="題目照片" />}
@@ -183,6 +172,81 @@ function AnsweredBars({ groups }: { groups: GroupProgress[] }) {
           </span>
         </li>
       ))}
+    </ul>
+  );
+}
+
+/** 知識王卡片依序翻開的間隔（毫秒） */
+const QUIZ_CARD_STEP_MS = 600;
+
+/**
+ * 地質知識王：題目大字置中（有圖時左圖右文）；時間到的印章縮在角落；
+ * 顯示答案時，答案大字＋每組一張卡片（答對 +3,000／答錯 +0）依序翻開。
+ */
+function QuizStage({ view, quiz }: { view: ScreenView; quiz: QuizView }) {
+  const revealed = view.phase === "reveal";
+  return (
+    <div className={`question-stage quiz-stage${quiz.imageUrl ? " has-image" : ""}${revealed ? " revealed" : ""}`}>
+      {quiz.imageUrl && <img className="quiz-image" src={quiz.imageUrl} alt="題目圖片" />}
+      <div className="quiz-main">
+        <p className="quiz-text">{quiz.text}</p>
+        {revealed && quiz.answer && (
+          <div className="quiz-answer">
+            <p className="quiz-answer-label">答案</p>
+            <p className="quiz-answer-text">{quiz.answer}</p>
+            {quiz.explanation && <p className="quiz-explanation">{quiz.explanation}</p>}
+          </div>
+        )}
+        {revealed && <QuizResults key={`${view.qIndex}`} view={view} groups={quiz.groups} />}
+      </div>
+      {view.phase === "locked" && <div className="stamp corner">時間到！</div>}
+    </div>
+  );
+}
+
+/** 每組一張卡片：組名、代表、對錯、得分。只在「看著它揭曉」時依序翻開與出聲，重新整理直接顯示 */
+function QuizResults({ view, groups }: { view: ScreenView; groups: QuizView["groups"] }) {
+  const draws = groups.map((g) => [...view.draws].reverse().find((d) => d.group === g));
+  const key = `quiz-reveal:${view.qIndex}-${draws.map((d) => d?.seq).join(".")}`;
+  const [animate] = useState(() => {
+    if (motionReduced()) return false;
+    try {
+      if (sessionStorage.getItem(key)) return false;
+      sessionStorage.setItem(key, "1");
+    } catch {
+      // 不能用 sessionStorage 就每次都播
+    }
+    return true;
+  });
+
+  useEffect(() => {
+    if (!animate) return;
+    const timers = draws.map((d, i) =>
+      setTimeout(() => playSound(d?.correct ? "coin" : "dot"), 300 + (i + 1) * QUIZ_CARD_STEP_MS),
+    );
+    return () => timers.forEach(clearTimeout);
+    // 只在揭曉的那一刻排一次
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  return (
+    <ul className={`quiz-results${animate ? " animate" : ""}`} aria-label="各組對錯">
+      {groups.map((g, i) => {
+        const d = draws[i];
+        const state = d?.correct === true ? "ok" : d?.correct === false ? "ng" : "wait";
+        return (
+          <li
+            key={g}
+            className={state}
+            style={{ "--c": groupColor(g), "--i": i + 1 } as React.CSSProperties}
+          >
+            <span className="grp">{groupName(g)}</span>
+            <span className="who">{d?.winnerName ?? "—"}</span>
+            <span className="mark">{state === "ok" ? "✔ 答對" : state === "ng" ? "✘ 答錯" : "判定中…"}</span>
+            {state !== "wait" && <b className="pts">+{(d?.score ?? 0).toLocaleString()}</b>}
+          </li>
+        );
+      })}
     </ul>
   );
 }

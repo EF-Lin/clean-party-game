@@ -16,7 +16,7 @@ export function LeaderboardShow({ view }: { view: ScreenView }) {
     <main className="center standings-show">
       <h1 className="title big">目前排名</h1>
       <p className="standings-sub">
-        {view.stage === "quiz" ? "地質知識王 " : ""}第 {view.qIndex + 1} / {view.qTotal} 題結束
+        {view.stage === "quiz" ? "地質知識王" : "地質探勘"} 第 {view.qIndex + 1} / {view.qTotal} 題結束
       </p>
       {/* 每一題換 key，動畫從頭播 */}
       <Standings key={`${view.stage}-${view.qIndex}`} standings={view.standings} lastRound={view.lastRound} onStep={onStep} />

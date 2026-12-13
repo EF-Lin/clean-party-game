@@ -9,13 +9,28 @@ export interface Marker {
   kind?: "pin" | "dot" | "star";
   /** 選用：額外的 class（投影揭曉用來做依組出現的動畫、放大標記）。不給就跟原本一樣 */
   className?: string;
+  /** 選用：標記旁的文字（投影揭曉用來標分數）。不給就跟原本一樣 */
+  label?: string;
+}
+
+/** 從某點連到另一點的線（座標 0–1） */
+export interface MapLine {
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  /** 選用：線的顏色與額外 class（投影揭曉每組一條） */
+  color?: string;
+  className?: string;
 }
 
 interface Props {
   floor: Floor;
   markers?: Marker[];
   /** 從猜測連到正解的線 */
-  line?: { x1: number; y1: number; x2: number; y2: number } | null;
+  line?: MapLine | null;
+  /** 選用：多條線（投影揭曉用）。不給就跟原本一樣 */
+  lines?: MapLine[];
   /** 點一下地圖（不是拖曳）時觸發，座標 0–1 */
   onPick?: (x: number, y: number) => void;
   /** 允許縮放拖曳（手機作答用） */
@@ -30,7 +45,7 @@ const TAP_SLOP = 8;
  * 樓層平面圖。座標一律用 0–1 的相對座標。
  * 手機上：單指拖曳、雙指縮放、點一下放圖釘；電腦上：滾輪縮放。
  */
-export function FloorMap({ floor, markers = [], line, onPick, zoomable = false }: Props) {
+export function FloorMap({ floor, markers = [], line, lines, onPick, zoomable = false }: Props) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [view, setView] = useState({ z: 1, tx: 0, ty: 0 });
@@ -134,15 +149,20 @@ export function FloorMap({ floor, markers = [], line, onPick, zoomable = false }
     >
       <div ref={contentRef} className="floor-map-content" style={contentStyle}>
         <img src={MAP_URL[floor]} alt={`${floor} 平面圖`} draggable={false} />
-        {line && (
+        {(line || lines?.length) && (
           <svg aria-hidden="true" className="floor-map-line" viewBox="0 0 100 100" preserveAspectRatio="none">
-            <line
-              x1={line.x1 * 100}
-              y1={line.y1 * 100}
-              x2={line.x2 * 100}
-              y2={line.y2 * 100}
-              vectorEffect="non-scaling-stroke"
-            />
+            {[...(line ? [line] : []), ...(lines ?? [])].map((l, i) => (
+              <line
+                key={i}
+                x1={l.x1 * 100}
+                y1={l.y1 * 100}
+                x2={l.x2 * 100}
+                y2={l.y2 * 100}
+                className={l.className}
+                style={l.color ? { stroke: l.color } : undefined}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
           </svg>
         )}
         {markers.map((m, i) => (
@@ -150,6 +170,7 @@ export function FloorMap({ floor, markers = [], line, onPick, zoomable = false }
             key={i}
             className={`marker marker-${m.kind ?? "dot"}${m.className ? ` ${m.className}` : ""}`}
             style={{ left: `${m.x * 100}%`, top: `${m.y * 100}%`, "--c": m.color } as CSSProperties}
+            data-label={m.label}
           />
         ))}
       </div>
