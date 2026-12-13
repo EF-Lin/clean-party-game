@@ -24,27 +24,39 @@
 
 :root {
   /* ───── 顏色 ───── */
-  --color-night: #141428; /* 整頁背景（夜空藍） */
-  --color-night-dither: #191933; /* 背景網點的第二個顏色 */
-  --color-panel: #26264a; /* 面板（管理畫面的方框）、玩家頂端的名字列 */
-  --color-panel-hi: #36366a; /* 次要按鈕、分頁、名字按鈕；面板頂端的亮邊 */
-  --color-panel-lo: #1b1b36; /* 輸入框底色、停用的按鈕、次要按鈕的暗邊 */
-  --color-ink: #07070f; /* 像素外框、地圖底色、投影上下的黑條 */
-  --color-shadow: #05050c; /* 階梯狀影子 */
-  --color-paper: #f5efdc; /* 主要文字（米白） */
-  --color-paper-dim: #c4bfb0; /* 次要文字：提示、說明、表格標題 */
-  --color-signal: #ffd34e; /* 訊號黃：主要按鈕、目前選中的分頁、標題 */
-  --color-signal-hi: #ffe27f; /* 主要按鈕滑鼠移上去 */
-  --color-signal-lo: #c99a17; /* 主要按鈕下緣的暗邊 */
+  --color-night: #121a1e; /* 整頁背景（深成岩的深藍綠） */
+  --color-night-dither: #172126; /* 背景網點的第二個顏色 */
+  --color-panel: #1f2c33; /* 面板（管理畫面的方框）、玩家頂端的名字列 */
+  --color-panel-hi: #2e4049; /* 次要按鈕、分頁、名字按鈕；面板頂端的亮邊 */
+  --color-panel-lo: #172126; /* 輸入框底色、停用的按鈕、次要按鈕的暗邊 */
+  --color-ink: #06090b; /* 像素外框、地圖底色、投影上下的黑條 */
+  --color-shadow: #040607; /* 階梯狀影子 */
+  --color-paper: #eef0e6; /* 主要文字（米白） */
+  --color-paper-dim: #b3bcb5; /* 次要文字：提示、說明、表格標題 */
+  --color-signal: #ffd24a; /* 訊號黃：主要按鈕、目前選中的分頁、標題 */
+  --color-signal-hi: #ffe07f; /* 主要按鈕滑鼠移上去 */
+  --color-signal-lo: #c49a17; /* 主要按鈕下緣的暗邊 */
   --color-on-signal: #1a1405; /* 黃色上面的字 */
-  --color-ok: #4fdc7e; /* 已連線、在線 */
+  --color-ok: #6fdc8e; /* 已連線、在線 */
   --color-warn: #ffb02e; /* 重新連線中、提醒條 */
   --color-bad: #ff6b6b; /* 錯誤、斷線、危險按鈕、倒數最後 5 秒 */
   --color-bad-hi: #ff9090; /* 危險按鈕滑鼠移上去 */
   --color-bad-lo: #b83c3c; /* 危險按鈕下緣的暗邊 */
   --color-on-bad: #1a0505; /* 紅色上面的字 */
-  --color-map-line: #07070f; /* 揭曉時「落點 → 正解」的虛線 */
+  --color-map-line: #06090b; /* 揭曉時「落點 → 正解」的虛線 */
   --color-veil: rgb(255 255 255 / 0.06); /* 表格列滑鼠移上去的淡淡反白 */
+
+  /* 岩層背景的 5 種地層顏色 */
+  --color-strata-1: #3d5a5e; /* 蛇紋岩 */
+  --color-strata-2: #6c7f73; /* 片麻岩 */
+  --color-strata-3: #a8916a; /* 長石 */
+  --color-strata-4: #7a4e3c; /* 黑雲母風化 */
+  --color-strata-5: #c9b8a0; /* 花崗岩 */
+
+  /* 投影大廳的框線與 QR 底（聖誕主題裡是針織紋的顏色，地質主題用岩層的顏色） */
+  --color-knit-red: var(--color-strata-4);
+  --color-knit-trim: var(--color-strata-3);
+  --color-knit-paper: var(--color-paper);
 
   /* ───── 字型 ───── */
   --font-body: "Cubic11", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -143,19 +155,34 @@
   --fs-title: 1.75rem;
   --fs-huge: 2.5rem;
 
-  /* 投影專用的聖誕配色 */
-  --color-night: #510f20;
-  --color-panel: #204a37;
+  /* 投影機會把顏色洗淡：次要文字調亮一點 */
+  --color-paper-dim: #d4dcd6;
+}
+
+/*
+ * ───── 聖誕主題（地質知識王）的配色 ─────
+ * <html data-theme="christmas"> 時整個網站換成這組顏色（見 theme.ts）。
+ * 寫在 .page 上也宣告一次，才蓋得過上面投影畫面自己的設定。
+ * 沒寫到的顏色（綠色、紅色警告、組別色…）沿用地質主題的。
+ */
+:root[data-theme="christmas"],
+:root[data-theme="christmas"] .page {
+  --color-night: #510f20; /* 整頁背景（酒紅） */
+  --color-night-dither: #5c1426;
+  --color-panel: #204a37; /* 面板（墨綠） */
   --color-panel-hi: #35634b;
   --color-panel-lo: #142e24;
   --color-ink: #250c14;
   --color-shadow: #310b17;
-  --color-paper: #fff3db;
+  --color-paper: #fff3db; /* 主要文字（暖白） */
   --color-paper-dim: #eedcc2;
-  --color-signal: #ffdc90;
-  --color-knit-red: #892635;
-  --color-knit-trim: #d1ad82;
-  --color-knit-paper: #fffaf0;
+  --color-signal: #ffdc90; /* 主要按鈕、標題（暖金） */
+  --color-signal-hi: #ffe7b3;
+  --color-signal-lo: #c9a45a;
+  --color-map-line: #250c14;
+  --color-knit-red: #892635; /* 針織紋的紅 */
+  --color-knit-trim: #d1ad82; /* 針織紋的金邊、面板的框 */
+  --color-knit-paper: #fffaf0; /* QR code 的底 */
 }
 
 @supports (width: round(nearest, 1px, 1px)) {

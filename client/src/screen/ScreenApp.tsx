@@ -1,18 +1,21 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import type { DrawResult, GroupProgress, ScreenView } from "../../../shared/types.ts";
-import { Roulette } from "../animations/Roulette.tsx";
+import { Geode } from "../animations/Geode.tsx";
 import { joinUrl, useGame } from "../connection.ts";
+import { GeoLayer } from "../geologist/GeoLayer.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { QuestionShow } from "./QuestionShow.tsx";
 import { RevealShow } from "./RevealShow.tsx";
 import { ScreenOffline, SoundBadge } from "./ScreenOverlays.tsx";
 import { FinalShow, LeaderboardShow } from "./StandingsShow.tsx";
 import { playSound } from "./sound.ts";
+import { useStageTheme } from "../theme/theme.ts";
 
 /** 投影畫面：只顯示，不能操作 */
 export function ScreenApp() {
   const { status, state, clockOffset } = useGame<ScreenView>("screen");
+  useStageTheme(state?.stage);
 
   let body: React.ReactNode = <main className="center" />;
   if (state) {
@@ -47,6 +50,8 @@ export function ScreenApp() {
   return (
     <div className="page screen">
       {body}
+      {/* 地質主題的 RPG 元素（老胡、轉場、營地等）；知識王階段不畫 */}
+      <GeoLayer view={state} />
       {/* 疊在畫面上，不推擠版面 */}
       <ScreenOffline status={status} hasState={!!state} />
       <SoundBadge />
@@ -80,7 +85,7 @@ function Lobby({ view }: { view: ScreenView }) {
         <span className="lobby-snowman" />
       </div>
       <header className="lobby-heading">
-        <h1 className="title big">GeoGuesser <small>NTUGEO ver.</small></h1>
+        <h1 className="title big">{view.stage === "quiz" ? "地質知識王" : "地質探勘"}</h1>
       </header>
       <div className="lobby-content">
         <section className="lobby-join" aria-label="加入遊戲">
@@ -178,7 +183,7 @@ function DrawCurrent({ draw, board }: { draw: DrawResult; board: boolean }) {
       <h1 className="title big" style={{ color: groupColor(draw.group) }}>
         {groupName(draw.group)}
       </h1>
-      <Roulette
+      <Geode
         candidates={draw.candidates}
         winner={draw.winnerName}
         color={groupColor(draw.group)}

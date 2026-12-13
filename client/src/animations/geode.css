@@ -1,0 +1,156 @@
+/*
+ * 抽人動畫「老胡敲晶洞」的樣式，搭配同資料夾的 Geode.tsx。
+ * 名字框、人數、「這組沒有人可以抽」沿用 roulette.css。
+ * 負責：美編風格。由 client/src/theme/index.css 載入。
+ *
+ * 大小都用 em：投影畫面的字變大，整個動畫跟著變大。
+ * 動畫都是一格一格的（steps），只動 transform、opacity，投影的舊筆電也跑得動。
+ */
+
+.geode {
+  /* ───── 美編可調 ───── */
+  --geode-geologist: 9em; /* 老胡的高度 */
+  --geode-rock: 6.5em; /* 晶洞的寬度 */
+  --geode-shake: var(--px); /* 敲下去時晶洞震動的幅度 */
+
+  width: min(100%, 24em);
+}
+
+.geode-stage {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  /* 老胡和晶洞靠在一起，鎚頭剛好敲到晶洞左邊 */
+  gap: 0;
+  min-height: var(--geode-geologist);
+}
+
+.geode-stage svg {
+  display: block;
+  shape-rendering: crispEdges;
+}
+
+.geode-geologist svg {
+  width: auto;
+  height: var(--geode-geologist);
+}
+
+.geode-rock {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  /* 往左靠一點，讓鎚頭敲在石頭上 */
+  margin-left: -1.2em;
+}
+
+.geode-closed {
+  width: var(--geode-rock);
+  height: auto;
+}
+
+/* 每敲一下，晶洞往右震一格 */
+.geode-closed.hit {
+  animation: geode-hit 90ms steps(1);
+}
+
+@keyframes geode-hit {
+  0% {
+    transform: translate(var(--geode-shake), calc(var(--geode-shake) * -1));
+  }
+}
+
+/* 停住：鎚子舉高，裂縫透光，晶洞微微發抖 */
+.geode-cocked .geode-closed {
+  animation: geode-tremble 160ms steps(2) infinite;
+}
+
+@keyframes geode-tremble {
+  50% {
+    transform: translateX(calc(var(--geode-shake) / 2));
+  }
+}
+
+/* ───── 喀啦！裂成兩半 ───── */
+
+.geode-half {
+  width: calc(var(--geode-rock) * 0.85);
+  height: auto;
+}
+
+.geode-half.left {
+  animation: geode-split-left 420ms steps(4) both;
+}
+
+.geode-half.right {
+  margin-left: 0.3em;
+  animation: geode-split-right 420ms steps(4) both;
+}
+
+@keyframes geode-split-left {
+  from {
+    transform: translateX(60%);
+  }
+  to {
+    transform: translateX(-6%);
+  }
+}
+
+@keyframes geode-split-right {
+  from {
+    transform: translateX(-60%);
+  }
+  to {
+    transform: translateX(6%);
+  }
+}
+
+/* 裂開後老胡退開一點，兩半才不會撞到他 */
+.geode-done .geode-rock {
+  margin-left: 0.5em;
+}
+
+/* 像素圖轉角度會糊掉，所以兩半只往左右分開、不旋轉 */
+
+/* 「喀啦！」字樣：從晶洞上方跳出來再淡掉 */
+.geode-bang {
+  position: absolute;
+  left: 50%;
+  top: -1.6em;
+  translate: -50% 0;
+  font-size: 1.5em;
+  color: var(--c);
+  white-space: nowrap;
+  text-shadow:
+    calc(var(--px) / 2) 0 0 var(--color-ink),
+    calc(var(--px) / -2) 0 0 var(--color-ink),
+    0 calc(var(--px) / 2) 0 var(--color-ink),
+    0 calc(var(--px) / -2) 0 var(--color-ink);
+  pointer-events: none;
+  animation: geode-bang 900ms steps(6) both;
+}
+
+@keyframes geode-bang {
+  0% {
+    opacity: 0;
+    transform: translateY(0.5em) scale(0.6);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-0.2em) scale(1.15);
+  }
+  70% {
+    opacity: 1;
+    transform: translateY(-0.4em) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-0.6em);
+  }
+}
+
+/* 裂開那一下整個舞台震三次（沿用 roulette.css 的 shake） */
+.geode-done .geode-stage {
+  --roulette-shake: var(--geode-shake);
+  animation: shake 360ms steps(1) both;
+}

@@ -2,12 +2,21 @@ import { useEffect, useRef, useState } from "react";
 import { GROUPS, type GroupId } from "../../../shared/config.ts";
 import type { GroupStanding } from "../../../shared/types.ts";
 import { Roulette } from "../animations/Roulette.tsx";
+import { Geode } from "../animations/Geode.tsx";
 import { ConnectionBar } from "../components/ConnectionBar.tsx";
 import { GroupChip } from "../components/GroupChip.tsx";
 import { PIXEL_ICON_NAMES, PixelIcon } from "../components/PixelIcon.tsx";
 import { Standings } from "../components/Standings.tsx";
 import { groupColor } from "../groups.ts";
 import { motionMode } from "../theme/motion.ts";
+import { Geologist, type GeologistAction } from "../components/Geologist.tsx";
+import { DialogBox } from "../components/DialogBox.tsx";
+import { Stereonet } from "../components/Stereonet.tsx";
+import { LINES, STRUCTURES, STRUCTURE_ORDER, type LineKey, type StructureKind } from "../geologist/lines.ts";
+import { setBackdropIntensity, setBackdropStructure } from "../theme/backdrop.ts";
+import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
+import { PlayerPreview } from "./PlayerPreview.tsx";
+import { ScreenPreview } from "./ScreenPreview.tsx";
 
 /**
  * 樣式預覽頁 /styleguide：用假資料一次列出所有共用的樣式，給美編改樣式時對照。
@@ -32,6 +41,11 @@ const COLORS = [
   "bad",
   "bad-hi",
   "bad-lo",
+  "strata-1",
+  "strata-2",
+  "strata-3",
+  "strata-4",
+  "strata-5",
 ];
 
 const SIZES = [
@@ -76,15 +90,37 @@ const FAKE_STANDINGS: GroupStanding[] = [
 ];
 
 export function StyleguideApp() {
+  // /styleguide?preview=screen：投影畫面的假資料預覽
+  const preview = new URLSearchParams(window.location.search).get("preview");
+  if (preview === "screen") return <ScreenPreview />;
+  // /styleguide?preview=player：手機畫面的假資料預覽
+  if (preview === "player") return <PlayerPreview />;
+  return <StyleguidePage />;
+}
+
+function StyleguidePage() {
   return (
     <div className="page styleguide">
       <header className="sg-header">
-        <h1 className="title">樣式預覽</h1>
+        <h1 className="title">地質探勘・樣式預覽</h1>
         <p className="hint">
           所有共用樣式的長相。顏色、字級在 client/src/theme/tokens.css；說明在 client/src/theme/README.md。
         </p>
+        <ThemeTabs />
+        <p>
+          <a className="sg-link" href="/styleguide?preview=screen">
+            ▶ 用假資料預覽投影畫面的每個階段（地質主題的老胡、地層柱、頭燈電量、野帳本…）
+          </a>
+          <br />
+          <a className="sg-link" href="/styleguide?preview=player">
+            ▶ 用假資料預覽手機畫面（狀態框、老胡、傾斜儀、稱號…）
+          </a>
+        </p>
       </header>
       <main className="sg-main">
+        <GeologistSection />
+        <DialogSection />
+        <BackdropSection />
         <ColorsSection />
         <SizesSection />
         <ButtonsSection />
@@ -92,7 +128,8 @@ export function StyleguideApp() {
         <GroupsSection />
         <IconsSection />
         <StatusSection />
-        <RouletteSection />
+        <RouletteSection title="抽人動畫：老胡敲晶洞（Geode）" Anim={Geode} replay="重敲一次" />
+        <RouletteSection title="抽人輪盤（Roulette，舊版）" Anim={Roulette} replay="重播輪盤" />
       </main>
     </div>
   );
@@ -104,6 +141,137 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h3>{title}</h3>
       {children}
     </section>
+  );
+}
+
+const ACTIONS: [GeologistAction, string][] = [
+  ["idle", "待機"],
+  ["talk", "說話"],
+  ["hammer", "敲地質鎚"],
+  ["cheer", "歡呼"],
+  ["walk", "快走（殘影）"],
+];
+
+/** 主題切換：整頁一起換（網址也可以加 ?theme=christmas） */
+function ThemeTabs() {
+  const theme = useTheme();
+  return (
+    <div className="tabs" role="group" aria-label="主題">
+      {THEMES.map((t) => (
+        <button
+          key={t.id}
+          className={t.id === theme ? "active" : undefined}
+          onClick={() => setTheme(t.id, { force: true })}
+        >
+          {t.name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function GeologistSection() {
+  return (
+    <Section title="老胡（Geologist）">
+      <p className="hint">造型在 client/src/components/Geologist.tsx 的 BASE 格子。</p>
+      <ul className="sg-geologists">
+        {ACTIONS.map(([a, name]) => (
+          <li key={a}>
+            <Geologist action={a} scale={5} />
+            <code>{a}</code>
+            <span>{name}</span>
+          </li>
+        ))}
+        <li>
+          <Geologist action="walk" scale={5} flip />
+          <code>flip</code>
+          <span>面向左邊</span>
+        </li>
+      </ul>
+    </Section>
+  );
+}
+
+const LINE_KEYS = Object.keys(LINES) as LineKey[];
+
+function DialogSection() {
+  const [key, setKey] = useState<LineKey>("lobby");
+  const [n, setN] = useState(0);
+  const list = LINES[key];
+  return (
+    <Section title="對話框（DialogBox）與台詞">
+      <p className="hint">台詞在 client/src/geologist/lines.ts，每個情境一組，隨機挑一句。</p>
+      <div className="tabs">
+        {LINE_KEYS.map((k) => (
+          <button
+            key={k}
+            className={k === key ? "active" : undefined}
+            onClick={() => {
+              setKey(k);
+              setN(0);
+            }}
+          >
+            {k}
+          </button>
+        ))}
+      </div>
+      <DialogBox text={list[n % list.length]} />
+      <div className="row start">
+        <button className="secondary" onClick={() => setN((v) => v + 1)}>
+          ▶ 下一句
+        </button>
+      </div>
+      <h3>赤平投影載入動畫（Stereonet）</h3>
+      <div className="row start">
+        <Stereonet label="連線中…" />
+        <Stereonet scale={2} />
+      </div>
+    </Section>
+  );
+}
+
+function BackdropSection() {
+  const [kind, setKind] = useState<StructureKind>("fold");
+  const [k, setK] = useState(0.42);
+  return (
+    <Section title="岩層背景（整頁後面）">
+      <p className="hint">
+        背景是整頁的岩層剖面。下面切換構造，整頁背景會跟著換；投影每往下挖一層會換一種構造。
+      </p>
+      <div className="tabs">
+        {STRUCTURE_ORDER.map((s) => (
+          <button
+            key={s}
+            className={s === kind ? "active" : undefined}
+            onClick={() => {
+              setKind(s);
+              setBackdropStructure(s);
+            }}
+          >
+            {STRUCTURES[s].name}
+          </button>
+        ))}
+      </div>
+      <div className="tabs">
+        {[
+          [0.42, "投影（明顯）"],
+          [0.24, "玩家（淡）"],
+          [0.1, "管理（很淡）"],
+        ].map(([v, name]) => (
+          <button
+            key={v}
+            className={v === k ? "active" : undefined}
+            onClick={() => {
+              setK(v as number);
+              setBackdropIntensity(v as number);
+            }}
+          >
+            {name}
+          </button>
+        ))}
+      </div>
+      <DialogBox text={STRUCTURES[kind].lines[0]} />
+    </Section>
   );
 }
 
@@ -160,7 +328,7 @@ function SizeRow({ token, label, dpr }: { token: string; label: string; dpr: num
   return (
     <li>
       <span ref={ref} style={{ fontSize: `var(${token})` }}>
-        GeoGuesser NTUGEO ver. 123
+        地質探勘 123
       </span>
       <small>
         <code>{token}</code> {label}：{Math.round(px * 100) / 100}px {sharp ? "✓ 銳利" : "✗ 會糊"}
@@ -282,7 +450,15 @@ function StatusSection() {
   );
 }
 
-function RouletteSection() {
+function RouletteSection({
+  title,
+  Anim,
+  replay,
+}: {
+  title: string;
+  Anim: typeof Roulette;
+  replay: string;
+}) {
   const [count, setCount] = useState(8);
   const [group, setGroup] = useState<GroupId>("y2");
   const [run, setRun] = useState(0);
@@ -291,7 +467,7 @@ function RouletteSection() {
   const winner = candidates.length ? candidates[(run * 7) % candidates.length] : null;
   const reduce = motionMode() === "reduce";
   return (
-    <Section title="抽人輪盤（Roulette）">
+    <Section title={title}>
       <div className="row start">
         <span>人數</span>
         <div className="tabs">
@@ -310,14 +486,14 @@ function RouletteSection() {
         ))}
       </div>
       <div className="row start">
-        <button onClick={() => setRun((r) => r + 1)}>重播輪盤</button>
+        <button onClick={() => setRun((r) => r + 1)}>{replay}</button>
         <a className="sg-link" href={reduce ? "?motion=full" : "?motion=reduce"}>
           {reduce ? "改成一般動畫" : "改成減少動態效果"}
         </a>
       </div>
       {/* 模擬投影畫面的字級，輪盤大小跟投影一樣 */}
       <div className="sg-stage">
-        <Roulette
+        <Anim
           key={`${run}-${count}-${group}`}
           candidates={candidates}
           winner={winner}

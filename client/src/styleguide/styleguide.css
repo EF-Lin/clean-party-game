@@ -107,3 +107,57 @@
   background: var(--color-night);
   box-shadow: var(--edge);
 }
+
+.sg-geologists {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-6);
+}
+
+.sg-geologists li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-1);
+  font-size: var(--fs-small);
+}
+
+/* 投影畫面預覽的控制列：浮在右上角，不擋到畫面中間 */
+.sg-preview-bar {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 100;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  max-width: 60vw;
+  padding: 4px;
+  font-size: 12px;
+  background: rgb(0 0 0 / 0.7);
+  opacity: 0.25;
+}
+
+.sg-preview-bar:hover,
+.sg-preview-bar:focus-within {
+  opacity: 1;
+}
+
+.sg-preview-bar a {
+  color: var(--color-paper);
+}
+
+/* 手機寬度：控制列改到畫面最下面，不擋住頂端的狀態框 */
+@media (max-width: 600px) {
+  .sg-preview-bar {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    max-width: none;
+  }
+}

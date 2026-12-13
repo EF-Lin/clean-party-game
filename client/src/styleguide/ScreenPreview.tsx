@@ -1,0 +1,258 @@
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { GROUPS, type GroupId } from "../../../shared/config.ts";
+import type { Phase, ScreenView } from "../../../shared/types.ts";
+import { Geode } from "../animations/Geode.tsx";
+import { Credits, GeoLayer } from "../geologist/GeoLayer.tsx";
+import { groupColor, groupName } from "../groups.ts";
+import { QuestionShow } from "../screen/QuestionShow.tsx";
+import { RevealShow } from "../screen/RevealShow.tsx";
+import { FinalShow, LeaderboardShow } from "../screen/StandingsShow.tsx";
+import { setBackdropIntensity } from "../theme/backdrop.ts";
+import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
+
+/**
+ * 投影畫面預覽（/styleguide?preview=screen）：用假資料把投影的每個階段排出來，
+ * 加上地質主題的 GeoLayer，給美編不用開一場真的遊戲也能看效果。
+ * 只「借用」投影畫面的元件來顯示，不會改到它們；不連伺服器。
+ * 大廳和抽人是照投影畫面的排版簡化重畫的，真正的樣子以 /screen 為準。
+ */
+const PHASES: { id: Phase; name: string }[] = [
+  { id: "lobby", name: "大廳" },
+  { id: "question", name: "出題" },
+  { id: "locked", name: "時間到" },
+  { id: "reveal", name: "揭曉" },
+  { id: "draw", name: "抽人" },
+  { id: "leaderboard", name: "排行榜" },
+  { id: "final", name: "總結算" },
+];
+
+/** 假的題目照片：灰色方塊寫「題目照片」 */
+const PHOTO =
+  "data:image/svg+xml," +
+  encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300"><rect width="400" height="300" fill="#556"/><text x="200" y="160" font-size="32" text-anchor="middle" fill="#ccd">題目照片（假）</text></svg>`,
+  );
+
+const NAMES = ["王小明", "陳怡君", "林志豪", "黃柏翰", "張雅婷", "李承恩", "吳佳穎", "劉冠廷"];
+
+function fakeView(phase: Phase, qIndex: number, finalRevealed: number): ScreenView {
+  // 大三這題拿了高分，從第 3 名超車到第 2 名（排行榜會出現「地殼抬升！」）
+  const totals: Record<GroupId, number> = { y1: 8200, y2: 12840, y3: 11500, y4: 11050, y5: 6400 };
+  const deltas: Record<GroupId, number> = { y1: 1200, y2: 300, y3: 2800, y4: 450, y5: 900 };
+  const rankOf = (t: Record<GroupId, number>) => {
+    const sorted = [...GROUPS].sort((a, b) => t[b.id] - t[a.id]);
+    return (g: GroupId) => sorted.findIndex((s) => s.id === g) + 1;
+  };
+  const prevTotals = Object.fromEntries(GROUPS.map((g) => [g.id, totals[g.id] - deltas[g.id]])) as Record<
+    GroupId,
+    number
+  >;
+  const rank = rankOf(totals);
+  const prevRank = rankOf(prevTotals);
+  const answer = { floor: "2F" as const, x: 0.55, y: 0.45 };
+  return {
+    serverNow: Date.now(),
+    phase,
+    mode: "phone",
+    stage: "explore",
+    stageTotals: { quiz: 0, explore: 10 },
+    quiz: null,
+    qIndex: phase === "lobby" ? -1 : qIndex,
+    qTotal: 10,
+    deadline: phase === "question" ? Date.now() + 29_500 : null,
+    timeLimit: 30,
+    reveal:
+      phase === "reveal"
+        ? {
+            answer,
+            answerName: "二樓地質陳列室",
+            note: "門口那顆大大的花崗岩",
+            best: [
+              { name: "陳怡君", group: "y3", score: 980 },
+              { name: "王小明", group: "y1", score: 940 },
+              { name: "黃柏翰", group: "y4", score: 905 },
+            ],
+          }
+        : null,
+    draws:
+      phase === "draw"
+        ? [
+            {
+              seq: qIndex,
+              group: "y3",
+              candidates: NAMES,
+              winnerId: "x",
+              winnerName: "林志豪",
+              score: 0,
+              winnerPoint: null,
+              winnerDistance: null,
+              at: Date.now(),
+              correct: null,
+            },
+          ]
+        : [],
+    standings: GROUPS.map((g) => ({ group: g.id, total: totals[g.id], rank: rank(g.id) })),
+    lastRound: GROUPS.map((g) => ({ group: g.id, delta: deltas[g.id], prevRank: prevRank(g.id) })),
+    // 假的每題得分（第 2 題作廢），給片尾的「探勘紀錄」用
+    history: Array.from({ length: qIndex + 1 }, (_, q) => ({
+      key: q,
+      stage: "explore" as const,
+      qIndex: q,
+      voided: q === 1,
+      scores: Object.fromEntries(GROUPS.map((g, i) => [g.id, ((q * 7 + i * 13) % 10) * 450 + 300])),
+    })),
+    finalRevealed: phase === "final" ? finalRevealed : 0,
+    imageUrl: PHOTO,
+    groups: GROUPS.map((g, i) => ({ group: g.id, joined: 8 + i, total: 12, answered: phase === "lobby" ? 0 : 3 + i })),
+    join: { publicUrl: "https://example.invalid/", lanIp: null },
+    guesses: Array.from({ length: 24 }, (_, i) => ({
+      group: GROUPS[i % GROUPS.length].id,
+      point: { floor: "2F" as const, x: 0.2 + ((i * 37) % 60) / 100, y: 0.2 + ((i * 23) % 60) / 100 },
+    })),
+  };
+}
+
+export function ScreenPreview() {
+  const [phase, setPhase] = useState<Phase>("leaderboard");
+  const [qIndex, setQIndex] = useState(2);
+  const [finalRevealed, setFinalRevealed] = useState(0);
+  const [run, setRun] = useState(0);
+  /** 直接預覽片尾的某一段（不用等冠軍揭曉後 12 秒） */
+  const [credits, setCredits] = useState<"table" | "roll" | "farewell" | null>(null);
+  const theme = useTheme();
+  // 岩層背景的濃淡跟真正的投影一樣（backdrop.ts 的 INTENSITY.screen）
+  useEffect(() => setBackdropIntensity(0.32), []);
+  /** 假裝是地質知識王階段（新版伺服器的 stage 欄位）：地質元素應該全部不出現 */
+  const [quiz, setQuiz] = useState(false);
+  const baseView = useMemo(() => fakeView(phase, qIndex, finalRevealed), [phase, qIndex, finalRevealed]);
+  const view = quiz ? ({ ...baseView, stage: "quiz" as const }) : baseView;
+
+  let body: React.ReactNode;
+  switch (phase) {
+    case "lobby":
+      body = <FakeLobby view={view} />;
+      break;
+    case "question":
+    case "locked":
+      body = <QuestionShow view={view} clockOffset={0} />;
+      break;
+    case "reveal":
+      body = <RevealShow key={`${qIndex}-${run}`} view={view} />;
+      break;
+    case "draw":
+      body = (
+        <main className="draw-show">
+          <section className="draw-current">
+            <h1 className="title big" style={{ color: groupColor("y3") }}>
+              {groupName("y3")}
+            </h1>
+            <Geode key={run} candidates={NAMES} winner="林志豪" color={groupColor("y3")} />
+          </section>
+        </main>
+      );
+      break;
+    case "leaderboard":
+      body = <LeaderboardShow key={`${qIndex}-${run}`} view={view} />;
+      break;
+    case "final":
+      body = <FinalShow view={view} />;
+      break;
+  }
+
+  return (
+    <>
+      {/* 只有內容換 key 重新掛載；GeoLayer 留著，才看得到換畫面時的岩層轉場 */}
+      <div className="page screen">
+        <Fragment key={`${phase}-${qIndex}-${run}`}>{body}</Fragment>
+        <GeoLayer view={view} />
+        {credits && theme === "geology" && (
+          <div className="geo-layer">
+            <Credits key={`${credits}-${run}`} view={view} start={credits} />
+          </div>
+        )}
+      </div>
+      <nav className="sg-preview-bar" aria-label="預覽控制">
+        <a href="/styleguide">← 樣式預覽</a>
+        {PHASES.map((p) => (
+          <button key={p.id} className={`small${p.id === phase ? " active" : ""}`} onClick={() => setPhase(p.id)}>
+            {p.name}
+          </button>
+        ))}
+        <label>
+          題號
+          <select value={qIndex} onChange={(e) => setQIndex(Number(e.target.value))}>
+            {Array.from({ length: 10 }, (_, i) => (
+              <option key={i} value={i}>
+                {i + 1}
+              </option>
+            ))}
+          </select>
+        </label>
+        {(["table", "roll", "farewell"] as const).map((c, i) => (
+          <button
+            key={c}
+            className={`small${credits === c ? " active" : ""}`}
+            onClick={() => setCredits(credits === c ? null : c)}
+          >
+            片尾{i + 1}
+          </button>
+        ))}
+        {phase === "final" && (
+          <button className="small" onClick={() => setFinalRevealed((n) => (n >= GROUPS.length ? 0 : n + 1))}>
+            揭曉下一名（{finalRevealed}/{GROUPS.length}）
+          </button>
+        )}
+        <button className="small" onClick={() => setRun((r) => r + 1)}>
+          重播
+        </button>
+        <button className={`small${quiz ? " active" : ""}`} onClick={() => setQuiz(!quiz)}>
+          知識王階段
+        </button>
+        {THEMES.map((t) => (
+          <button
+            key={t.id}
+            className={`small${t.id === theme ? " active" : ""}`}
+            onClick={() => setTheme(t.id, { force: true })}
+          >
+            {t.name}
+          </button>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+/** 大廳：照投影畫面的排版簡化重畫（QR code 用灰色方塊代替） */
+function FakeLobby({ view }: { view: ScreenView }) {
+  const joined = view.groups.reduce((n, g) => n + g.joined, 0);
+  return (
+    <main className="lobby">
+      <header className="lobby-heading">
+        <h1 className="title big">地質探勘</h1>
+      </header>
+      <div className="lobby-content">
+        <section className="lobby-join">
+          <div className="qr" style={{ aspectRatio: "1", background: "#ccc" }} />
+          <p className="join-url">https://example.invalid/</p>
+        </section>
+        <section className="lobby-groups">
+          <h2>
+            已加入 <b>{joined}</b> 人
+          </h2>
+          <ul className="group-bars">
+            {view.groups.map((g) => (
+              <li key={g.group}>
+                <span className="name" style={{ color: groupColor(g.group) }}>
+                  {groupName(g.group)}
+                </span>
+                <span className="count">
+                  {g.joined}/{g.total}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      </div>
+    </main>
+  );
+}

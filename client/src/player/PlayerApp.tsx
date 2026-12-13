@@ -9,6 +9,8 @@ import { Standings } from "../components/Standings.tsx";
 import { deviceToken, useCountdown, useGame, useMounted } from "../connection.ts";
 import { groupColor, groupName } from "../groups.ts";
 import { buzz, useWakeLock } from "./useWakeLock.ts";
+import { Clinometer, FieldTitle, GeoGuide, Gear } from "../geologist/PlayerGeo.tsx";
+import { useStageTheme } from "../theme/theme.ts";
 
 /**
  * 抽籤結果在「抽出時間 + 輪盤長度 + 這段緩衝」之後才在手機公布。
@@ -25,6 +27,7 @@ const BUZZ_SECONDS = 5;
 export function PlayerApp() {
   const token = useMemo(deviceToken, []);
   const { socket, status, state, clockOffset } = useGame<PlayerView>("player", { token });
+  useStageTheme(state?.stage);
 
   // 遊戲進行中螢幕常亮（總結算後就不需要了）
   useWakeLock(!!state?.me && state.phase !== "final");
@@ -231,6 +234,7 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
           {view.stage === "quiz" ? "知識王" : ""}第 {view.qIndex + 1}/{view.qTotal} 題
         </span>
       )}
+      <Gear view={view} />
     </header>
   );
 
@@ -260,6 +264,7 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
           <h1 className="title">嗨，{me.name}！</h1>
           <p>等待主持人開始遊戲…</p>
           <p className="hint">看前面的投影幕，題目會出現在那裡</p>
+          <GeoGuide view={view} phase="lobby" />
         </main>
       );
       break;
@@ -292,6 +297,7 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
         <main className="center">
           <h2>{view.phase === "final" ? "最終結果" : "目前排名"}</h2>
           <Standings standings={view.standings} highlight={me.group} />
+          <GeoGuide view={view} phase={view.phase === "final" ? "final" : "leaderboard"} />
         </main>
       );
       break;
@@ -460,6 +466,7 @@ function Sent({ view, guess, clockOffset }: { view: PlayerView; guess: MapPoint;
       <p className="hint">
         {view.phase === "question" && left ? `等其他人作答… 還剩 ${left} 秒` : "等待揭曉…"}
       </p>
+      <GeoGuide view={view} phase="question" />
     </main>
   );
 }
@@ -488,6 +495,8 @@ function MyResult({ view }: { view: PlayerView }) {
       ) : (
         <p className="big-score">{view.myScore?.toLocaleString()} 分</p>
       )}
+      <Clinometer view={view} />
+      <FieldTitle view={view} />
       <p className="hint">接下來每組會抽一個人，這個人的分數就是全組的分數！</p>
     </main>
   );
@@ -498,12 +507,20 @@ function DrawStatus({ view, clockOffset }: { view: PlayerView; clockOffset: numb
   const me = view.me!;
   const mine = view.draws.find((d) => d.group === me.group);
   const shown = useDrawShown(mine, clockOffset);
-  if (!mine || !shown) return <Waiting text="抽籤中…" sub="看前面的投影幕！" />;
+  if (!mine || !shown)
+    return (
+      <main className="center">
+        <h1 className="title">抽籤中…</h1>
+        <p>看前面的投影幕！</p>
+        <GeoGuide view={view} phase="draw" />
+      </main>
+    );
   if (mine.winnerId === me.id) {
     return (
       <main className="center">
         <h1 className="title">你被抽中了！</h1>
         <p className="big-score">{mine.score.toLocaleString()} 分</p>
+        <GeoGuide view={view} phase="cheer" />
       </main>
     );
   }

@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import "./theme/index.css";
 import { initPixelSnap } from "./theme/pixelSnap.ts";
 import { initMotion, type Surface } from "./theme/motion.ts";
+import { initTheme } from "./theme/theme.ts";
+import { initBackdrop } from "./theme/backdrop.ts";
 import { PlayerApp } from "./player/PlayerApp.tsx";
 import { ScreenApp } from "./screen/ScreenApp.tsx";
 import { AdminApp } from "./admin/AdminApp.tsx";
@@ -28,5 +30,7 @@ const APPS: Record<Surface, () => React.ReactNode> = {
 const surface = pickSurface();
 initPixelSnap();
 initMotion(surface);
+initTheme();
+initBackdrop(surface);
 
 createRoot(document.getElementById("root")!).render(<StrictMode>{APPS[surface]()}</StrictMode>);

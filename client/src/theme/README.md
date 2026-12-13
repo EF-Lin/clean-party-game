@@ -8,6 +8,23 @@
 
 這一頁用假資料列出所有共用樣式：顏色、字級、按鈕的各種狀態、分頁、輸入框、組別色塊、圖示、排行榜、抽人輪盤（有「重播輪盤」按鈕）。不用開遊戲、不用名單就能看到改的效果。
 
+## 兩套主題：地質探勘、地質知識王（聖誕）
+
+整個網站同一時間用一套主題，寫在 `<html data-theme="geology | christmas">`：
+
+- **geology（地質探勘，預設）**：深成岩配色、岩層背景、老胡戴黃色安全帽。
+- **christmas（地質知識王）**：酒紅＋墨綠的聖誕配色、投影大廳的聖誕插畫與針織紋、老胡戴聖誕帽。
+
+想看另一套：網址後面加 `?theme=christmas` 或 `?theme=geology`（三個畫面都可以），樣式預覽頁上方也有切換按鈕。
+之後伺服器會告訴畫面「目前是哪個階段」，主題會自動跟著換。
+
+| 我想改 | 檔案 |
+|---|---|
+| 兩套主題各自的配色 | `tokens.css`：地質在最上面的 `:root`，聖誕在「聖誕主題（地質知識王）的配色」 |
+| 只屬於某套主題的裝飾（例如地質主題要藏起聖誕插畫） | `themes.css` |
+| 投影大廳的聖誕插畫、針織紋本身 | `screen.css` |
+| 主題的名字、預設主題 | `theme.ts` 的 `THEMES`、`DEFAULT_THEME` |
+
 ## 我想改…… → 打開哪個檔案
 
 | 我想改 | 檔案 | 位置 |
@@ -16,11 +33,24 @@
 | 字的大小 | `tokens.css` | 「字級」段落的 `--want-*`（見下面說明） |
 | 間距、外框粗細 | `tokens.css` | 「像素單位與間距」段落 |
 | 投影畫面的外框、次要文字顏色 | `tokens.css` | 「投影畫面的變數」段落 |
-| 整頁背景的網點 | `base.css` | `body` |
+| 岩層背景的地層顏色 | `tokens.css` | `--color-strata-1`～`5` |
+| 岩層背景的濃淡、構造、化石和礦物 | `backdrop.ts` | 開頭的 `INTENSITY`、`section()`、`FOSSILS`、`MINERALS` |
 | 按鈕、分頁、輸入框、面板、排行榜 | `components.css` | 按鈕只要改開頭的 4 個顏色變數 |
 | 停用按鈕、「送出中」按鈕 | `states.css` | |
 | 組別色塊、像素圖示的大小 | `components.css` | 最後兩段 |
 | 圖示的圖案 | `../components/PixelIcon.tsx` | `ICONS` 裡的格子，一個字元 = 一個像素點 |
+| 像素圖每個字元代表的顏色 | `../components/PixelSprite.tsx` | `PIXEL_COLORS` |
+| 老胡的造型、動作 | `../components/Geologist.tsx` | `BASE` 格子與各動作的函式 |
+| 老胡的台詞、構造的名稱 | `../geologist/lines.ts` | 一行一句 |
+| 投影上的老胡、地層柱、「地殼抬升！」（只在地質主題出現） | `../geologist/GeoLayer.tsx`、`themes.css` 的「GeoLayer」段落 | 預覽：<http://localhost:5173/styleguide?preview=screen> |
+| 投影的頭燈電量、野帳本、標本箱、HP 條（只在地質主題） | `themes.css` 的「地質主題：投影畫面的 RPG 外觀」 | 用 `:root[data-theme="geology"]` 開頭 |
+| 關卡開場卡、岩層轉場、野外營地、標本箱寶箱、海灘球徽章、片尾（只在地質主題） | `../geologist/GeoLayer.tsx`、`themes.css` 的「第 4 階段補完」段落 | 預覽頁右上角的「片尾1～3」可以直接看片尾 |
+| 老胡的退休台詞 | `../geologist/lines.ts` 的 `RETIREMENT_LINE` | 一句話 |
+| 片尾工作人員名單 | `../screen/credits.local.json`（自己建，不會上傳） | 格式見下面「片尾名單」 |
+| 手機的老胡、稱號、傾斜儀、裝備欄（只在地質主題） | `../geologist/PlayerGeo.tsx`、`themes.css` 的「手機」段落 | 預覽：<http://localhost:5173/styleguide?preview=player> |
+| 對話框、赤平投影載入動畫的外觀 | `components.css` | 「對話框」「赤平投影」段落 |
+| 抽人動畫「老胡敲晶洞」的外觀 | `../animations/geode.css` | 開頭的「美編可調」變數 |
+| 老胡敲晶洞的節奏、晶洞的圖案 | `../animations/Geode.tsx` | 開頭的「美編可調：節奏」、晶洞的像素圖 |
 | 抽人輪盤的外觀 | `../animations/roulette.css` | 開頭的「美編可調」變數 |
 | 抽人輪盤的節奏（多快、停多久） | `../animations/Roulette.tsx` | 開頭的「美編可調：節奏」 |
 | 玩家手機畫面的排版 | `player.css` | |
@@ -48,3 +78,18 @@
 - 組別的顏色（大一紅、大二橘…）是遊戲資料，在 `shared/config.ts`，要改請找專案擁有者。
 - 輪盤的總長度在 `shared/config.ts` 的 `TIMING.rouletteMs`，手機公布結果的時間也跟著它，要改請找專案擁有者。
 - 投影畫面一律播放動畫；網址加 `?motion=reduce` 可以關掉動畫（例如 `/screen?motion=reduce`）。玩家和管理畫面跟著系統的「減少動態效果」設定。
+
+## 片尾名單
+
+總結算冠軍揭曉約 12 秒後，投影會播片尾：探勘紀錄（各組每題得分）→ 工作人員名單 → 老胡揮手說退休台詞。
+
+名單放在 `client/src/screen/credits.local.json`。這個檔**不會被上傳**（`.gitignore` 排除了 `*.local.json`），因為 repo 是公開的。沒有這個檔時，名單顯示「工作人員」佔位。格式：
+
+```json
+{
+  "sections": [
+    { "role": "主持", "names": ["王小明"] },
+    { "role": "出題", "names": ["陳怡君", "林志豪"] }
+  ]
+}
+```

@@ -729,14 +729,16 @@
   animation: ring-pulse 1.2s steps(6) 1.8s infinite;
 }
 
+/* 放大要寫在 transform 裡（跟 .marker 的置中位移一起），
+   用獨立的 scale 屬性會連置中的位移一起放大，光圈就跑到左上角 */
 @keyframes ring-pulse {
   from {
     opacity: 1;
-    scale: 1;
+    transform: translate(-50%, -50%) scale(calc(1 / var(--z, 1)));
   }
   to {
     opacity: 0;
-    scale: 1.8;
+    transform: translate(-50%, -50%) scale(calc(1.8 / var(--z, 1)));
   }
 }
 
@@ -788,12 +790,11 @@
 @keyframes star-drop {
   from {
     opacity: 0;
-    translate: 0 -4em;
-    scale: 1.6;
+    transform: translate(-50%, calc(-50% - 4em)) scale(calc(1.6 / var(--z, 1)));
   }
   70% {
     opacity: 1;
-    translate: 0 0.3em;
+    transform: translate(-50%, calc(-50% + 0.3em)) scale(calc(1 / var(--z, 1)));
   }
 }
 

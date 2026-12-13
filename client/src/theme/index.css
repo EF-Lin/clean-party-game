@@ -14,24 +14,28 @@
  *   components.css                按鈕、分頁、面板、排行榜…    美編風格
  *   map.css                       平面圖、樓層分頁、地圖標記   平面圖
  *   ../animations/roulette.css    俄羅斯輪盤                   美編風格
+ *   ../animations/geode.css       老胡敲晶洞（抽人）           美編風格
  *   player.css                    玩家畫面（手機）             玩家
  *   screen.css                    投影畫面                     投影
  *   admin.css                     管理畫面                     管理員
+ *   themes.css                    只屬於某一套主題的裝飾       美編風格
  *   ../styleguide/styleguide.css  樣式預覽頁 /styleguide       美編風格
  *   states.css                    停用、處理中（一定最優先）   美編風格
  *
  * 新增樣式檔時：在下面的 @layer 清單加上名字，再加一行 @import。
  */
 
-@layer tokens, base, components, map, roulette, player, screen, admin, styleguide, states;
+@layer tokens, base, components, map, roulette, player, screen, admin, themes, styleguide, states;
 
 @import "./tokens.css" layer(tokens);
 @import "./base.css" layer(base);
 @import "./components.css" layer(components);
 @import "./map.css" layer(map);
 @import "../animations/roulette.css" layer(roulette);
+@import "../animations/geode.css" layer(roulette);
 @import "./player.css" layer(player);
 @import "./screen.css" layer(screen);
 @import "./admin.css" layer(admin);
+@import "./themes.css" layer(themes);
 @import "../styleguide/styleguide.css" layer(styleguide);
 @import "./states.css" layer(states);

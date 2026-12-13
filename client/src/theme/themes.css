@@ -1,0 +1,1000 @@
+/*
+ * 主題專屬的外觀：只在某一套主題出現的裝飾（主題開關見 theme.ts）。
+ * 負責：美編風格。由 client/src/theme/index.css 載入，排在各畫面的樣式之後，所以蓋得過它們。
+ *
+ * 配色不寫在這裡：兩套主題的顏色都在 tokens.css。
+ * 這裡只管「這個裝飾在另一套主題要藏起來／換掉」。
+ */
+
+/* ───── 地質主題：藏起投影大廳的聖誕裝飾 ───── */
+
+/* 聖誕插畫（雪花、樹、聖誕老人、麋鹿、雪人） */
+:root:not([data-theme="christmas"]) .lobby-illustrations {
+  display: none;
+}
+
+/* 上下的針織紋飾條：換成兩條岩層色的細線 */
+:root:not([data-theme="christmas"]) .lobby::before,
+:root:not([data-theme="christmas"]) .lobby::after {
+  height: var(--px);
+  background: var(--color-knit-trim);
+}
+
+/* 投影整頁的酒紅漸層 → 透明，露出後面的岩層背景 */
+:root:not([data-theme="christmas"]) .page.screen {
+  background: transparent;
+}
+
+/* 地質主題用到的小圖（像素 SVG）：地震波、頭燈 */
+:root[data-theme="geology"] {
+  --seismic: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 8' shape-rendering='crispEdges' fill='%23d4dcd6'><rect x='0' y='4' width='1' height='1'/><rect x='1' y='4' width='1' height='1'/><rect x='2' y='4' width='1' height='1'/><rect x='3' y='3' width='1' height='2'/><rect x='4' y='3' width='1' height='3'/><rect x='5' y='4' width='1' height='2'/><rect x='6' y='4' width='1' height='1'/><rect x='7' y='2' width='1' height='3'/><rect x='8' y='2' width='1' height='5'/><rect x='9' y='1' width='1' height='6'/><rect x='10' y='1' width='1' height='7'/><rect x='11' y='3' width='1' height='5'/><rect x='12' y='3' width='1' height='3'/><rect x='13' y='4' width='1' height='2'/><rect x='14' y='4' width='1' height='1'/><rect x='15' y='4' width='1' height='1'/><rect x='16' y='4' width='1' height='1'/><rect x='17' y='4' width='1' height='1'/><rect x='18' y='3' width='1' height='2'/><rect x='19' y='3' width='1' height='3'/><rect x='20' y='4' width='1' height='2'/><rect x='21' y='2' width='1' height='3'/><rect x='22' y='2' width='1' height='5'/><rect x='23' y='4' width='1' height='3'/><rect x='24' y='4' width='1' height='1'/><rect x='25' y='4' width='1' height='1'/><rect x='26' y='3' width='1' height='2'/><rect x='27' y='3' width='1' height='3'/><rect x='28' y='4' width='1' height='2'/><rect x='29' y='4' width='1' height='1'/><rect x='30' y='4' width='1' height='1'/><rect x='31' y='4' width='1' height='1'/></svg>");
+  --headlamp: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 15 7' shape-rendering='crispEdges'><rect x='4' y='0' width='1' height='1' fill='%2306090b'/><rect x='5' y='0' width='1' height='1' fill='%2306090b'/><rect x='6' y='0' width='1' height='1' fill='%2306090b'/><rect x='7' y='0' width='1' height='1' fill='%2306090b'/><rect x='2' y='1' width='1' height='1' fill='%2306090b'/><rect x='3' y='1' width='1' height='1' fill='%2306090b'/><rect x='4' y='1' width='1' height='1' fill='%23eef0e6'/><rect x='5' y='1' width='1' height='1' fill='%23eef0e6'/><rect x='6' y='1' width='1' height='1' fill='%23eef0e6'/><rect x='7' y='1' width='1' height='1' fill='%23eef0e6'/><rect x='8' y='1' width='1' height='1' fill='%2306090b'/><rect x='9' y='1' width='1' height='1' fill='%2306090b'/><rect x='0' y='2' width='1' height='1' fill='%2306090b'/><rect x='1' y='2' width='1' height='1' fill='%2306090b'/><rect x='2' y='2' width='1' height='1' fill='%23eef0e6'/><rect x='3' y='2' width='1' height='1' fill='%23ffd24a'/><rect x='4' y='2' width='1' height='1' fill='%23ffd24a'/><rect x='5' y='2' width='1' height='1' fill='%23ffd24a'/><rect x='6' y='2' width='1' height='1' fill='%23ffd24a'/><rect x='7' y='2' width='1' height='1' fill='%23ffd24a'/><rect x='8' y='2' width='1' height='1' fill='%23ffd24a'/><rect x='9' y='2' width='1' height='1' fill='%23eef0e6'/><rect x='10' y='2' width='1' height='1' fill='%2306090b'/><rect x='11' y='2' width='1' height='1' fill='%2306090b'/><rect x='0' y='3' width='1' height='1' fill='%2306090b'/><rect x='1' y='3' width='1' height='1' fill='%23eef0e6'/><rect x='2' y='3' width='1' height='1' fill='%23ffd24a'/><rect x='3' y='3' width='1' height='1' fill='%23ffd24a'/><rect x='4' y='3' width='1' height='1' fill='%23ffd24a'/><rect x='5' y='3' width='1' height='1' fill='%23eef0e6'/><rect x='6' y='3' width='1' height='1' fill='%23eef0e6'/><rect x='7' y='3' width='1' height='1' fill='%23ffd24a'/><rect x='8' y='3' width='1' height='1' fill='%23ffd24a'/><rect x='9' y='3' width='1' height='1' fill='%23ffd24a'/><rect x='10' y='3' width='1' height='1' fill='%23eef0e6'/><rect x='11' y='3' width='1' height='1' fill='%2306090b'/><rect x='0' y='4' width='1' height='1' fill='%2306090b'/><rect x='1' y='4' width='1' height='1' fill='%2306090b'/><rect x='2' y='4' width='1' height='1' fill='%23eef0e6'/><rect x='3' y='4' width='1' height='1' fill='%23ffd24a'/><rect x='4' y='4' width='1' height='1' fill='%23ffd24a'/><rect x='5' y='4' width='1' height='1' fill='%23ffd24a'/><rect x='6' y='4' width='1' height='1' fill='%23ffd24a'/><rect x='7' y='4' width='1' height='1' fill='%23ffd24a'/><rect x='8' y='4' width='1' height='1' fill='%23ffd24a'/><rect x='9' y='4' width='1' height='1' fill='%23eef0e6'/><rect x='10' y='4' width='1' height='1' fill='%2306090b'/><rect x='11' y='4' width='1' height='1' fill='%2306090b'/><rect x='2' y='5' width='1' height='1' fill='%2306090b'/><rect x='3' y='5' width='1' height='1' fill='%2306090b'/><rect x='4' y='5' width='1' height='1' fill='%23eef0e6'/><rect x='5' y='5' width='1' height='1' fill='%23eef0e6'/><rect x='6' y='5' width='1' height='1' fill='%23eef0e6'/><rect x='7' y='5' width='1' height='1' fill='%23eef0e6'/><rect x='8' y='5' width='1' height='1' fill='%2306090b'/><rect x='9' y='5' width='1' height='1' fill='%2306090b'/><rect x='4' y='6' width='1' height='1' fill='%2306090b'/><rect x='5' y='6' width='1' height='1' fill='%2306090b'/><rect x='6' y='6' width='1' height='1' fill='%2306090b'/><rect x='7' y='6' width='1' height='1' fill='%2306090b'/><rect x='12' y='2' width='1' height='3' fill='%23ffd24a' opacity='0.6'/><rect x='13' y='1' width='1' height='5' fill='%23ffd24a' opacity='0.39999999999999997'/><rect x='14' y='0' width='1' height='7' fill='%23ffd24a' opacity='0.19999999999999996'/></svg>");
+}
+
+/* ═════════ 地質主題：投影畫面的 RPG 外觀 ═════════
+ * 只改外觀，不改投影畫面的程式。選擇器都以 :root[data-theme="geology"] 開頭。
+ */
+
+/* ───── 出題：標題列加上「第 3 層｜逆衝斷層帶」（文字由 GeoLayer 寫進 --geo-layer） ───── */
+
+:root[data-theme="geology"] .question-show header > span:first-child::after {
+  content: var(--geo-layer, none);
+  padding: 0.05em 0.5em;
+  color: var(--color-on-signal);
+  background: var(--color-signal);
+  box-shadow: 0 0 0 calc(var(--px) / 2) var(--color-ink);
+}
+
+/* 標題列下緣：一條地震波（最後 5 秒抖起來） */
+:root[data-theme="geology"] .question-show header {
+  position: relative;
+}
+
+:root[data-theme="geology"] .question-show header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.4em;
+  z-index: 1;
+  background: var(--seismic) repeat-x left center / 4em 100%;
+  pointer-events: none;
+}
+
+:root[data-theme="geology"] .question-show:has(.countdown.urgent) header::after {
+  animation: seismic-jitter 200ms steps(2) infinite;
+}
+
+@keyframes seismic-jitter {
+  50% {
+    transform: translateY(calc(var(--px) * -1)) scaleY(1.6);
+  }
+}
+
+/* ───── 時間條 → 頭燈電量：黑底實心電池 ───── */
+
+:root[data-theme="geology"] .time-bar {
+  position: relative;
+  height: 0.75em;
+  margin: 0.35em 1.4em 0.35em 2.2em;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 var(--px) var(--color-paper-dim);
+  overflow: visible;
+}
+
+/* 電池正極的小凸起 */
+:root[data-theme="geology"] .time-bar::after {
+  content: "";
+  position: absolute;
+  right: calc(-0.4em - var(--px));
+  top: 25%;
+  width: 0.3em;
+  height: 50%;
+  background: var(--color-paper-dim);
+}
+
+/* 左邊的頭燈（像素小圖） */
+:root[data-theme="geology"] .time-bar::before {
+  content: "";
+  position: absolute;
+  left: -1.8em;
+  top: 50%;
+  width: 1.4em;
+  height: 1em;
+  translate: 0 -50%;
+  background: var(--headlamp) no-repeat center / contain;
+}
+
+/* ───── 揭曉：正解寫在黃色的野帳本上 ───── */
+
+:root[data-theme="geology"] .reveal-show .reveal-answer {
+  position: relative;
+  /* 上方留出「野帳本」標籤的高度，不要蓋到「正解」那一行 */
+  padding: 1.6em 0.7em 0.5em;
+  color: var(--color-on-signal);
+  background:
+    repeating-linear-gradient(180deg, transparent 0 1.35em, rgb(0 0 0 / 0.12) 0 calc(1.35em + var(--px))),
+    var(--color-signal);
+  box-shadow:
+    0 0 0 var(--px) var(--color-ink),
+    var(--drop);
+}
+
+:root[data-theme="geology"] .reveal-show .reveal-answer::before {
+  content: "野帳本";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 0 0.5em;
+  font-size: 0.75em;
+  color: var(--color-signal);
+  background: var(--color-signal-lo);
+  box-shadow: 0 var(--px) 0 var(--color-ink);
+}
+
+:root[data-theme="geology"] .reveal-show .reveal-answer .reveal-label,
+:root[data-theme="geology"] .reveal-show .reveal-answer .note {
+  color: var(--color-on-signal);
+}
+
+:root[data-theme="geology"] .reveal-show .reveal-answer .title {
+  color: var(--color-ink);
+  /* 深色字在黃紙上，不要預設標題的深色描邊（會變成重影） */
+  text-shadow: none;
+}
+
+/* ───── 揭曉：本題最佳裝在木頭標本箱裡 ───── */
+
+:root[data-theme="geology"] .reveal-best {
+  position: relative;
+  padding: 1.1em 0.6em 0.4em;
+  background: var(--color-ink);
+  box-shadow:
+    0 0 0 var(--px) var(--color-strata-4),
+    0 0 0 calc(2 * var(--px)) var(--color-ink);
+}
+
+:root[data-theme="geology"] .reveal-best > .reveal-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  padding: 0 0.5em;
+  font-size: 0.75em;
+  color: var(--color-paper);
+  background: var(--color-strata-4);
+}
+
+:root[data-theme="geology"] .reveal-best > .reveal-label::before {
+  content: "標本箱・";
+}
+
+/* ───── 排行榜：探勘值 HP 條（黑底、淺色框、實心填色） ───── */
+
+:root[data-theme="geology"] .screen .standings .bar {
+  background: var(--color-ink);
+  box-shadow: 0 0 0 calc(var(--px) / 2) var(--color-paper-dim);
+}
+
+/* 「本題 +多少」像傷害數字一樣跳出來 */
+:root[data-theme="geology"] .screen .standings .delta.on {
+  animation: damage-pop 500ms steps(5);
+}
+
+@keyframes damage-pop {
+  0% {
+    opacity: 0;
+    translate: 0 0.6em;
+    scale: 1.8;
+  }
+  60% {
+    opacity: 1;
+    translate: 0 -0.3em;
+  }
+}
+
+/* ═════════ GeoLayer（geologist/GeoLayer.tsx） ═════════ */
+
+.geo-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+/* 老胡＋對話框：固定在下面的角落 */
+.geo-guide {
+  position: absolute;
+  bottom: 0.6em;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.4em;
+  max-width: min(17em, 30%);
+}
+
+.geo-guide.left {
+  left: 0.8em;
+}
+
+.geo-guide.right {
+  right: 0.8em;
+  flex-direction: row-reverse;
+}
+
+.geo-guide-sprite svg {
+  display: block;
+  width: auto;
+  height: 5em;
+  shape-rendering: crispEdges;
+}
+
+.geo-guide-dialog {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: 0.4em;
+  font-size: 0.7em;
+}
+
+/* 大廳的標題、QR、各組在畫面中間；老胡在左下角，畫面太窄時不顯示對話框 */
+@container game-screen (max-aspect-ratio: 3/2) {
+  .geo-lobby .geo-guide-dialog {
+    display: none;
+  }
+}
+
+/* 地層柱：左邊一根，每一題一層，挖過的層亮起來 */
+.geo-column {
+  position: absolute;
+  left: 0.8em;
+  top: 50%;
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2em;
+  font-size: 0.7em;
+  color: var(--color-paper-dim);
+}
+
+.geo-column ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  width: 2.2em;
+  box-shadow: 0 0 0 var(--px) var(--color-ink);
+}
+
+.geo-column li {
+  position: relative;
+  height: max(0.5em, calc(var(--screen-height, 100dvh) * 0.5 / 12));
+  background: color-mix(in srgb, var(--strata) 35%, var(--color-night));
+}
+
+.geo-column li.dug {
+  background: var(--strata);
+}
+
+.geo-column-core {
+  background: color-mix(in srgb, #ff6a3d 30%, var(--color-night)) !important;
+}
+
+.geo-column-core.dug {
+  background: #ff6a3d !important;
+}
+
+/* 現在挖到這一層 */
+.geo-column-here {
+  position: absolute;
+  left: 100%;
+  top: 50%;
+  translate: 0.3em -50%;
+  font-size: 1.4em;
+  line-height: 1;
+  color: var(--color-signal);
+  animation: blink 800ms steps(2) infinite;
+}
+
+/* 地殼抬升！規模 X.X 地震！ */
+/* 放在右上角，不蓋住中間的「目前排名」標題 */
+.geo-quake {
+  position: absolute;
+  right: 1em;
+  top: 1.6em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.3em 1em;
+  color: var(--color-ink);
+  background: var(--color-signal);
+  box-shadow:
+    0 0 0 var(--px) var(--color-ink),
+    var(--drop);
+  animation: quake-in 900ms steps(9) both;
+}
+
+.geo-quake strong {
+  font-weight: normal;
+  font-size: 1.6em;
+}
+
+@keyframes quake-in {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  20% {
+    opacity: 1;
+    transform: scale(1.15) translateX(var(--px));
+  }
+  30% {
+    transform: scale(1) translateX(calc(var(--px) * -2));
+  }
+  40% {
+    transform: translateX(calc(var(--px) * 2));
+  }
+  50% {
+    transform: translateX(calc(var(--px) * -1));
+  }
+  60%,
+  100% {
+    transform: none;
+  }
+}
+
+/* 地震大震：超車時整個排行榜大晃一下；晶洞敲開（砰）時整個抽人畫面也晃 */
+.screen:has(.geo-quake) .standings-show {
+  animation: quake-big 600ms steps(1) both;
+}
+
+:root[data-theme="geology"] .screen .draw-show:has(.geode-done) {
+  animation: quake-big 480ms steps(1) both;
+}
+
+@keyframes quake-big {
+  0% {
+    transform: translate(calc(var(--px) * 3), calc(var(--px) * -2));
+  }
+  15% {
+    transform: translate(calc(var(--px) * -3), calc(var(--px) * 2));
+  }
+  30% {
+    transform: translate(calc(var(--px) * 2), calc(var(--px) * 2));
+  }
+  45% {
+    transform: translate(calc(var(--px) * -2), calc(var(--px) * -1));
+  }
+  60% {
+    transform: translate(var(--px), 0);
+  }
+  75%,
+  100% {
+    transform: none;
+  }
+}
+
+/* ═════════ 地質主題：手機（玩家畫面） ═════════
+ * 元件在 geologist/PlayerGeo.tsx；這裡的選擇器都以 :root[data-theme="geology"] 開頭，
+ * 或是 PlayerGeo 自己的 class（聖誕主題時那些元件根本不會出現）。
+ */
+
+/* ───── 狀態框（頂端名字列）：黑底、雙層框，像 RPG 的角色狀態 ───── */
+
+:root[data-theme="geology"] .player .me-bar {
+  align-items: center;
+  margin: var(--s-2) var(--s-2) 0;
+  padding: var(--s-2) var(--s-3);
+  background: var(--color-ink);
+  box-shadow:
+    0 0 0 var(--px) var(--color-paper),
+    0 0 0 calc(2 * var(--px)) var(--color-ink);
+}
+
+:root[data-theme="geology"] .player .me-bar > span:first-child::before {
+  content: "▶ ";
+  color: var(--color-signal);
+}
+
+/* ───── ▶ 游標：名單、分頁、樓層按鈕被選到時前面出現 ▶ ───── */
+
+:root[data-theme="geology"] .player .name-list button:is(:hover, :focus-visible):not(:disabled)::before,
+:root[data-theme="geology"] .player .tabs button.active::before {
+  content: "▶";
+  margin-right: 0.2em;
+  color: var(--color-signal);
+  animation: blink 800ms steps(2) infinite;
+}
+
+:root[data-theme="geology"] .player .tabs button.active::before {
+  color: inherit;
+}
+
+/* ───── 老胡＋對話框 ───── */
+
+.geo-phone-guide {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--s-2);
+  width: 100%;
+  max-width: 24rem;
+  margin-top: var(--s-4);
+  text-align: left;
+}
+
+.geo-phone-guide .geologist {
+  flex: none;
+}
+
+.geo-phone-guide .dialog {
+  flex: 1;
+  min-width: 0;
+  margin-bottom: var(--s-2);
+}
+
+/* ───── 稱號 ───── */
+
+.geo-title {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1em;
+  padding: var(--s-2) var(--s-4);
+  color: var(--color-on-signal);
+  background: var(--color-signal);
+  box-shadow:
+    0 0 0 var(--px) var(--color-ink),
+    var(--drop);
+  animation: title-in 500ms steps(5) both;
+}
+
+.geo-title strong {
+  font-weight: normal;
+  font-size: 1.25em;
+}
+
+.geo-title-label,
+.geo-title-note {
+  font-size: 0.85em;
+}
+
+/* 樓層錯、沒作答：灰掉 */
+.geo-title-floor,
+.geo-title-none {
+  color: var(--color-paper);
+  background: var(--color-panel);
+}
+
+@keyframes title-in {
+  0% {
+    opacity: 0;
+    scale: 0.4;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.1;
+  }
+}
+
+/* ───── 傾斜儀 ───── */
+
+.geo-clino {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin: 0;
+}
+
+.geo-clino svg {
+  width: 4.5rem;
+  height: 4.5rem;
+  overflow: visible;
+}
+
+.geo-clino-face {
+  fill: var(--color-ink);
+  stroke: var(--color-paper);
+  stroke-width: 1.5;
+}
+
+.geo-clino-tick {
+  stroke: var(--color-paper-dim);
+  stroke-width: 1.5;
+}
+
+.geo-clino-needle {
+  stroke: var(--color-signal);
+  stroke-width: 2.5;
+}
+
+.geo-clino-pin {
+  fill: var(--color-paper);
+}
+
+.geo-clino figcaption {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.geo-clino figcaption b {
+  font-weight: normal;
+  font-size: 1.5em;
+  color: var(--color-signal);
+}
+
+.geo-clino figcaption small {
+  color: var(--color-paper-dim);
+}
+
+/* ───── 裝備欄：狀態框裡的小圖示，出題時頭燈亮起來 ───── */
+
+.geo-gear {
+  display: inline-flex;
+  gap: 0.25em;
+  margin-left: auto;
+}
+
+.geo-gear > * {
+  opacity: 0.55;
+}
+
+.geo-gear > .on {
+  opacity: 1;
+  filter: drop-shadow(0 0 2px var(--color-signal));
+}
+
+/* ═════════ 投影：第 4 階段補完（GeoLayer 的關卡卡、轉場、營地、標本箱、片尾） ═════════ */
+
+/* ───── 岩層轉場：換畫面時，一片岩層由上往下刷過去 ───── */
+
+.geo-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--color-strata-1) 0 1.2em,
+    var(--color-strata-2) 0 2em,
+    var(--color-strata-3) 0 3.4em,
+    var(--color-ink) 0 3.6em,
+    var(--color-strata-4) 0 4.6em,
+    var(--color-strata-5) 0 5.8em
+  );
+  clip-path: inset(0 0 100% 0);
+  animation: strata-wipe 650ms steps(8) both;
+  pointer-events: none;
+}
+
+@keyframes strata-wipe {
+  0% {
+    clip-path: inset(0 0 100% 0);
+  }
+  45% {
+    clip-path: inset(0 0 0 0);
+  }
+  100% {
+    clip-path: inset(100% 0 0 0);
+  }
+}
+
+/* ───── 關卡開場卡：出題一開始，「第 3 層｜逆衝斷層帶」＋老胡快走經過 ───── */
+
+.geo-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  animation: stage-out 1900ms steps(1) both;
+}
+
+@keyframes stage-out {
+  0%,
+  88% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+.geo-stage-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.4em 2em;
+  color: var(--color-paper);
+  background: var(--color-ink);
+  box-shadow:
+    0 0 0 var(--px) var(--color-paper),
+    0 0 0 calc(2 * var(--px)) var(--color-ink),
+    var(--drop);
+  animation: stage-in 400ms steps(4) both;
+}
+
+.geo-stage-no {
+  font-size: 1.1em;
+  color: var(--color-signal);
+}
+
+.geo-stage-card strong {
+  font-weight: normal;
+  font-size: 2.2em;
+}
+
+@keyframes stage-in {
+  from {
+    clip-path: inset(0 50%);
+  }
+  to {
+    clip-path: inset(0 0);
+  }
+}
+
+/* 老胡從左快走到右（走路的殘影是 Geologist 自己畫的） */
+.geo-stage-walker {
+  align-self: stretch;
+  margin-top: 0.5em;
+  animation: walk-across 1700ms steps(17) both;
+}
+
+@keyframes walk-across {
+  from {
+    transform: translateX(-10%);
+  }
+  to {
+    transform: translateX(105%);
+  }
+}
+
+/* ───── 排行榜前三名的海灘球徽章（顏色在 GeoLayer 的 setBadges） ───── */
+
+:root[data-theme="geology"] .screen .standings-stage li:not(.hidden) .rank::before {
+  content: "";
+  position: absolute;
+  left: -1.5em;
+  top: 50%;
+  width: 1.2em;
+  height: 1.2em;
+  translate: 0 -50%;
+  background: no-repeat center / contain;
+}
+
+:root[data-theme="geology"] .screen .standings-stage li[style*="--i: 0;"]:not(.hidden) .rank::before {
+  background-image: var(--bb-1);
+}
+
+:root[data-theme="geology"] .screen .standings-stage li[style*="--i: 1;"]:not(.hidden) .rank::before {
+  background-image: var(--bb-2);
+}
+
+:root[data-theme="geology"] .screen .standings-stage li[style*="--i: 2;"]:not(.hidden) .rank::before {
+  background-image: var(--bb-3);
+}
+
+/* ───── 傷害數字：揭曉時「本題最佳」的分數、抽人敲開時的分數，像打怪的數字跳出來 ───── */
+
+:root[data-theme="geology"] .reveal-best li .pts {
+  display: inline-block;
+  color: var(--color-signal);
+  animation: damage-pop 500ms steps(5) both;
+  animation-delay: 2.2s;
+}
+
+:root[data-theme="geology"] .reveal-best li:nth-child(2) .pts {
+  animation-delay: 2.45s;
+}
+
+:root[data-theme="geology"] .reveal-best li:nth-child(3) .pts {
+  animation-delay: 2.7s;
+}
+
+:root[data-theme="geology"] .screen .draw-current .big-score:not(.invisible) {
+  color: var(--color-signal);
+  animation: damage-pop 500ms steps(5) both;
+}
+
+/* ───── 野外營地：排行榜左下角的帳篷和營火 ───── */
+
+.geo-camp {
+  position: absolute;
+  left: 0.8em;
+  bottom: 0.4em;
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3em;
+}
+
+.geo-camp svg {
+  display: block;
+}
+
+.geo-camp-fire {
+  filter: drop-shadow(0 0 6px #ffb02e);
+}
+
+/* ───── 標本箱：總結算左下角，冠軍揭曉時打開 ───── */
+
+.geo-chest {
+  position: absolute;
+  left: 1em;
+  bottom: 0.6em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.geo-chest svg {
+  display: block;
+}
+
+.geo-chest:not(.open) {
+  animation: chest-wobble 1.6s steps(1) infinite;
+}
+
+@keyframes chest-wobble {
+  0%,
+  80% {
+    transform: none;
+  }
+  85% {
+    transform: rotate(-4deg);
+  }
+  90% {
+    transform: rotate(4deg);
+  }
+  95% {
+    transform: rotate(-2deg);
+  }
+}
+
+.geo-chest.open svg {
+  animation: chest-pop 500ms steps(5) both;
+}
+
+@keyframes chest-pop {
+  0% {
+    transform: translateY(0) scale(1);
+  }
+  40% {
+    transform: translateY(-0.5em) scale(1.15);
+  }
+}
+
+/* 打開時往上噴的亮點 */
+.geo-chest-sparks i {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  width: calc(var(--px) * 2);
+  height: calc(var(--px) * 2);
+  background: var(--color-signal);
+  animation: spark 1.2s steps(6) infinite;
+}
+
+.geo-chest-sparks i:nth-child(2) {
+  --sx: -2.5em;
+  animation-delay: 0.3s;
+  background: #e8f4f6;
+}
+
+.geo-chest-sparks i:nth-child(3) {
+  --sx: 2em;
+  animation-delay: 0.6s;
+  background: #9b6bd3;
+}
+
+.geo-chest-sparks i:nth-child(4) {
+  --sx: 0.8em;
+  animation-delay: 0.9s;
+  background: #d8b440;
+}
+
+@keyframes spark {
+  from {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--sx, -1em), -3em);
+  }
+}
+
+/* ───── 片尾：探勘紀錄 → 工作人員 → 老胡揮手 ───── */
+
+.geo-credits {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  color: var(--color-paper);
+  background: color-mix(in srgb, var(--color-ink) 92%, transparent);
+  animation: credits-in 800ms steps(4) both;
+}
+
+@keyframes credits-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* 結算表 */
+.geo-results {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5em;
+  max-width: 96%;
+}
+
+.geo-results h2 {
+  margin: 0;
+  font-weight: normal;
+  font-size: 1.8em;
+  color: var(--color-signal);
+}
+
+.geo-results table {
+  border-collapse: collapse;
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.geo-results th,
+.geo-results td {
+  padding: 0.2em 0.5em;
+  text-align: right;
+  font-weight: normal;
+  border-bottom: calc(var(--px) / 2) solid var(--color-panel-hi);
+}
+
+.geo-results thead th {
+  color: var(--color-paper-dim);
+}
+
+.geo-results tbody th {
+  text-align: left;
+  white-space: nowrap;
+}
+
+.geo-results td.void {
+  color: var(--color-paper-dim);
+}
+
+.geo-results td.total {
+  color: var(--color-signal);
+}
+
+/* 工作人員名單：由下往上捲 */
+.geo-roll {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.4em;
+  text-align: center;
+  animation: roll-up var(--roll, 22s) linear both;
+}
+
+.geo-roll h2 {
+  margin: 0;
+  font-weight: normal;
+  font-size: 2.4em;
+  color: var(--color-signal);
+}
+
+.geo-roll h3 {
+  margin: 0 0 0.3em;
+  font-weight: normal;
+  font-size: 0.9em;
+  color: var(--color-paper-dim);
+}
+
+.geo-roll p {
+  margin: 0;
+  font-size: 1.3em;
+}
+
+.geo-roll .geo-roll-thanks {
+  margin-top: 1em;
+  color: var(--color-signal);
+}
+
+@keyframes roll-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+/* 退休彩蛋：老胡快走進來、停下、揮手 */
+.geo-farewell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8em;
+}
+
+.geo-farewell-walker {
+  animation: walk-in 1400ms steps(14) both;
+}
+
+.geo-farewell-walker.arrived {
+  animation: none;
+}
+
+@keyframes walk-in {
+  from {
+    transform: translateX(-60vw);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.geo-farewell-dialog {
+  min-width: 14em;
+  font-size: 1.2em;
+}
+
+.geo-farewell-end {
+  margin: 0.4em 0 0;
+  font-size: 1.1em;
+  color: var(--color-paper-dim);
+  animation: credits-in 1.5s steps(5) 2.5s both;
+}
+
+/* 減少動態效果：不刷轉場、不播走路、不捲動，直接顯示 */
+:root[data-motion="reduce"] .geo-roll {
+  animation: none;
+  justify-content: center;
+}
+
+:root[data-motion="reduce"] :is(.geo-stage, .geo-stage-card, .geo-stage-walker, .geo-farewell-walker, .geo-chest) {
+  animation: none;
+}
+
+/* ═════════ 地質主題：地圖上的圖釘換成地質鎚 ═════════
+ * 只改地質主題的外觀，不動 FloorMap.tsx 和 map.css。
+ * 鎚柄的尖端（最下面那一點）就是點下去的位置；鎚柄上綁一面組別色的小旗子。
+ * 想改鎚子的樣子：改下面 --geo-hammer 的圖（13 × 16 格的像素圖）。
+ */
+
+:root[data-theme="geology"] {
+  --geo-hammer: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 13 16' shape-rendering='crispEdges'%3E%3Crect x='0' y='0' width='10' height='1' fill='%2306090b'/%3E%3Crect x='0' y='1' width='1' height='1' fill='%2306090b'/%3E%3Crect x='1' y='1' width='8' height='1' fill='%239aa5ab'/%3E%3Crect x='9' y='1' width='1' height='1' fill='%235d686e'/%3E%3Crect x='10' y='1' width='2' height='1' fill='%2306090b'/%3E%3Crect x='0' y='2' width='1' height='1' fill='%2306090b'/%3E%3Crect x='1' y='2' width='11' height='1' fill='%235d686e'/%3E%3Crect x='12' y='2' width='1' height='1' fill='%2306090b'/%3E%3Crect x='0' y='3' width='6' height='1' fill='%2306090b'/%3E%3Crect x='6' y='3' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='3' width='4' height='1' fill='%2306090b'/%3E%3Crect x='5' y='4' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='4' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='4' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='5' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='5' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='5' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='6' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='6' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='6' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='7' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='7' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='7' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='8' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='8' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='8' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='9' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='9' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='9' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='10' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='10' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='10' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='11' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='11' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='11' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='12' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='12' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='12' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='13' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='13' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='13' width='1' height='1' fill='%2306090b'/%3E%3Crect x='5' y='14' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='14' width='1' height='1' fill='%238a5a34'/%3E%3Crect x='7' y='14' width='1' height='1' fill='%2306090b'/%3E%3Crect x='6' y='15' width='1' height='1' fill='%2306090b'/%3E%3C/svg%3E");
+}
+
+:root[data-theme="geology"] .marker-pin {
+  width: 26px;
+  height: 32px;
+  border: 0;
+  clip-path: none;
+  background: var(--geo-hammer) no-repeat center / 100% 100%;
+  image-rendering: pixelated;
+  filter: drop-shadow(1px 1px 0 rgb(0 0 0 / 0.35));
+}
+
+/* 組別色的小旗子，綁在鎚柄上 */
+:root[data-theme="geology"] .marker-pin::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  top: 10px;
+  width: 9px;
+  height: 7px;
+  background: var(--c);
+  box-shadow: 0 0 0 2px var(--color-ink);
+}

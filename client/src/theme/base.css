@@ -25,14 +25,22 @@ body,
 
 body {
   background-color: var(--color-night);
-  /* 2 色網點底紋，像素遊戲的背景感 */
-  background-image: conic-gradient(
-    var(--color-night-dither) 25%,
-    transparent 0 50%,
-    var(--color-night-dither) 0 75%,
-    transparent 0
+  /*
+   * 岩層背景：由 backdrop.ts 畫好放進 --backdrop（地層、構造、化石、礦物）。
+   * 還沒畫好之前先用 2 色網點底紋。
+   */
+  background-image: var(
+    --backdrop,
+    conic-gradient(
+      var(--color-night-dither) 25%,
+      transparent 0 50%,
+      var(--color-night-dither) 0 75%,
+      transparent 0
+    )
   );
-  background-size: 8px 8px;
+  background-size: var(--backdrop-size, 8px 8px);
+  background-position: top left;
+  background-attachment: fixed;
   color: var(--color-paper);
   font-family: var(--font-body);
   font-size: var(--fs-body);
@@ -42,11 +50,6 @@ body {
   overflow-wrap: break-word;
   -webkit-font-smoothing: none;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* 投影：網點底紋在投影機上遠看會出現波紋，改成純色 */
-body:has(.page.screen) {
-  background-image: none;
 }
 
 /*
