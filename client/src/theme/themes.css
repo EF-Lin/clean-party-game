@@ -664,16 +664,25 @@
   }
 }
 
-/* ───── 排行榜前三名的海灘球徽章（顏色在 GeoLayer 的 setBadges） ───── */
+/* ───── 排行榜前三名的海灘球徽章（顏色在 GeoLayer 的 setBadges） ─────
+ * 徽章放在名次格子裡、「#1」的左邊，不再往外凸（以前太貼名次、也太靠近左邊地層柱）。
+ * 名次欄因此加寬 1.4em；第 4、5 名留同樣寬的空位，讓「#」對齊。
+ */
 
-:root[data-theme="geology"] .screen .standings-stage li:not(.hidden) .rank::before {
+:root[data-theme="geology"] .screen .standings-stage li {
+  grid-template-columns: 4.4em 5.5em minmax(0, 1fr) 5.5em 5em;
+}
+
+:root[data-theme="geology"] .screen .final-show .standings-stage li {
+  grid-template-columns: 4.4em 5.5em minmax(0, 1fr) 5.5em;
+}
+
+:root[data-theme="geology"] .screen .standings-stage li .rank::before {
   content: "";
-  position: absolute;
-  left: -1.5em;
-  top: 50%;
-  width: 1.2em;
-  height: 1.2em;
-  translate: 0 -50%;
+  flex: none;
+  width: 1.1em;
+  height: 1.1em;
+  margin-right: 0.3em;
   background: no-repeat center / contain;
 }
 
@@ -695,15 +704,16 @@
   display: inline-block;
   color: var(--color-signal);
   animation: damage-pop 500ms steps(5) both;
-  animation-delay: 2.2s;
+  /* 本題最佳在五組代表都揭曉完才掛上去，所以從 0 起算，一個接一個跳出來 */
+  animation-delay: 0.15s;
 }
 
 :root[data-theme="geology"] .reveal-best li:nth-child(2) .pts {
-  animation-delay: 2.45s;
+  animation-delay: 0.4s;
 }
 
 :root[data-theme="geology"] .reveal-best li:nth-child(3) .pts {
-  animation-delay: 2.7s;
+  animation-delay: 0.65s;
 }
 
 :root[data-theme="geology"] .screen .draw-current .big-score:not(.invisible) {
@@ -998,16 +1008,157 @@
   filter: drop-shadow(1px 1px 0 rgb(0 0 0 / 0.35));
 }
 
-/* 組別色的小旗子，綁在鎚柄上 */
+/* 組別色的小旗子，綁在鎚柄上（用百分比，鎚子放大時旗子跟著放大） */
 :root[data-theme="geology"] .marker-pin::after {
   content: "";
   position: absolute;
-  left: 14px;
-  top: 10px;
-  width: 9px;
-  height: 7px;
+  left: 54%;
+  top: 31%;
+  width: 35%;
+  height: 22%;
   background: var(--c);
   box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+/* 揭曉時各組代表的鎚子是主角：大一號，旗子的黑框也加粗 */
+:root[data-theme="geology"] .reveal-map .marker-pin.reveal-rep {
+  width: 2em;
+  height: 2.45em;
+  filter: drop-shadow(0.12em 0.12em 0 rgb(0 0 0 / 0.4));
+}
+
+:root[data-theme="geology"] .reveal-map .marker-pin.reveal-rep::after {
+  box-shadow: 0 0 0 0.12em var(--color-ink);
+}
+
+/* 代表頭上的分數牌：鎚子變高了，牌子跟著往上，不蓋到鎚頭 */
+:root[data-theme="geology"] .reveal-map .rep-score::after {
+  bottom: 2.7em;
+}
+
+/* ═════════ 投影 P1 新元件的地質造型 ═════════
+ * 揭曉：右側各組代表 = 岩芯樣本盒（左邊一截組色岩芯，還沒揭曉的是灰灰的未敲開岩芯）；
+ *       地圖上代表的分數牌 = 插在地上的測量標籤（下面有尖角指向鎚子）；組色虛線 = 方格測線。
+ * 抽人：各組名牌 = 標本牌，名字前面有一顆小石頭（還沒抽是灰石頭、抽籤中閃動、抽到變成組色晶體）。
+ * 知識王（聖誕風格）的元件不在這裡：知識王階段不出現地質元素。
+ */
+
+/* ───── 揭曉：岩芯樣本盒 ───── */
+
+:root[data-theme="geology"] .reveal-reps li {
+  --core: color-mix(in srgb, var(--c) 30%, var(--color-strata-3));
+  border-left: 0;
+  padding-left: 0.85em;
+  background:
+    /* 岩芯：上下交錯的兩種顏色（像一層一層的沉積） */
+    repeating-linear-gradient(180deg, var(--core) 0 0.35em, color-mix(in srgb, var(--core) 60%, var(--color-ink)) 0 0.7em) left /
+      0.4em 100% no-repeat,
+    /* 岩芯和標籤之間的黑框 */
+    linear-gradient(var(--color-ink), var(--color-ink)) 0.4em 0 / var(--px) 100% no-repeat,
+    color-mix(in srgb, var(--color-ink) 70%, transparent);
+  box-shadow:
+    inset 0 var(--px) 0 rgb(255 255 255 / 0.08),
+    inset 0 calc(-1 * var(--px)) 0 rgb(0 0 0 / 0.4);
+}
+
+/* 揭曉了：岩芯變成組色 */
+:root[data-theme="geology"] .reveal-reps li.on {
+  --core: var(--c);
+}
+
+/* 正在揭曉的那一組：底色帶組色，分數像打怪的傷害數字跳出來 */
+:root[data-theme="geology"] .reveal-reps li.now {
+  background:
+    repeating-linear-gradient(180deg, var(--core) 0 0.35em, color-mix(in srgb, var(--core) 60%, var(--color-ink)) 0 0.7em) left /
+      0.4em 100% no-repeat,
+    linear-gradient(var(--color-ink), var(--color-ink)) 0.4em 0 / var(--px) 100% no-repeat,
+    color-mix(in srgb, var(--c) 35%, var(--color-ink));
+}
+
+:root[data-theme="geology"] .reveal-reps li.now .pts b {
+  animation: damage-pop 500ms steps(5) 250ms both;
+}
+
+/* ───── 揭曉：地圖上的測量標籤 ───── */
+
+:root[data-theme="geology"] .reveal-map .rep-score::after {
+  box-shadow:
+    0 0 0 0.12em var(--c),
+    0 0 0 0.24em var(--color-ink);
+}
+
+/* 標籤下面的尖角，指向下面的鎚子 */
+:root[data-theme="geology"] .reveal-map .rep-score::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 2.3em;
+  width: 0.7em;
+  height: 0.45em;
+  translate: -50% 0;
+  background: var(--c);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  animation: score-pop 300ms steps(3) 250ms both;
+}
+
+/* 測線：方格點點，像野外拉的測繩 */
+:root[data-theme="geology"] .floor-map-line line.rep-line {
+  stroke-dasharray: 6 6;
+  stroke-linecap: butt;
+}
+
+/* ───── 抽人：標本牌 ───── */
+
+:root[data-theme="geology"] .draw-plates li {
+  background: color-mix(in srgb, var(--color-ink) 85%, transparent);
+  box-shadow:
+    0 0 0 0.12em var(--c),
+    0 0 0 0.24em var(--color-ink);
+}
+
+:root[data-theme="geology"] .draw-plates li.empty {
+  box-shadow:
+    0 0 0 0.12em color-mix(in srgb, var(--c) 45%, var(--color-ink)),
+    0 0 0 0.24em var(--color-ink);
+}
+
+/* 組名前的小石頭：八角形像素石塊 */
+:root[data-theme="geology"] :is(.draw-plates .grp, .draw-static)::before {
+  content: "";
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.3em;
+  vertical-align: -0.05em;
+  clip-path: polygon(25% 0, 75% 0, 100% 25%, 100% 75%, 75% 100%, 25% 100%, 0 75%, 0 25%);
+  /* 還沒抽：灰色石頭，左上一點亮面 */
+  background:
+    linear-gradient(var(--color-strata-2), var(--color-strata-2)) 25% 25% / 25% 25% no-repeat,
+    var(--color-strata-4);
+}
+
+/* 抽籤中：石頭閃動 */
+:root[data-theme="geology"] .draw-plates li.drawing .grp::before {
+  animation: blink 500ms steps(1) infinite;
+}
+
+/* 抽到了：敲開變成組色晶體（中間亮、外圈暗） */
+:root[data-theme="geology"] :is(.draw-plates li.in .grp, .draw-static)::before {
+  background:
+    linear-gradient(var(--color-paper), var(--color-paper)) 30% 30% / 20% 20% no-repeat,
+    radial-gradient(circle, var(--c) 0 45%, color-mix(in srgb, var(--c) 55%, var(--color-ink)) 46%);
+}
+
+/* 重新整理時直接顯示的中選者：同樣的標本牌框 */
+:root[data-theme="geology"] .draw-static {
+  box-shadow:
+    0 0 0 0.12em var(--c),
+    0 0 0 0.24em var(--color-ink);
+}
+
+:root[data-theme="geology"] .draw-static::before {
+  width: 0.7em;
+  height: 0.7em;
 }
 
 /* ═════════ 老胡隨機出場（geologist/GeoCameo.tsx） ═════════

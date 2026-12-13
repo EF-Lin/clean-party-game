@@ -898,21 +898,13 @@
 }
 
 /* 代表的大頭針：從上面掉下來；正在揭曉的那一組跳動 */
-/* 地質主題的圖釘是鎚子（themes.css，層級較後面）；代表的鎚子要放大，只能用 !important 蓋過 */
+/* 地質主題的鎚子尺寸寫在 themes.css 的「地質鎚圖釘」 */
 .reveal-map .marker-pin.reveal-rep {
-  width: 1.7em !important;
-  height: 2.1em !important;
+  width: 1.7em;
+  height: 2.1em;
   border-width: 0.22em;
   z-index: 5;
   animation: pin-drop 360ms steps(4) both;
-}
-
-/* 鎚柄上的組色小旗子跟著放大 */
-.reveal-map .marker-pin.reveal-rep::after {
-  left: 54% !important;
-  top: 31% !important;
-  width: 36% !important;
-  height: 22% !important;
 }
 
 .reveal-map .marker-pin.reveal-rep.now {
@@ -988,19 +980,6 @@
     opacity: 0;
     translate: 0 0.5em;
   }
-}
-
-/* 本題最佳現在在各組揭曉完才出現：themes.css 的「傷害數字」原本延遲 2.2 秒起跳，這裡縮短（themes 層在後面，只能用 !important） */
-.reveal-show .reveal-best li .pts {
-  animation-delay: 0.15s !important;
-}
-
-.reveal-show .reveal-best li:nth-child(2) .pts {
-  animation-delay: 0.4s !important;
-}
-
-.reveal-show .reveal-best li:nth-child(3) .pts {
-  animation-delay: 0.65s !important;
 }
 
 /* 右邊：各組代表與全組得分（主角，字放大）。欄寬用 subgrid 讓五列對齊 */

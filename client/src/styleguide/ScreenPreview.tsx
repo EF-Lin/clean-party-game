@@ -1,11 +1,11 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { GROUPS, type GroupId } from "../../../shared/config.ts";
 import type { Phase, ScreenView } from "../../../shared/types.ts";
-import { Geode } from "../animations/Geode.tsx";
 import { CAMEO_EVENT } from "../geologist/GeoCameo.tsx";
 import { Credits, GeoLayer } from "../geologist/GeoLayer.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { QuestionShow } from "../screen/QuestionShow.tsx";
+import { DrawShow } from "../screen/DrawShow.tsx";
 import { RevealShow } from "../screen/RevealShow.tsx";
 import { FinalShow, LeaderboardShow } from "../screen/StandingsShow.tsx";
 import { setBackdropIntensity } from "../theme/backdrop.ts";
@@ -36,7 +36,8 @@ const PHOTO =
 
 const NAMES = ["王小明", "陳怡君", "林志豪", "黃柏翰", "張雅婷", "李承恩", "吳佳穎", "劉冠廷"];
 
-function fakeView(phase: Phase, qIndex: number, finalRevealed: number): ScreenView {
+/** drawn = 抽人時已經抽到第幾組（5 = 代表到齊） */
+function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3): ScreenView {
   // 大三這題拿了高分，從第 3 名超車到第 2 名（排行榜會出現「地殼抬升！」）
   const totals: Record<GroupId, number> = { y1: 8200, y2: 12840, y3: 11500, y4: 11050, y5: 6400 };
   const deltas: Record<GroupId, number> = { y1: 1200, y2: 300, y3: 2800, y4: 450, y5: 900 };
@@ -76,21 +77,41 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number): ScreenVi
           }
         : null,
     draws:
-      phase === "draw"
-        ? [
-            {
-              seq: qIndex,
-              group: "y3",
+      phase === "reveal"
+        ? // 揭曉：五組代表的落點與分數（大四的代表猜錯樓層）
+          GROUPS.map((g, i) => {
+            const point =
+              i === 3
+                ? { floor: "3F" as const, x: 0.4, y: 0.5 }
+                : { floor: "2F" as const, x: [0.3, 0.62, 0.48, 0, 0.8][i], y: [0.3, 0.62, 0.7, 0, 0.35][i] };
+            return {
+              seq: 100 + i,
+              group: g.id,
               candidates: NAMES,
-              winnerId: "x",
-              winnerName: "林志豪",
-              score: 0,
-              winnerPoint: null,
-              winnerDistance: null,
+              winnerId: `rep-${i}`,
+              winnerName: NAMES[i % NAMES.length],
+              score: i === 3 ? 0 : [620, 900, 760, 0, 480][i],
+              winnerPoint: point,
+              winnerDistance: i === 3 ? -1 : 40,
               at: Date.now(),
               correct: null,
-            },
-          ]
+            };
+          })
+        : phase === "draw"
+        ? // 抽人：前面幾組早就抽完，最後一組正在敲晶洞（代表到齊時全部都早就抽完）
+          GROUPS.slice(0, drawn).map((g, i) => ({
+            seq: 200 + i,
+            group: g.id,
+            candidates: NAMES,
+            winnerId: i === 1 ? null : `rep-${i}`,
+            // 第 2 組沒人作答，看「（無人作答）」的名牌
+            winnerName: i === 1 ? null : NAMES[(i * 3) % NAMES.length],
+            score: 0,
+            winnerPoint: null,
+            winnerDistance: null,
+            at: i === drawn - 1 && drawn < GROUPS.length ? Date.now() : Date.now() - 60_000,
+            correct: null,
+          }))
         : [],
     standings: GROUPS.map((g) => ({ group: g.id, total: totals[g.id], rank: rank(g.id) })),
     lastRound: GROUPS.map((g) => ({ group: g.id, delta: deltas[g.id], prevRank: prevRank(g.id) })),
@@ -125,7 +146,12 @@ export function ScreenPreview() {
   useEffect(() => setBackdropIntensity(0.32), []);
   /** 假裝是地質知識王階段（新版伺服器的 stage 欄位）：地質元素應該全部不出現 */
   const [quiz, setQuiz] = useState(false);
-  const baseView = useMemo(() => fakeView(phase, qIndex, finalRevealed), [phase, qIndex, finalRevealed]);
+  /** 抽人畫面：抽到第幾組（5 = 代表到齊） */
+  const [drawn, setDrawn] = useState(3);
+  const baseView = useMemo(
+    () => fakeView(phase, qIndex, finalRevealed, drawn),
+    [phase, qIndex, finalRevealed, drawn],
+  );
   const view = quiz ? ({ ...baseView, stage: "quiz" as const }) : baseView;
 
   let body: React.ReactNode;
@@ -141,16 +167,7 @@ export function ScreenPreview() {
       body = <RevealShow key={`${qIndex}-${run}`} view={view} />;
       break;
     case "draw":
-      body = (
-        <main className="draw-show">
-          <section className="draw-current">
-            <h1 className="title big" style={{ color: groupColor("y3") }}>
-              {groupName("y3")}
-            </h1>
-            <Geode key={run} candidates={NAMES} winner="林志豪" color={groupColor("y3")} />
-          </section>
-        </main>
-      );
+      body = <DrawShow key={`${drawn}-${run}`} view={view} clockOffset={0} />;
       break;
     case "leaderboard":
       body = <LeaderboardShow key={`${qIndex}-${run}`} view={view} />;
@@ -209,6 +226,16 @@ export function ScreenPreview() {
         <button className={`small${quiz ? " active" : ""}`} onClick={() => setQuiz(!quiz)}>
           知識王階段
         </button>
+        {phase === "draw" && (
+          <select value={drawn} onChange={(e) => setDrawn(Number(e.target.value))} aria-label="抽到第幾組">
+            {[1, 2, 3, 4].map((n) => (
+              <option key={n} value={n}>
+                抽第 {n} 組
+              </option>
+            ))}
+            <option value={5}>代表到齊</option>
+          </select>
+        )}
         {(["run", "dash", "peek", "slash"] as const).map((k) => (
           <button key={k} className="small" onClick={() => window.dispatchEvent(new CustomEvent(CAMEO_EVENT, { detail: k }))}>
             {k === "run" ? "老胡快走" : k === "dash" ? "老胡衝刺" : k === "peek" ? "老胡探頭" : "老胡斜切"}
