@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Socket } from "socket.io-client";
-import { FLOORS, GROUPS, TIMING, type Floor, type GroupId } from "../../../shared/config.ts";
+import { FLOORS, GROUPS, MAP_ASPECT, TIMING, type Floor, type GroupId } from "../../../shared/config.ts";
 import type { MapPoint } from "../../../shared/scoring.ts";
-import type { DrawResult, PlayerView, SubmitAck } from "../../../shared/types.ts";
+import type { DrawResult, GroupStanding, PlayerView, RoundResult, SubmitAck } from "../../../shared/types.ts";
 import { ConnectionBar } from "../components/ConnectionBar.tsx";
 import { FloorMap, type Marker } from "../components/FloorMap.tsx";
 import { Standings } from "../components/Standings.tsx";
@@ -22,6 +22,8 @@ const ROULETTE_MARGIN = 300;
 const NUDGE_SECONDS = 10;
 /** 倒數剩幾秒時振動提醒（只有 Android 會震） */
 const BUZZ_SECONDS = 5;
+/** 放過一次圖釘就記住，之後的題目把操作說明縮短 */
+const MAP_HINT_KEY = "map-hint-seen";
 
 /** 玩家（手機）畫面 */
 export function PlayerApp() {
@@ -133,18 +135,50 @@ function useDrawShown(d: DrawResult | undefined, clockOffset: number): boolean {
   return useServerTimeReached(d ? d.at + TIMING.rouletteMs + ROULETTE_MARGIN : null, clockOffset) && !!d;
 }
 
+/** 條件第一次成立時振動一下（例如「你被抽中了」）；只有 Android 會震 */
+function useBuzzOnce(when: boolean, ms = 200) {
+  const done = useRef(false);
+  useEffect(() => {
+    if (when && !done.current) {
+      done.current = true;
+      buzz(ms);
+    }
+  }, [when, ms]);
+}
+
+/** 被抽中當代表：整個畫面換成組別色的框，遠遠就看得出來 */
+function pickedStyle(group: GroupId) {
+  return { "--g": groupColor(group) } as React.CSSProperties;
+}
+
 // ───────── 選名字 ─────────
+
+type RosterEntry = NonNullable<PlayerView["roster"]>[number];
+
+/** 名字依中文筆畫／英文字母排序 */
+const nameCollator = new Intl.Collator("zh-Hant-TW");
 
 function NamePicker({ socket, view, online }: { socket: Socket; view: PlayerView; online: boolean }) {
   const [group, setGroup] = useState<GroupId | null>(null);
   const [query, setQuery] = useState("");
-  const [picked, setPicked] = useState<{ id: string; name: string; group: GroupId } | null>(null);
+  const [picked, setPicked] = useState<RosterEntry | null>(null);
+  /** 點了「已被選走」的名字：顯示說明 */
+  const [takenInfo, setTakenInfo] = useState<RosterEntry | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
 
-  const list = (view.roster ?? []).filter(
-    (p) => (!group || p.group === group) && (!query || p.name.includes(query.trim())),
+  const q = query.trim().toLowerCase();
+  const searching = q !== "";
+  const roster = useMemo(
+    () => [...(view.roster ?? [])].sort((a, b) => nameCollator.compare(a.name, b.name)),
+    [view.roster],
   );
+  const list = roster.filter((p) => (!group || p.group === group) && (!searching || p.name.toLowerCase().includes(q)));
+  // 沒在搜尋時依組別分段（有選組別就只有那一段）；搜尋時直接列出結果，名字旁邊標組別
+  const sections = searching
+    ? null
+    : GROUPS.map((g) => ({ group: g.id, people: list.filter((p) => p.group === g.id) })).filter((s) => s.people.length);
 
   async function confirm() {
     if (!picked) return;
@@ -165,7 +199,11 @@ function NamePicker({ socket, view, online }: { socket: Socket; view: PlayerView
         <p>你是</p>
         <h1 className="title">{picked.name}</h1>
         <p style={{ color: groupColor(picked.group) }}>{groupName(picked.group)}</p>
-        <p className="hint">選定後就不能自己更改喔</p>
+        <p className="hint">
+          選錯了？按「不是」重選。
+          <br />
+          按下「對，是我！」之後就不能自己改，要改請找主持人。
+        </p>
         {error && <p className="error">{error}</p>}
         <div className="row">
           <button className="secondary" onClick={() => setPicked(null)} disabled={busy}>
@@ -179,15 +217,73 @@ function NamePicker({ socket, view, online }: { socket: Socket; view: PlayerView
     );
   }
 
+  if (takenInfo) {
+    return (
+      <main className="center taken-info">
+        <h1 className="title">{takenInfo.name}</h1>
+        <p>這個名字已經被另一支手機選走了。</p>
+        <div className="taken-help">
+          <p>
+            <b>如果這是你：</b>
+            可能是你之前用別的 App（例如 LINE、相機）開過這個網頁。回到那個 App 就能繼續玩；或請主持人幫你「解除綁定」。
+          </p>
+          <p>
+            <b>如果不是你：</b>
+            請選你自己的名字。
+          </p>
+        </div>
+        <button onClick={() => setTakenInfo(null)}>回到名單</button>
+      </main>
+    );
+  }
+
+  const nameButton = (p: RosterEntry) => (
+    <li key={p.id}>
+      <button
+        className={p.taken ? "taken" : undefined}
+        aria-disabled={p.taken || undefined}
+        onClick={() => (p.taken ? setTakenInfo(p) : setPicked(p))}
+        style={{ "--g": groupColor(p.group) } as React.CSSProperties}
+      >
+        <span className="name">{p.name}</span>
+        {searching && <span className="name-group">{groupName(p.group)}</span>}
+        {p.taken && <small>（已被選走）</small>}
+      </button>
+    </li>
+  );
+
   return (
     <main className="picker">
       <h2>你是誰？</h2>
-      <input
-        className="search"
-        placeholder="搜尋名字"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-      />
+      <div className="search-box">
+        <input
+          ref={searchRef}
+          className="search"
+          type="text"
+          placeholder="搜尋名字"
+          aria-label="搜尋名字"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          // 按鍵盤的「搜尋」收起鍵盤，才看得到結果
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+        />
+        {query && (
+          <button
+            className="search-clear"
+            aria-label="清除搜尋"
+            onClick={() => {
+              setQuery("");
+              searchRef.current?.focus();
+            }}
+          >
+            ×
+          </button>
+        )}
+      </div>
       <div className="tabs">
         <button className={group === null ? "active" : ""} onClick={() => setGroup(null)}>
           全部
@@ -202,21 +298,33 @@ function NamePicker({ socket, view, online }: { socket: Socket; view: PlayerView
           </button>
         ))}
       </div>
-      <ul className="name-list">
-        {list.map((p) => (
-          <li key={p.id}>
-            <button
-              disabled={p.taken}
-              onClick={() => setPicked(p)}
-              style={{ "--g": groupColor(p.group) } as React.CSSProperties}
-            >
-              {p.name}
-              {p.taken && <small>（已被選走）</small>}
-            </button>
-          </li>
-        ))}
-        {list.length === 0 && <li className="hint">找不到，請找主持人</li>}
-      </ul>
+      {sections ? (
+        sections.map((s) => (
+          <section key={s.group} className="name-section">
+            <h3 style={{ "--g": groupColor(s.group) } as React.CSSProperties}>
+              {groupName(s.group)}
+              <small>{s.people.length} 人</small>
+            </h3>
+            <ul className="name-list">{s.people.map(nameButton)}</ul>
+          </section>
+        ))
+      ) : (
+        <ul className="name-list">{list.map(nameButton)}</ul>
+      )}
+      {list.length === 0 && (
+        <div className="hint picker-empty">
+          {group && searching ? (
+            <>
+              {groupName(group)} 裡找不到「{query.trim()}」。
+              <button className="secondary small" onClick={() => setGroup(null)}>
+                在全部組別裡找
+              </button>
+            </>
+          ) : (
+            "找不到你的名字？請找主持人幫你加入。"
+          )}
+        </div>
+      )}
     </main>
   );
 }
@@ -230,8 +338,11 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
       <span>{me.name}</span>
       <span style={{ color: groupColor(me.group) }}>{groupName(me.group)}</span>
       {view.qIndex >= 0 && view.phase !== "final" && (
-        <span>
-          {view.stage === "quiz" ? "知識王" : ""}第 {view.qIndex + 1}/{view.qTotal} 題
+        <span className="me-q">
+          {view.stage === "quiz" ? "知識王" : ""}
+          <span className="me-q-word">第 </span>
+          {view.qIndex + 1}/{view.qTotal}
+          <span className="me-q-word"> 題</span>
         </span>
       )}
       <Gear view={view} />
@@ -303,14 +414,17 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
       body = <DrawStatus view={view} clockOffset={clockOffset} />;
       break;
     case "leaderboard":
-    case "final":
       body = (
         <main className="center">
-          <h2>{view.phase === "final" ? "最終結果" : "目前排名"}</h2>
+          <h2>目前排名</h2>
+          <MyStanding group={me.group} standings={view.standings} lastRound={view.lastRound} />
           <Standings standings={view.standings} highlight={me.group} />
-          <GeoGuide view={view} phase={view.phase === "final" ? "final" : "leaderboard"} />
+          <GeoGuide view={view} phase="leaderboard" />
         </main>
       );
+      break;
+    case "final":
+      body = <FinalResult view={view} />;
       break;
   }
 
@@ -350,11 +464,15 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
   const qIndexRef = useRef(view.qIndex);
   const buzzed = useRef(false);
   const online = socket.connected;
+  // 第一次作答看完整的操作說明；放過圖釘之後只留一行短的
+  const [hintSeen] = useState(() => localStorage.getItem(MAP_HINT_KEY) === "1");
 
   useEffect(() => cleanOldAttempts(id), [id]);
 
   useEffect(() => {
-    if (pin) localStorage.setItem(pinKey(id), JSON.stringify(pin));
+    if (!pin) return;
+    localStorage.setItem(pinKey(id), JSON.stringify(pin));
+    localStorage.setItem(MAP_HINT_KEY, "1");
   }, [pin, id]);
 
   // 快截止了還沒送出：振動一下（只有 Android 會震）
@@ -416,45 +534,69 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
     label = `送出（${pin.floor}）`;
   }
 
+  // 倒數條：剩餘時間佔整題時間的比例
+  const timeFrac = left !== null && view.timeLimit > 0 ? Math.min(1, left / view.timeLimit) : 0;
+
   return (
-    <main className="answering">
-      {pastGrace ? (
-        // 已經截止（通常是斷線中，還沒收到伺服器的「鎖定」）
-        <div className="countdown">{sending ? "已截止，連上後確認有沒有送到" : "時間到！"}</div>
-      ) : grace ? (
-        <div className="countdown urgent">{pin && !sending ? "最後機會，快送出！" : "時間到，等待鎖定…"}</div>
-      ) : (
-        <div className={`countdown ${left !== null && left <= 5 ? "urgent" : ""}`}>剩 {left ?? "-"} 秒</div>
-      )}
-      <div className="tabs floors">
-        {FLOORS.map((f) => (
-          <button
-            key={f}
-            className={`${floor === f ? "active" : ""} ${pin?.floor === f ? "has-pin" : ""}`}
-            style={{ "--pin": groupColor(view.me!.group) } as React.CSSProperties}
-            onClick={() => setFloor(f)}
-          >
-            {f}
-            {pin?.floor === f && <span className="visually-hidden">（圖釘在這層）</span>}
-          </button>
-        ))}
+    <main className="answering play" style={{ "--map-aspect": MAP_ASPECT } as React.CSSProperties}>
+      <div className="answer-top">
+        {pastGrace ? (
+          // 已經截止（通常是斷線中，還沒收到伺服器的「鎖定」）
+          <div className="countdown">{sending ? "已截止，連上後確認有沒有送到" : "時間到！"}</div>
+        ) : grace ? (
+          <div className="countdown urgent">{pin && !sending ? "最後機會，快送出！" : "時間到，等待鎖定…"}</div>
+        ) : (
+          <>
+            <div className={`countdown ${left !== null && left <= 5 ? "urgent" : ""}`}>剩 {left ?? "-"} 秒</div>
+            <div
+              className={`timebar ${left !== null && left <= 5 ? "urgent" : ""}`}
+              role="progressbar"
+              aria-label="剩餘時間"
+              aria-valuemin={0}
+              aria-valuemax={view.timeLimit}
+              aria-valuenow={left ?? 0}
+              style={{ "--left": timeFrac } as React.CSSProperties}
+            >
+              <span />
+            </div>
+          </>
+        )}
+        <div className="tabs floors">
+          {FLOORS.map((f) => (
+            <button
+              key={f}
+              className={`${floor === f ? "active" : ""} ${pin?.floor === f ? "has-pin" : ""}`}
+              style={{ "--pin": groupColor(view.me!.group) } as React.CSSProperties}
+              onClick={() => setFloor(f)}
+            >
+              {f}
+              {pin?.floor === f && <span className="visually-hidden">（圖釘在這層）</span>}
+            </button>
+          ))}
+        </div>
       </div>
-      <FloorMap
-        floor={floor}
-        zoomable
-        markers={markers}
-        onPick={(x, y) => !sending && setPin({ floor, x, y })}
-      />
-      <p className="hint">雙指縮放、拖曳移動，點一下放圖釘</p>
-      {error && <p className="error">{error}</p>}
-      <button
-        className={`submit ${nudge || (grace && unsent) ? "nudge" : ""} ${sending && !online ? "waiting-net" : ""}`}
-        disabled={!pin || sending || pastGrace}
-        aria-busy={sending}
-        onClick={submit}
-      >
-        {label}
-      </button>
+      <div className="answer-map">
+        <FloorMap
+          floor={floor}
+          zoomable
+          markers={markers}
+          onPick={(x, y) => !sending && setPin({ floor, x, y })}
+        />
+      </div>
+      <div className="answer-bottom">
+        <p className="hint">
+          {!hintSeen ? "雙指縮放、拖曳移動，點一下放圖釘" : pin ? "點別的地方可以移動圖釘" : "點地圖放圖釘"}
+        </p>
+        {error && <p className="error">{error}</p>}
+        <button
+          className={`submit ${nudge || (grace && unsent) ? "nudge" : ""} ${sending && !online ? "waiting-net" : ""}`}
+          disabled={!pin || sending || pastGrace}
+          aria-busy={sending}
+          onClick={submit}
+        >
+          {label}
+        </button>
+      </div>
     </main>
   );
 }
@@ -523,45 +665,142 @@ function MyResult({ view }: { view: PlayerView }) {
               : `${groupName(view.me!.group)} 這題沒人作答，0 分`}
         </p>
       )}
+      {r.note && <p className="reveal-note">{r.note}</p>}
       <Clinometer view={view} />
       <FieldTitle view={view} />
     </main>
   );
 }
 
-/** 抽人中：顯示我這組的結果（等投影的輪盤播完才公布） */
+/** 抽人中：顯示我這組的結果（等投影的輪盤播完才公布）；分數揭曉時才公布 */
 function DrawStatus({ view, clockOffset }: { view: PlayerView; clockOffset: number }) {
   const me = view.me!;
   const mine = view.draws.find((d) => d.group === me.group);
   const shown = useDrawShown(mine, clockOffset);
-  if (!mine || !shown)
-    return (
-      <main className="center">
+  const picked = shown && mine?.winnerId === me.id;
+  useBuzzOnce(picked);
+
+  let head: React.ReactNode;
+  if (!mine || !shown) {
+    head = (
+      <>
         <h1 className="title">抽籤中…</h1>
         <p>看前面的投影幕！</p>
-        <GeoGuide view={view} phase="draw" />
-      </main>
+      </>
     );
-  if (mine.winnerId === me.id) {
-    return (
-      <main className="center">
+  } else if (picked) {
+    head = (
+      <>
         <h1 className="title">你被抽中了！</h1>
         <p>你的分數就是 {groupName(me.group)} 這題的分數，揭曉時公布！</p>
-        <GeoGuide view={view} phase="cheer" />
-      </main>
+      </>
     );
+  } else if (mine.winnerName) {
+    head = (
+      <>
+        <p>這題由</p>
+        <h1 className="title">{mine.winnerName}</h1>
+        <p>代表 {groupName(me.group)}，分數揭曉時公布！</p>
+      </>
+    );
+  } else {
+    head = <h1 className="title">這題你們組沒人作答</h1>;
   }
+
   return (
-    <main className="center">
-      {mine.winnerName ? (
-        <>
-          <p>這題由</p>
-          <h1 className="title">{mine.winnerName}</h1>
-          <p>代表 {groupName(me.group)}，分數揭曉時公布！</p>
-        </>
+    <main className={`center${picked ? " picked" : ""}`} style={picked ? pickedStyle(me.group) : undefined}>
+      {head}
+      <DrawList view={view} clockOffset={clockOffset} />
+      <GeoGuide view={view} phase={picked ? "cheer" : "draw"} />
+    </main>
+  );
+}
+
+/** 各組抽到誰（每組等自己的輪盤播完才出現） */
+function DrawList({ view, clockOffset }: { view: PlayerView; clockOffset: number }) {
+  if (view.draws.length === 0) return null;
+  return (
+    <ul className="draw-list" aria-label="各組代表">
+      {view.draws.map((d) => (
+        <DrawRow key={d.seq} d={d} clockOffset={clockOffset} me={view.me!.group} />
+      ))}
+    </ul>
+  );
+}
+
+function DrawRow({ d, clockOffset, me }: { d: DrawResult; clockOffset: number; me: GroupId }) {
+  const shown = useDrawShown(d, clockOffset);
+  return (
+    <li className={d.group === me ? "me" : undefined} style={{ "--g": groupColor(d.group) } as React.CSSProperties}>
+      <span className="draw-group">{groupName(d.group)}</span>
+      <span className="draw-name">{shown ? d.winnerName ?? "（沒人作答）" : "抽籤中…"}</span>
+    </li>
+  );
+}
+
+/** 排行榜上方的一句話：我們組第幾名、這題拿幾分、名次變化、跟前一名差多少 */
+function MyStanding({
+  group,
+  standings,
+  lastRound,
+}: {
+  group: GroupId;
+  standings: GroupStanding[];
+  lastRound: RoundResult[] | null;
+}) {
+  const mine = standings.find((s) => s.group === group);
+  if (!mine) return null;
+  const round = lastRound?.find((r) => r.group === group);
+  const moved = round ? round.prevRank - mine.rank : 0;
+  // 比我們名次好的組裡，分數最接近的那組
+  const ahead = standings.filter((s) => s.total > mine.total).sort((a, b) => a.total - b.total)[0];
+  const behind = standings.filter((s) => s.total < mine.total).sort((a, b) => b.total - a.total)[0];
+  return (
+    <div className="my-standing" style={{ "--g": groupColor(group) } as React.CSSProperties}>
+      <p className="my-rank">
+        {groupName(group)} 目前第 <b>{mine.rank}</b> 名
+        {moved > 0 && <span className="rank-move up">↑{moved}</span>}
+        {moved < 0 && <span className="rank-move down">↓{-moved}</span>}
+      </p>
+      <p className="hint">
+        {round && `這題 +${round.delta.toLocaleString()} 分・`}
+        {ahead
+          ? `落後第 ${ahead.rank} 名 ${(ahead.total - mine.total).toLocaleString()} 分`
+          : behind
+            ? `領先第 ${behind.rank} 名 ${(mine.total - behind.total).toLocaleString()} 分`
+            : "大家同分！"}
+      </p>
+    </div>
+  );
+}
+
+/** 總結算：跟著投影一名一名揭曉（還沒揭曉的組藏起來，手機不能先爆雷） */
+function FinalResult({ view }: { view: PlayerView }) {
+  const me = view.me!;
+  const sorted = [...view.standings].sort((a, b) => a.rank - b.rank);
+  const n = sorted.length;
+  const myIndex = sorted.findIndex((s) => s.group === me.group);
+  const mine = sorted[myIndex];
+  const revealed = view.finalRevealed;
+  const myShown = myIndex >= n - revealed;
+  const champ = myShown && mine?.rank === 1;
+  useBuzzOnce(champ, 400);
+
+  return (
+    <main className={`center final${champ ? " picked champ" : ""}`} style={champ ? pickedStyle(me.group) : undefined}>
+      <h2>最終結果</h2>
+      {!mine ? null : myShown ? (
+        <div className="final-mine">
+          <p>{groupName(me.group)}</p>
+          <h1 className="title">{champ ? "冠軍！" : `第 ${mine.rank} 名`}</h1>
+          <p className="big-score">{mine.total.toLocaleString()} 分</p>
+        </div>
       ) : (
-        <h1 className="title">這題你們組沒人作答</h1>
+        <p className="final-wait">名次揭曉中… 看前面的投影幕！</p>
       )}
+      <Standings standings={view.standings} highlight={me.group} revealed={revealed} />
+      {revealed >= n && <p className="hint">謝謝參加掃除晚會，辛苦了！</p>}
+      <GeoGuide view={view} phase="final" />
     </main>
   );
 }
@@ -574,9 +813,11 @@ function QuizStatus({ view, clockOffset }: { view: PlayerView; clockOffset: numb
   const onStage = groups.includes(me.group);
   const mine = view.draws.find((d) => d.group === me.group);
   const shown = useDrawShown(mine, clockOffset);
+  const picked = onStage && shown && mine?.winnerId === me.id;
+  useBuzzOnce(picked);
 
   return (
-    <main className="center">
+    <main className={`center${picked ? " picked" : ""}`} style={picked ? pickedStyle(me.group) : undefined}>
       <h1 className="title">地質知識王</h1>
       <p>看前面的投影幕！</p>
       {groups.length === 0 ? (
@@ -609,9 +850,11 @@ function BoardStatus({ view, clockOffset }: { view: PlayerView; clockOffset: num
   const me = view.me!;
   const mine = view.draws.find((d) => d.group === me.group);
   const shown = useDrawShown(mine, clockOffset);
+  const picked = shown && mine?.winnerId === me.id;
+  useBuzzOnce(picked);
 
   return (
-    <main className="center">
+    <main className={`center${picked ? " picked" : ""}`} style={picked ? pickedStyle(me.group) : undefined}>
       <h1 className="title">黑板模式</h1>
       <p>這題每組派一位代表上台，在黑板上作答。看前面！</p>
       {!mine || !shown ? (
@@ -628,8 +871,15 @@ function BoardStatus({ view, clockOffset }: { view: PlayerView; clockOffset: num
       )}
       {view.phase === "reveal" && mine && view.reveal && (
         <>
-          <p>正解：{view.reveal.answerName}</p>
+          <p>正解：{view.reveal.answerName}（{view.reveal.answer.floor}）</p>
+          <div className="sent-map">
+            <FloorMap
+              floor={view.reveal.answer.floor}
+              markers={[{ x: view.reveal.answer.x, y: view.reveal.answer.y, color: "var(--color-signal)", kind: "star" }]}
+            />
+          </div>
           <p className="big-score">{mine.score.toLocaleString()} 分</p>
+          {view.reveal.note && <p className="reveal-note">{view.reveal.note}</p>}
         </>
       )}
     </main>
