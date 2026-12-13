@@ -9,6 +9,7 @@ import { setBackdropMap, setBackdropStructure } from "../theme/backdrop.ts";
 import { motionMode } from "../theme/motion.ts";
 import { useTheme } from "../theme/theme.ts";
 import { CREDITS } from "./credits.ts";
+import { GeoCameos } from "./GeoCameo.tsx";
 import { LINES, RETIREMENT_LINE, STRUCTURES, pickLine, structureFor } from "./lines.ts";
 
 /**
@@ -26,6 +27,7 @@ import { LINES, RETIREMENT_LINE, STRUCTURES, pickLine, structureFor } from "./li
  *   冠軍還沒揭曉前，老胡不會講出結果。冠軍揭曉一陣子後播片尾：探勘紀錄（結算表）→ 工作人員 →
  *   老胡快走進來、停下、揮手說退休台詞
  * - 出題、揭曉、抽人時不畫老胡，免得擋到照片和地圖（抽人動畫本身就有老胡）
+ * - 每個畫面都會不定時看到老胡從邊緣快走、衝刺、探頭（GeoCameo.tsx），但是在內容後面，不擋資訊
  *
  * 遊戲分兩個階段：地質知識王（stage = "quiz"，聖誕風格）與地質探勘（stage = "explore"）。
  * 知識王階段一律不畫；題號 qIndex 是「該階段的第幾題」，判斷換題要用「階段＋題號」。
@@ -92,10 +94,14 @@ export function GeoLayer({ view }: { view: ScreenView | null }) {
       break;
   }
   return (
-    <div className={`geo-layer geo-${view.phase}`} aria-hidden="true">
-      {content}
-      {wipe > 0 && <div key={`wipe-${wipe}`} className="geo-wipe" />}
-    </div>
+    <>
+      {/* 老胡隨機從邊緣跑過、探頭：放在投影內容的後面，不會擋到任何資訊 */}
+      <GeoCameos active />
+      <div className={`geo-layer geo-${view.phase}`} aria-hidden="true">
+        {content}
+        {wipe > 0 && <div key={`wipe-${wipe}`} className="geo-wipe" />}
+      </div>
+    </>
   );
 }
 

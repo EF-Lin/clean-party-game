@@ -2,6 +2,7 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { GROUPS, type GroupId } from "../../../shared/config.ts";
 import type { Phase, ScreenView } from "../../../shared/types.ts";
 import { Geode } from "../animations/Geode.tsx";
+import { CAMEO_EVENT } from "../geologist/GeoCameo.tsx";
 import { Credits, GeoLayer } from "../geologist/GeoLayer.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { QuestionShow } from "../screen/QuestionShow.tsx";
@@ -208,6 +209,11 @@ export function ScreenPreview() {
         <button className={`small${quiz ? " active" : ""}`} onClick={() => setQuiz(!quiz)}>
           知識王階段
         </button>
+        {(["run", "dash", "peek"] as const).map((k) => (
+          <button key={k} className="small" onClick={() => window.dispatchEvent(new CustomEvent(CAMEO_EVENT, { detail: k }))}>
+            {k === "run" ? "老胡快走" : k === "dash" ? "老胡衝刺" : "老胡探頭"}
+          </button>
+        ))}
         {THEMES.map((t) => (
           <button
             key={t.id}

@@ -998,3 +998,108 @@
   background: var(--c);
   box-shadow: 0 0 0 2px var(--color-ink);
 }
+
+/* ═════════ 老胡隨機出場（geologist/GeoCameo.tsx） ═════════
+ * 這一層在投影內容的後面（z-index: -1），只在空白處看得到，不會擋到照片、地圖、倒數、排行榜。
+ */
+
+.geo-cameo-layer {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.geo-cameo {
+  position: absolute;
+  left: 0;
+  translate: 0 -50%;
+}
+
+.geo-cameo svg {
+  display: block;
+}
+
+/* 快走、衝刺：從左邊走到右邊；from-right 反過來 */
+.geo-cameo-run,
+.geo-cameo-dash {
+  animation: cameo-cross var(--ms) steps(24) both;
+}
+
+.geo-cameo-dash {
+  animation-timing-function: steps(10);
+  filter: drop-shadow(-0.6em 0 0 rgb(63 127 208 / 0.35)) drop-shadow(-1.2em 0 0 rgb(63 127 208 / 0.18));
+}
+
+.geo-cameo-dash.from-right {
+  filter: drop-shadow(0.6em 0 0 rgb(63 127 208 / 0.35)) drop-shadow(1.2em 0 0 rgb(63 127 208 / 0.18));
+}
+
+.geo-cameo.from-right:is(.geo-cameo-run, .geo-cameo-dash) {
+  animation-direction: reverse;
+}
+
+@keyframes cameo-cross {
+  from {
+    transform: translateX(-8em);
+  }
+  to {
+    transform: translateX(calc(var(--screen-width, 100vw) + 2em));
+  }
+}
+
+/* 探頭：從邊緣探出半個身體，停一下，再縮回去 */
+.geo-cameo-peek {
+  animation: cameo-peek var(--ms) steps(1) both;
+}
+
+.geo-cameo-peek.from-right {
+  left: auto;
+  right: 0;
+  animation-name: cameo-peek-right;
+}
+
+@keyframes cameo-peek {
+  0% {
+    transform: translateX(-100%);
+  }
+  12% {
+    transform: translateX(-70%);
+  }
+  20%,
+  70% {
+    transform: translateX(-45%);
+  }
+  78% {
+    transform: translateX(-70%);
+  }
+  88%,
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+@keyframes cameo-peek-right {
+  0% {
+    transform: translateX(100%);
+  }
+  12% {
+    transform: translateX(70%);
+  }
+  20%,
+  70% {
+    transform: translateX(45%);
+  }
+  78% {
+    transform: translateX(70%);
+  }
+  88%,
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+:root[data-motion="reduce"] .geo-cameo-layer {
+  display: none;
+}
