@@ -1,12 +1,12 @@
 import { useEffect } from "react";
 import { SCORING } from "../../../shared/config.ts";
 import type { PlayerView } from "../../../shared/types.ts";
-import { DialogBox } from "../components/DialogBox.tsx";
+import { CyclingDialog } from "../components/DialogBox.tsx";
 import { Geologist, type GeologistAction } from "../components/Geologist.tsx";
 import { PixelIcon } from "../components/PixelIcon.tsx";
 import { setBackdropIntensity } from "../theme/backdrop.ts";
 import { useTheme } from "../theme/theme.ts";
-import { PHONE_LINES, type PhoneLineKey, pickLine } from "./lines.ts";
+import { PHONE_LINES, type PhoneLineKey } from "./lines.ts";
 import { GeoCameos } from "./GeoCameo.tsx";
 import { GeoScatter } from "./GeoScatter.tsx";
 
@@ -37,9 +37,9 @@ export function GeoGuide({ view, phase }: { view: PlayerView; phase: PhoneLineKe
   const seed = Math.max(0, view.qIndex);
   const action: GeologistAction = phase === "cheer" ? "cheer" : phase === "draw" ? "hammer" : "talk";
   return (
-    <div className="geo-phone-guide" aria-hidden="true">
+    <div className="geo-phone-guide">
       <Geologist action={action} scale={3} />
-      <DialogBox text={pickLine(PHONE_LINES[phase], seed)} portrait={false} />
+      <CyclingDialog key={phase + seed} lines={PHONE_LINES[phase]} start={seed} portrait={false} />
     </div>
   );
 }

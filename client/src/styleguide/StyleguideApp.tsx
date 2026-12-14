@@ -10,7 +10,7 @@ import { Standings } from "../components/Standings.tsx";
 import { groupColor } from "../groups.ts";
 import { motionMode } from "../theme/motion.ts";
 import { Geologist, type GeologistAction } from "../components/Geologist.tsx";
-import { DialogBox } from "../components/DialogBox.tsx";
+import { CyclingDialog, DialogBox } from "../components/DialogBox.tsx";
 import { Stereonet } from "../components/Stereonet.tsx";
 import { LINES, STRUCTURES, STRUCTURE_ORDER, type LineKey, type StructureKind } from "../geologist/lines.ts";
 import { setBackdropIntensity, setBackdropStructure } from "../theme/backdrop.ts";
@@ -198,6 +198,7 @@ function DialogSection() {
   const [key, setKey] = useState<LineKey>("lobby");
   const [n, setN] = useState(0);
   const list = LINES[key];
+  const nextLine = () => setN((v) => v + 1);
   return (
     <Section title="對話框（DialogBox）與台詞">
       <p className="hint">台詞在 client/src/geologist/lines.ts，每個情境一組，隨機挑一句。</p>
@@ -215,9 +216,9 @@ function DialogSection() {
           </button>
         ))}
       </div>
-      <DialogBox text={list[n % list.length]} />
+      <DialogBox text={list[n % list.length]} onNext={nextLine} />
       <div className="row start">
-        <button className="secondary" onClick={() => setN((v) => v + 1)}>
+        <button className="secondary" onClick={nextLine}>
           ▶ 下一句
         </button>
       </div>
@@ -270,7 +271,7 @@ function BackdropSection() {
           </button>
         ))}
       </div>
-      <DialogBox text={STRUCTURES[kind].lines[0]} />
+      <CyclingDialog key={kind} lines={STRUCTURES[kind].lines} />
     </Section>
   );
 }

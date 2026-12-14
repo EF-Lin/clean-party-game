@@ -5,7 +5,7 @@ import { PixelSprite } from "./PixelSprite.tsx";
 
 /**
  * RPG 對話框：黑底白框、左邊老胡的頭像、上面是說話的人，文字一個字一個字打出來，
- * 打完之後右下角的 ▼ 一閃一閃。樣式在 theme/components.css 的「對話框」段落。
+ * 右下角的 ▼ 可以切換台詞。樣式在 theme/components.css 的「對話框」段落。
  *
  * - text：要說的話（換一句時會重新打字）
  * - speaker：說話的人，預設「老胡」
@@ -19,6 +19,7 @@ export function DialogBox({
   portrait = true,
   speed = 45,
   onDone,
+  onNext,
   className,
 }: {
   text: string;
@@ -26,6 +27,7 @@ export function DialogBox({
   portrait?: boolean;
   speed?: number;
   onDone?: () => void;
+  onNext: () => void;
   className?: string;
 }) {
   const hat = useHat();
@@ -54,7 +56,6 @@ export function DialogBox({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
 
-  const finished = shown >= chars.length;
   return (
     <div className={`dialog ${portrait ? "with-portrait" : ""} ${className ?? ""}`}>
       {portrait && (
@@ -72,8 +73,29 @@ export function DialogBox({
             <span className="dialog-rest">{chars.slice(shown).join("")}</span>
           </span>
         </p>
-        {finished && <span className="dialog-next" aria-hidden="true">▼</span>}
+        <button type="button" className="dialog-advance" aria-label="下一句台詞" onClick={onNext}>
+          <span aria-hidden="true">▼</span>
+        </button>
       </div>
     </div>
+  );
+}
+
+/** 在目前的情境內循環，切換情境時由呼叫端用 key 重設。 */
+export function CyclingDialog({
+  lines,
+  start = 0,
+  ...props
+}: Omit<React.ComponentProps<typeof DialogBox>, "text" | "onNext"> & {
+  lines: readonly string[];
+  start?: number;
+}) {
+  const [offset, setOffset] = useState(0);
+  return (
+    <DialogBox
+      {...props}
+      text={lines[(start + offset) % lines.length]}
+      onNext={() => setOffset((n) => (n + 1) % lines.length)}
+    />
   );
 }

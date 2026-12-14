@@ -237,10 +237,50 @@
   font-size: 0.7em;
 }
 
-/* 大廳的標題、QR、各組在畫面中間；老胡在左下角，畫面太窄時不顯示對話框 */
-@container game-screen (max-aspect-ratio: 3/2) {
-  .geo-lobby .geo-guide-dialog {
-    display: none;
+/* 大廳讓老胡參與直向排版，台詞換行也會替網址留出空間。 */
+.screen:has(> .geo-lobby) > .lobby {
+  padding-block: 0.5em;
+  gap: 0.45em;
+  font-size: min(1em, 3.6cqh);
+}
+
+.geo-layer.geo-lobby {
+  display: contents;
+}
+
+.geo-lobby .geo-guide.left {
+  position: relative;
+  z-index: 5;
+  inset: auto;
+  flex: none;
+  align-self: flex-start;
+  margin: 0.25em 0.8em 0.5em;
+  width: min(24em, 92%);
+  max-width: none;
+  font-size: min(1em, 3.7cqh);
+}
+
+.geo-lobby .geo-guide-sprite svg {
+  height: 3.8em;
+}
+
+.geo-lobby .geo-guide-dialog {
+  padding: 0.45em 0.8em;
+  margin: calc(2 * var(--px));
+}
+
+.screen:has(> .geo-lobby) .sound-badge {
+  left: auto;
+  right: 0.8em;
+  bottom: 1em;
+  translate: none;
+}
+
+@container game-screen (max-aspect-ratio: 5/4) {
+  .screen:has(> .geo-lobby) .sound-badge {
+    position: static;
+    align-self: center;
+    margin-bottom: 0.6em;
   }
 }
 

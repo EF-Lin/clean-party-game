@@ -412,12 +412,36 @@ input.narrow {
 }
 
 /* 說完之後右下角的 ▼ 一閃一閃 */
-.dialog-next {
+.dialog-body:has(.dialog-advance) {
+  padding-right: var(--target);
+}
+
+button.dialog-advance {
+  pointer-events: auto;
   position: absolute;
   right: 0;
   bottom: 0;
+  width: var(--target);
+  height: var(--target);
+  padding: 0;
+  background: transparent;
   color: var(--color-signal);
-  animation: blink 800ms steps(2) infinite;
+  box-shadow: none;
+  font-size: inherit;
+}
+
+button.dialog-advance:is(:hover, :focus-visible) {
+  background: var(--color-veil);
+  outline: 2px solid var(--color-signal);
+}
+
+.screen .dialog-body {
+  --target: 2em;
+}
+
+.screen button.dialog-advance {
+  min-height: 0;
+  min-width: 0;
 }
 
 /* ───────── 赤平投影載入動畫（Stereonet.tsx） ───────── */

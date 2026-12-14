@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { GroupStanding, RoundResult, ScreenView } from "../../../shared/types.ts";
-import { DialogBox } from "../components/DialogBox.tsx";
+import { CyclingDialog } from "../components/DialogBox.tsx";
 import { Geologist, type GeologistAction } from "../components/Geologist.tsx";
 import { iconRows } from "../components/PixelIcon.tsx";
 import { PixelSprite, spriteDataUrl, toSprite } from "../components/PixelSprite.tsx";
@@ -11,7 +11,7 @@ import { useTheme } from "../theme/theme.ts";
 import { CREDITS } from "./credits.ts";
 import { GeoCameos } from "./GeoCameo.tsx";
 import { GeoScatter } from "./GeoScatter.tsx";
-import { LINES, RETIREMENT_LINE, STRUCTURES, pickLine, structureFor } from "./lines.ts";
+import { LINES, RETIREMENT_LINE, STRUCTURES, structureFor } from "./lines.ts";
 
 /**
  * 投影上的「地質探勘」RPG 圖層：疊在投影畫面上，只在地質主題時出現（聖誕主題什麼都不畫）。
@@ -105,7 +105,7 @@ export function GeoLayer({ view }: { view: ScreenView | null }) {
         allowFront={view.phase !== "question" && view.phase !== "locked"}
         progress={view.phase === "final" ? 1 : view.qTotal > 1 ? Math.max(0, view.qIndex) / (view.qTotal - 1) : 0}
       />
-      <div className={`geo-layer geo-${view.phase}`} aria-hidden="true">
+      <div className={`geo-layer geo-${view.phase}`}>
         {content}
         {wipe > 0 && <div key={`wipe-${wipe}`} className="geo-wipe" />}
       </div>
@@ -125,11 +125,16 @@ function setBadges() {
 }
 
 /** 老胡＋對話框，固定在畫面的一個角落 */
-function Guide({ side, action, line }: { side: "left" | "right"; action: GeologistAction; line: string }) {
+function Guide({ side, action, lines, start = 0 }: {
+  side: "left" | "right";
+  action: GeologistAction;
+  lines: readonly string[];
+  start?: number;
+}) {
   return (
     <div className={`geo-guide ${side}`}>
       <Geologist action={action} flip={side === "right"} className="geo-guide-sprite" />
-      <DialogBox text={line} portrait={false} className="geo-guide-dialog" />
+      <CyclingDialog lines={lines} start={start} portrait={false} className="geo-guide-dialog" />
     </div>
   );
 }
@@ -142,7 +147,7 @@ function LobbyGuide() {
     const t = setInterval(() => setN((v) => v + 1), 9000);
     return () => clearInterval(t);
   }, []);
-  return <Guide side="left" action="talk" line={pickLine(LINES.lobby, n)} />;
+  return <Guide side="left" action="talk" lines={LINES.lobby} start={n} />;
 }
 
 /* ───── 出題：關卡開場卡 ───── */
@@ -209,8 +214,7 @@ function Camp({ view }: { view: ScreenView }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const rest = LINES.leaderboard.slice(1);
-  const line = magnitude ? LINES.leaderboard[0] : pickLine(rest.length ? rest : LINES.idle, view.qIndex);
+  const lines = magnitude ? LINES.leaderboard : LINES.leaderboard.slice(1);
   return (
     <>
       <StrataColumn done={view.qIndex + 1} total={view.qTotal} />
@@ -221,7 +225,8 @@ function Camp({ view }: { view: ScreenView }) {
           <span>規模 {magnitude} 地震！</span>
         </div>
       )}
-      <Guide side="right" action={magnitude && shaken ? "cheer" : "talk"} line={line} />
+      <Guide side="right" action={magnitude && shaken ? "cheer" : "talk"}
+        lines={lines} start={magnitude ? 0 : Math.abs(view.qIndex)} />
     </>
   );
 }
@@ -277,12 +282,13 @@ function Core({ view }: { view: ScreenView }) {
   }, [done]);
 
   // 冠軍揭曉前只講「來看結果」，不提早說出誰贏
-  const line = done ? pickLine(LINES.final.slice(1), view.qTotal) : LINES.final[0];
+  const lines = done ? LINES.final.slice(1) : [LINES.final[0], LINES.final[1]];
   return (
     <>
       <StrataColumn done={view.qTotal} total={view.qTotal} core />
       <SpecimenChest open={done} />
-      <Guide side="right" action={done ? "cheer" : "idle"} line={line} />
+      <Guide key={String(done)} side="right" action={done ? "cheer" : "idle"}
+        lines={lines} start={done ? view.qTotal : 0} />
       {credits && <Credits view={view} />}
     </>
   );
@@ -385,7 +391,8 @@ export function Credits({ view, start = "table" }: { view: ScreenView; start?: C
           </div>
           {arrived && (
             <>
-              <DialogBox text={RETIREMENT_LINE} portrait={false} className="geo-farewell-dialog" speed={110} />
+              <CyclingDialog lines={[RETIREMENT_LINE, LINES.final[1]]} portrait={false}
+                className="geo-farewell-dialog" speed={110} />
               <p className="geo-farewell-end">— 全劇終 —</p>
             </>
           )}
