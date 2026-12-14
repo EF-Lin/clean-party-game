@@ -3,17 +3,16 @@ import { TIMING } from "../../../shared/config.ts";
 import type { AdminView, QuizQuestion } from "../../../shared/types.ts";
 import type { Act } from "./AdminApp.tsx";
 import { useConfirm } from "./ConfirmDialog.tsx";
+import { BankPanel, newQuestionId } from "./BankPanel.tsx";
 import { shrinkImage } from "./QuestionBank.tsx";
 import { isDirty, useUnsavedGuard } from "./useUnsaved.tsx";
 
 const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
 
-/** 地質知識王題庫：列表 + 新增 / 修改 / 刪除 */
+/** 地質知識王題庫：列表、出題順序、隱藏，加上新增 / 修改 / 刪除 */
 export function QuizBank({ view, act, password }: { view: AdminView; act: Act; password: string }) {
   const [editing, setEditing] = useState<Partial<QuizQuestion> | null>(null);
-  const [expanded, setExpanded] = useState(view.quizBank.length === 0);
   const confirm = useConfirm();
-  const inGame = view.phase !== "lobby" && view.phase !== "final";
 
   if (editing) {
     return (
@@ -22,65 +21,44 @@ export function QuizBank({ view, act, password }: { view: AdminView; act: Act; p
         password={password}
         onCancel={() => setEditing(null)}
         onSave={async (q) => {
-          if (await act("saveQuiz", { question: q })) setEditing(null);
+          const isNew = !q.id;
+          const id = q.id ?? newQuestionId("k");
+          if (!(await act("saveQuiz", { question: { ...q, id } }))) return;
+          setEditing(null);
+          // 已經自訂過出題清單時，新題目要加到最後，不然會變成「不出」
+          if (isNew && view.phase === "lobby" && view.quizPlan.ids.length > 0) {
+            act("setQuizPlan", { plan: { ...view.quizPlan, ids: [...view.quizPlan.ids, id] } });
+          }
         }}
       />
     );
   }
 
   return (
-    <section className="panel">
-      <div className="row spread">
-        <h3>知識王題庫（{view.quizBank.length} 題）</h3>
-        <div className="row">
-          <button className="secondary small" onClick={() => setExpanded(!expanded)}>
-            {expanded ? "收起" : "展開"}
-          </button>
-          <button className="small" onClick={() => setEditing({})}>
-            ＋ 新增題目
-          </button>
-        </div>
-      </div>
-      {expanded && (
-        <ul className="bank-list">
-          {view.quizBank.map((q) => {
-            const locked = inGame && view.quizList.includes(q.id);
-            return (
-              <li key={q.id}>
-                {q.image ? <img src={imageUrl(q.image)} alt="" loading="lazy" /> : <span />}
-                <div className="bank-info">
-                  <strong>{q.text}</strong>
-                  <span className="hint">
-                    答案：{q.answer}（{q.timeLimit ?? TIMING.defaultTimeLimit} 秒）{locked && "，本場使用中"}
-                  </span>
-                </div>
-                <div className="bank-actions">
-                  <button className="secondary small" disabled={locked} onClick={() => setEditing(q)}>
-                    編輯
-                  </button>
-                  <button
-                    className="danger small"
-                    disabled={locked}
-                    onClick={async () => {
-                      const ok = await confirm({
-                        title: "刪除這題？",
-                        body: <p>「{q.text}」會被刪除，不能復原。</p>,
-                        ok: "刪除",
-                        danger: true,
-                      });
-                      if (ok) act("deleteQuiz", { id: q.id });
-                    }}
-                  >
-                    刪除
-                  </button>
-                </div>
-              </li>
-            );
-          })}
-          {view.quizBank.length === 0 && <li className="hint">題庫是空的，按「＋ 新增題目」開始出題</li>}
-        </ul>
-      )}
-    </section>
+    <BankPanel
+      view={view}
+      act={act}
+      stage="quiz"
+      items={view.quizBank.map((q) => ({
+        id: q.id,
+        image: q.image,
+        title: q.text,
+        sub: `答案：${q.answer}（${q.timeLimit ?? TIMING.defaultTimeLimit} 秒）`,
+      }))}
+      onAdd={() => setEditing({})}
+      onEdit={(id) => setEditing(view.quizBank.find((q) => q.id === id) ?? null)}
+      onDelete={async (id) => {
+        const q = view.quizBank.find((x) => x.id === id);
+        if (!q) return;
+        const ok = await confirm({
+          title: "刪除這題？",
+          body: <p>「{q.text}」會被刪除，不能復原。只是這場不想出的話，取消勾選「出這題」就好。</p>,
+          ok: "刪除",
+          danger: true,
+        });
+        if (ok) act("deleteQuiz", { id });
+      }}
+    />
   );
 }
 

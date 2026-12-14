@@ -167,8 +167,7 @@
 
 /* ───────── 題庫與出題設定 ───────── */
 
-.bank-list,
-.plan-list {
+.bank-list {
   list-style: none;
   padding: 0;
   margin: 0;
@@ -179,15 +178,37 @@
 
 .bank-list li {
   display: grid;
-  /* 縮圖 | 名稱；按鈕放在名稱下面，窄螢幕（手機）才不會把名稱擠成一直條 */
-  grid-template-columns: 4rem minmax(0, 1fr);
+  /* 順序 | 縮圖 | 名稱；按鈕放在名稱下面，窄螢幕（手機）才不會把名稱擠成一直條 */
+  grid-template-columns: 2em 4rem minmax(0, 1fr);
   grid-template-areas:
-    "img info"
-    "img actions";
+    "order img info"
+    "order img actions";
   gap: var(--s-2) var(--s-3);
   align-items: center;
   border-bottom: 2px solid var(--color-panel-lo);
   padding-bottom: var(--s-2);
+}
+
+.bank-list .order {
+  grid-area: order;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 沒有圖片的題目（知識王）：不留縮圖欄，文字用整行寬度 */
+.bank-list li.no-img {
+  grid-template-columns: 2em minmax(0, 1fr);
+  grid-template-areas:
+    "order info"
+    "order actions";
+}
+
+.bank-list li.dim {
+  color: var(--color-paper-dim);
+}
+
+.bank-list li.dim img {
+  opacity: 0.5;
 }
 
 .bank-list img {
@@ -208,28 +229,9 @@
 .bank-actions {
   grid-area: actions;
   display: flex;
-  gap: var(--s-3);
-}
-
-.plan-list li {
-  display: flex;
-  gap: var(--s-2);
+  flex-wrap: wrap;
   align-items: center;
-}
-
-.plan-list li.dim {
-  color: var(--color-paper-dim);
-}
-
-.plan-list .order {
-  width: 2em;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.plan-list .name {
-  flex: 1;
-  min-width: 0;
+  gap: var(--s-2) var(--s-3);
 }
 
 .editor .field {
@@ -608,4 +610,15 @@
 .field.invalid {
   box-shadow: inset 4px 0 0 var(--color-bad);
   padding-left: var(--s-3);
+}
+
+/* ───────── 題庫與出題設定合併 ───────── */
+
+.bank-hidden-head {
+  margin-top: var(--s-4);
+}
+
+.bank-hidden-head h4 {
+  margin: 0;
+  color: var(--color-paper-dim);
 }
