@@ -9,16 +9,25 @@ import { motionMode } from "../theme/motion.ts";
  * - peek  探頭：從左右邊緣探出半個身體，看一下又縮回去
  * - slash 斜切：從一個角落衝過畫面正中間，到對面的角落（約 1.6 秒）
  *
- * run、dash、peek 放在投影內容的「後面」（z-index: -1，岩層背景的前面），
- * 所以只會在空白處看得到，不會擋到照片、地圖、倒數和排行榜；只走上面和下面的走道。
- * slash 要穿過正中間，所以畫在內容「前面」，但只衝一下；作答倒數中（allowFront = false）不會出現。
+ * run、dash 畫在投影內容的「前面」（才不會被題目照片蓋住），很快就過去。
+ * 平常會走最上緣、最下緣，或橫切畫面中間；作答倒數中只走最下緣（不擋照片、倒數和時間條）。
+ * peek 放在內容「後面」（z-index: -1），只在空白的左右邊緣看得到。
+ * slash 要穿過正中間，也畫在前面；作答倒數中（allowFront = false）不會出現。
  * 樣式在 themes.css 的「老胡隨機出場」段落。
  * 減少動態效果（?motion=reduce）時不出現。
  *
- * 想調整頻率：改下面的 FIRST_MS（第一次出現前等多久）和 GAP_MS（之後每次間隔）。
+ * 頻率跟著遊戲進度（progress，0 = 第一題、1 = 最後一題）越來越高：
+ * 間隔從 GAP_EARLY 慢慢縮短到 GAP_LATE。想調整就改這幾個數字（毫秒）。
  */
 const FIRST_MS: [number, number] = [4000, 9000];
-const GAP_MS: [number, number] = [8000, 20000];
+const GAP_EARLY: [number, number] = [18000, 32000];
+const GAP_LATE: [number, number] = [3500, 8000];
+
+/** 依進度算這一次要等多久：進度越後面，間隔越短 */
+function gapFor(progress: number): [number, number] {
+  const k = Math.min(1, Math.max(0, progress));
+  return [GAP_EARLY[0] + (GAP_LATE[0] - GAP_EARLY[0]) * k, GAP_EARLY[1] + (GAP_LATE[1] - GAP_EARLY[1]) * k];
+}
 
 export type Kind = "run" | "dash" | "peek" | "slash";
 
@@ -37,8 +46,18 @@ interface Cameo {
 
 const between = ([a, b]: [number, number]) => a + Math.random() * (b - a);
 
-/** 走道：最上緣、最下緣（畫面高度的百分比），避開標題、排行榜這些中間的資訊 */
-const LANES = [5, 93];
+/** 走道（畫面高度的百分比）：最上緣、最下緣，加上橫切中間的幾條 */
+const EDGE_LANES = [5, 93];
+const MIDDLE_LANES = [38, 50, 62];
+/** 平常的時候走中間的機率 */
+const MIDDLE_CHANCE = 0.4;
+
+/** 作答倒數中只走最下緣（最上緣有倒數秒數和時間條，中間是題目照片）；平常也可以橫切中間 */
+function laneFor(allowFront: boolean): number {
+  if (!allowFront) return EDGE_LANES[EDGE_LANES.length - 1];
+  const lanes = Math.random() < MIDDLE_CHANCE ? MIDDLE_LANES : EDGE_LANES;
+  return lanes[Math.floor(Math.random() * lanes.length)];
+}
 
 function nextCameo(id: number, allowFront: boolean, force?: Kind): Cameo {
   const r = Math.random();
@@ -56,18 +75,29 @@ function nextCameo(id: number, allowFront: boolean, force?: Kind): Cameo {
     id,
     kind,
     fromRight,
-    top: LANES[Math.floor(Math.random() * LANES.length)],
+    top: laneFor(allowFront),
     ms: kind === "dash" ? 1100 : 3200,
   };
 }
 
 /** active = false 時不排新的出場（已經在跑的那一次會跑完） */
-export function GeoCameos({ active, allowFront }: { active: boolean; allowFront: boolean }) {
+export function GeoCameos({
+  active,
+  allowFront,
+  progress = 0,
+}: {
+  active: boolean;
+  allowFront: boolean;
+  /** 遊戲進度 0～1：越後面老胡越常出現 */
+  progress?: number;
+}) {
   const [cameo, setCameo] = useState<Cameo | null>(null);
   const count = useRef(0);
   // 排程的計時器裡讀最新的值，不用因為換階段就重排
   const front = useRef(allowFront);
   front.current = allowFront;
+  const prog = useRef(progress);
+  prog.current = progress;
 
   useEffect(() => {
     if (!active || motionMode() === "reduce") return;
@@ -79,7 +109,7 @@ export function GeoCameos({ active, allowFront }: { active: boolean; allowFront:
         // 這一次結束後清掉，再排下一次
         timer = setTimeout(() => {
           setCameo(null);
-          schedule(between(GAP_MS));
+          schedule(between(gapFor(prog.current)));
         }, c.ms + 100);
       }, wait);
     };
@@ -99,8 +129,10 @@ export function GeoCameos({ active, allowFront }: { active: boolean; allowFront:
 
   if (!cameo) return null;
   const slash = cameo.kind === "slash";
+  // 探頭在內容後面；其他都在前面（不被照片蓋住）
+  const inFront = cameo.kind !== "peek";
   return (
-    <div className={`geo-cameo-layer${slash ? " front" : ""}`} aria-hidden="true">
+    <div className={`geo-cameo-layer${inFront ? " front" : ""}`} aria-hidden="true">
       <div
         key={cameo.id}
         className={`geo-cameo geo-cameo-${cameo.kind}${cameo.fromRight ? " from-right" : ""}${

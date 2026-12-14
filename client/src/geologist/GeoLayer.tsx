@@ -10,6 +10,7 @@ import { motionMode } from "../theme/motion.ts";
 import { useTheme } from "../theme/theme.ts";
 import { CREDITS } from "./credits.ts";
 import { GeoCameos } from "./GeoCameo.tsx";
+import { GeoScatter } from "./GeoScatter.tsx";
 import { LINES, RETIREMENT_LINE, STRUCTURES, pickLine, structureFor } from "./lines.ts";
 
 /**
@@ -95,8 +96,15 @@ export function GeoLayer({ view }: { view: ScreenView | null }) {
   }
   return (
     <>
-      {/* 老胡隨機從邊緣跑過、探頭（在投影內容後面）；偶爾斜切過正中間（在前面，作答倒數時不會） */}
-      <GeoCameos active allowFront={view.phase !== "question" && view.phase !== "locked"} />
+      {/* 散落的礦物、化石、工具：每換一個畫面重新撒（在內容後面） */}
+      <GeoScatter screenKey={`${stage}-${view.phase}-${view.qIndex}`} />
+      {/* 老胡隨機出場：越後面的題目越常出現。快走、衝刺在前面（只走上下邊緣）；
+          探頭在內容後面；斜切穿過正中間，作答倒數時不會 */}
+      <GeoCameos
+        active
+        allowFront={view.phase !== "question" && view.phase !== "locked"}
+        progress={view.phase === "final" ? 1 : view.qTotal > 1 ? Math.max(0, view.qIndex) / (view.qTotal - 1) : 0}
+      />
       <div className={`geo-layer geo-${view.phase}`} aria-hidden="true">
         {content}
         {wipe > 0 && <div key={`wipe-${wipe}`} className="geo-wipe" />}

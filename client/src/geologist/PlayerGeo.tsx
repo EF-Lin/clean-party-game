@@ -7,6 +7,7 @@ import { PixelIcon } from "../components/PixelIcon.tsx";
 import { setBackdropIntensity } from "../theme/backdrop.ts";
 import { useTheme } from "../theme/theme.ts";
 import { PHONE_LINES, type PhoneLineKey, pickLine } from "./lines.ts";
+import { GeoScatter } from "./GeoScatter.tsx";
 
 /**
  * 手機（玩家畫面）上的「地質探勘」RPG 元素。只在地質主題出現，聖誕主題什麼都不畫。
@@ -127,6 +128,8 @@ export function Gear({ view }: { view: PlayerView }) {
   if (!geology) return null;
   return (
     <span className="geo-gear" aria-hidden="true">
+      {/* 散落的礦物、化石、工具（手機版）：作答、揭曉看地圖時收起來，不干擾 */}
+      {!answering && <GeoScatter variant="phone" screenKey={`${view.stage}-${view.phase}-${view.qIndex}`} />}
       <PixelIcon name="hammer" scale={2} />
       <PixelIcon name="compass" scale={2} />
       <PixelIcon name="headlamp" scale={2} className={view.phase === "question" ? "on" : undefined} />
