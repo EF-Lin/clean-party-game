@@ -473,3 +473,9 @@
     font-size: var(--fs-heading);
   }
 }
+
+/* 手機揭曉的正解星星：比地圖預設（32px）小一號，不要蓋住自己的落點 */
+.player .marker-star {
+  width: 22px;
+  height: 22px;
+}

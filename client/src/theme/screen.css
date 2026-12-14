@@ -842,15 +842,15 @@
 
 /* 正解：黃星（上）＋黑星（墊在下面當外框）＋脈動的光圈 */
 .reveal-map .marker.answer-star {
-  width: 2.4em;
-  height: 2.4em;
+  width: 1.7em;
+  height: 1.7em;
   filter: none;
   z-index: 4;
 }
 
 .reveal-map .marker.answer-star-edge {
-  width: 3.2em;
-  height: 3.2em;
+  width: 2.3em;
+  height: 2.3em;
   filter: none;
   z-index: 3;
 }
@@ -861,8 +861,8 @@
 }
 
 .reveal-map .marker.answer-ring {
-  width: 3.6em;
-  height: 3.6em;
+  width: 2.7em;
+  height: 2.7em;
   background: transparent;
   border: 0.2em solid var(--color-paper);
   box-shadow:
