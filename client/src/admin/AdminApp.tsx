@@ -8,7 +8,6 @@ import { BoardInputPanel } from "./BoardInputPanel.tsx";
 import { ConfirmProvider, useConfirm } from "./ConfirmDialog.tsx";
 import { ControlBar } from "./ControlBar.tsx";
 import { GroupsPanel } from "./GroupsPanel.tsx";
-import { PlanPanel } from "./PlanPanel.tsx";
 import { PlayersPanel } from "./PlayersPanel.tsx";
 import { QuestionBank } from "./QuestionBank.tsx";
 import { QuizBank } from "./QuizBank.tsx";
@@ -158,12 +157,6 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
               </nav>
             </ControlBar>
 
-            {state.phase === "lobby" && (
-              <div className="admin-pane" data-pane="bank">
-                <PlanPanel view={state} act={act} stage="quiz" />
-                <PlanPanel view={state} act={act} />
-              </div>
-            )}
             <div className="admin-pane" data-pane="flow">
               {state.mode === "board" && (state.phase === "question" || state.phase === "locked") && (
                 <BoardInputPanel key={`${state.stage}-${state.qIndex}`} view={state} act={act} />
