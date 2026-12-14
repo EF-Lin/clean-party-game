@@ -52,9 +52,10 @@ export const TIMING = {
 
 /**
  * 樓層平面圖的長寬比（高 / 寬）。三張樓層圖必須是同樣比例。
- * 換成重新繪製的地圖時，記得改這個值。
+ * 三層共用同一個框（1200×960）：建築的南翼底邊、東側樓梯在每層都在同一個位置。
+ * 改這個值會改變計分距離（y 方向的權重），也會讓已存的題目座標跑位。
  */
-export const MAP_ASPECT = 800 / 1200;
+export const MAP_ASPECT = 960 / 1200;
 
 /** 樓層地圖圖檔路徑 */
 export const MAP_URL: Record<Floor, string> = {
