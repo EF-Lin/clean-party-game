@@ -1303,6 +1303,17 @@
   }
 }
 
+/* 手機版：蓋住整個視窗（固定位置）；斜切用 cqw/cqh 算位移，所以這一層要當容器 */
+.geo-cameo-layer.phone {
+  position: fixed;
+  container-type: size;
+  font-size: 16px;
+}
+
+.geo-cameo-layer.phone.front {
+  z-index: 50;
+}
+
 :root[data-motion="reduce"] .geo-cameo-layer {
   display: none;
 }

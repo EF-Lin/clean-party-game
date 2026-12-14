@@ -7,6 +7,7 @@ import { PixelIcon } from "../components/PixelIcon.tsx";
 import { setBackdropIntensity } from "../theme/backdrop.ts";
 import { useTheme } from "../theme/theme.ts";
 import { PHONE_LINES, type PhoneLineKey, pickLine } from "./lines.ts";
+import { GeoCameos } from "./GeoCameo.tsx";
 import { GeoScatter } from "./GeoScatter.tsx";
 
 /**
@@ -130,6 +131,13 @@ export function Gear({ view }: { view: PlayerView }) {
     <span className="geo-gear" aria-hidden="true">
       {/* 散落的礦物、化石、工具（手機版）：作答、揭曉看地圖時收起來，不干擾 */}
       {!answering && <GeoScatter variant="phone" screenKey={`${view.stage}-${view.phase}-${view.qIndex}`} />}
+      {/* 老胡隨機出場（手機版）：一樣越後面越常出現；作答、揭曉看地圖時不出現 */}
+      <GeoCameos
+        variant="phone"
+        active={!answering}
+        allowFront
+        progress={view.phase === "final" ? 1 : view.qTotal > 1 ? Math.max(0, view.qIndex) / (view.qTotal - 1) : 0}
+      />
       <PixelIcon name="hammer" scale={2} />
       <PixelIcon name="compass" scale={2} />
       <PixelIcon name="headlamp" scale={2} className={view.phase === "question" ? "on" : undefined} />

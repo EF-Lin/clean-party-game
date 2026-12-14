@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Geologist } from "../components/Geologist.tsx";
 import { motionMode } from "../theme/motion.ts";
 
@@ -80,16 +81,21 @@ function nextCameo(id: number, allowFront: boolean, force?: Kind): Cameo {
   };
 }
 
-/** active = false 時不排新的出場（已經在跑的那一次會跑完） */
+/**
+ * active = false 時不排新的出場（已經在跑的那一次會跑完）。
+ * variant = "phone"：手機版，畫在整個視窗上（portal 到 body、固定位置），老胡小一號，探頭也畫在前面。
+ */
 export function GeoCameos({
   active,
   allowFront,
   progress = 0,
+  variant = "screen",
 }: {
   active: boolean;
   allowFront: boolean;
   /** 遊戲進度 0～1：越後面老胡越常出現 */
   progress?: number;
+  variant?: "screen" | "phone";
 }) {
   const [cameo, setCameo] = useState<Cameo | null>(null);
   const count = useRef(0);
@@ -128,25 +134,28 @@ export function GeoCameos({
   }, [active]);
 
   if (!cameo) return null;
+  const phone = variant === "phone";
   const slash = cameo.kind === "slash";
-  // 探頭在內容後面；其他都在前面（不被照片蓋住）
-  const inFront = cameo.kind !== "peek";
-  return (
-    <div className={`geo-cameo-layer${inFront ? " front" : ""}`} aria-hidden="true">
+  // 投影：探頭在內容後面，其他都在前面（不被照片蓋住）。手機的內容佔滿畫面，全部畫在前面
+  const inFront = phone || cameo.kind !== "peek";
+  const layer = (
+    <div className={`geo-cameo-layer${inFront ? " front" : ""}${phone ? " phone" : ""}`} aria-hidden="true">
       <div
         key={cameo.id}
         className={`geo-cameo geo-cameo-${cameo.kind}${cameo.fromRight ? " from-right" : ""}${
           slash && cameo.top > 50 ? " from-bottom" : ""
         }`}
-        style={{ top: `${cameo.top}%`, "--ms": `${cameo.ms}ms` } as React.CSSProperties}
+        // 斜切的位置全靠動畫（從角落到對角），不要再設 top，不然從下面出發時會跑到畫面外
+        style={{ top: slash ? undefined : `${cameo.top}%`, "--ms": `${cameo.ms}ms` } as React.CSSProperties}
       >
         {/* 斜切從下面出發時是倒著播動畫，臉要跟著轉向 */}
         <Geologist
           action={cameo.kind === "peek" ? "idle" : "walk"}
           flip={slash ? cameo.fromRight !== cameo.top > 50 : cameo.fromRight}
-          scale={cameo.kind === "peek" ? 4 : 3}
+          scale={(cameo.kind === "peek" ? 4 : 3) - (phone ? 1 : 0)}
         />
       </div>
     </div>
   );
+  return phone ? createPortal(layer, document.body) : layer;
 }
