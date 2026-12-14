@@ -4,6 +4,7 @@ import type { MapPoint } from "../../../shared/scoring.ts";
 import type { PlayerView } from "../../../shared/types.ts";
 import { FloorMap, type Marker } from "../components/FloorMap.tsx";
 import { Standings } from "../components/Standings.tsx";
+import { Stereonet } from "../components/Stereonet.tsx";
 import { Clinometer, FieldTitle, GeoGuide, Gear } from "../geologist/PlayerGeo.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
@@ -98,6 +99,7 @@ export function PlayerPreview() {
           <div className="sent-map">
             <FloorMap floor="2F" markers={[{ x: 0.48, y: 0.5, color: groupColor(me.group), kind: "pin" }]} />
           </div>
+          <Stereonet label="等待答案揭曉中…" />
           <p className="hint">等其他人作答… 還剩 12 秒</p>
           <GeoGuide view={view} phase="question" />
         </main>
@@ -135,6 +137,7 @@ export function PlayerPreview() {
         <main className="center">
           <h1 className="title">抽籤中…</h1>
           <p>看前面的投影幕！</p>
+          <Stereonet label="等待答案揭曉中…" scale={2} />
           <GeoGuide view={view} phase="draw" />
         </main>
       );

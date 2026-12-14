@@ -5,7 +5,7 @@ import { PixelSprite } from "./PixelSprite.tsx";
 
 /**
  * RPG 對話框：黑底白框、左邊老胡的頭像、上面是說話的人，文字一個字一個字打出來，
- * 右下角的 ▼ 可以切換台詞。樣式在 theme/components.css 的「對話框」段落。
+ * 點對話框任一處即可切換台詞。樣式在 theme/components.css 的「對話框」段落。
  *
  * - text：要說的話（換一句時會重新打字）
  * - speaker：說話的人，預設「老胡」

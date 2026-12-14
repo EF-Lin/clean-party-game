@@ -33,6 +33,7 @@ export const PIXEL_COLORS: Record<string, string> = {
   q: "#e8f4f6", // 石英、方解石（透明白）
   c: "#9fd4e0", // 淡藍（玻璃、水晶的反光）
   e: "#5aa86a", // 綠色（GPS 螢幕、孔雀石）
+  L: "#c8fa32", // 傾斜儀的黃綠色水平泡
   p: "#9b6bd3", // 紫水晶
 
   /* ───── 晶洞（抽人動畫） ───── */

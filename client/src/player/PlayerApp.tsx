@@ -10,6 +10,7 @@ import { deviceToken, useCountdown, useGame, useMounted } from "../connection.ts
 import { groupColor, groupName } from "../groups.ts";
 import { buzz, useWakeLock } from "./useWakeLock.ts";
 import { Clinometer, FieldTitle, GeoGuide, Gear } from "../geologist/PlayerGeo.tsx";
+import { Stereonet } from "../components/Stereonet.tsx";
 import { useStageTheme } from "../theme/theme.ts";
 
 /**
@@ -404,6 +405,7 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
         <main className="center">
           <h1 className="title">時間到！</h1>
           <MissedText view={view} />
+          <Stereonet label="等待答案揭曉中…" />
         </main>
       );
       break;
@@ -433,15 +435,6 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
       {header}
       {body}
     </>
-  );
-}
-
-function Waiting({ text, sub }: { text: string; sub?: string }) {
-  return (
-    <main className="center">
-      <h1 className="title">{text}</h1>
-      {sub && <p>{sub}</p>}
-    </main>
   );
 }
 
@@ -616,6 +609,7 @@ function Sent({ view, guess, clockOffset }: { view: PlayerView; guess: MapPoint;
           markers={[{ x: guess.x, y: guess.y, color: groupColor(view.me!.group), kind: "pin" }]}
         />
       </div>
+      <Stereonet label="等待答案揭曉中…" />
       <p className="hint">
         {view.phase === "question" && left ? `等其他人作答… 還剩 ${left} 秒` : "時間到！接著每組抽一個人，再揭曉答案"}
       </p>
@@ -627,7 +621,7 @@ function Sent({ view, guess, clockOffset }: { view: PlayerView; guess: MapPoint;
 /** 揭曉：我的落點、正解、分數 */
 function MyResult({ view }: { view: PlayerView }) {
   const r = view.reveal;
-  if (!r) return <Waiting text="揭曉中…" />;
+  if (!r) return <main className="center"><Stereonet label="等待答案揭曉中…" /></main>;
   const g = view.myGuess;
   const sameFloor = g && g.floor === r.answer.floor;
   // 這題我們組被抽中的代表（一般模式在揭曉前已經抽好）
@@ -710,6 +704,7 @@ function DrawStatus({ view, clockOffset }: { view: PlayerView; clockOffset: numb
   return (
     <main className={`center${picked ? " picked" : ""}`} style={picked ? pickedStyle(me.group) : undefined}>
       {head}
+      <Stereonet label="等待答案揭曉中…" scale={2} />
       <DrawList view={view} clockOffset={clockOffset} />
       <GeoGuide view={view} phase={picked ? "cheer" : "draw"} />
     </main>
