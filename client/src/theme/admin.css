@@ -609,3 +609,9 @@
   box-shadow: inset 4px 0 0 var(--color-bad);
   padding-left: var(--s-3);
 }
+
+/* 管理介面的正解星星（題庫出題、目前這題的正解地圖）：比地圖預設（32px）小一號，才看得清楚點在哪 */
+.admin .marker-star {
+  width: 22px;
+  height: 22px;
+}
