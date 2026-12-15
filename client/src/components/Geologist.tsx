@@ -18,7 +18,7 @@ import { professorHead } from "./characterArt.ts";
  *
  * 帽子（hat）：hard 黃色安全帽（地質主題）、santa 聖誕帽（聖誕主題）。不指定就跟著目前的主題。
  *
- * 美編想改造型：改下面 BASE 的格子（16 格寬、24 格高），顏色字元見 PixelSprite.tsx 的 PIXEL_COLORS。
+ * 想改造型：改下面 BASE 的格子（16 格寬、24 格高），顏色字元見 PixelSprite.tsx 的 PIXEL_COLORS。
  * 地質鎚、手臂的位置在各動作的函式裡（座標是加了左右各 3 格留白之後的位置）。
  */
 export type GeologistAction = "idle" | "talk" | "hammer" | "cheer" | "walk" | "wave";

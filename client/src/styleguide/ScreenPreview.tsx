@@ -16,7 +16,7 @@ import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
 
 /**
  * 投影畫面預覽（/styleguide?preview=screen）：用假資料把投影的每個階段排出來，
- * 加上地質主題的 GeoLayer，給美編不用開一場真的遊戲也能看效果。
+ * 加上地質主題的 GeoLayer，不用開一場真的遊戲也能看效果。
  * 只「借用」投影畫面的元件來顯示，不會改到它們；不連伺服器。
  * 大廳和抽人是照投影畫面的排版簡化重畫的，真正的樣子以 /screen 為準。
  */

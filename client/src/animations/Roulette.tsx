@@ -33,8 +33,8 @@ export interface RouletteProps {
   onBang?: () => void;
 }
 
-/* ───── 美編可調：節奏 ───── */
-/** 總長（毫秒）。要改請找專案擁有者改 shared/config.ts，手機公布時間也跟著它 */
+/* ───── 可調：節奏 ───── */
+/** 總長（毫秒）。在 shared/config.ts 的 TIMING.rouletteMs，手機公布時間也跟著它 */
 const DURATION = TIMING.rouletteMs;
 /** 轉動結束的時間點（佔總長的比例），之後是「停住、扳擊錘」 */
 const SPIN_END = 0.72;

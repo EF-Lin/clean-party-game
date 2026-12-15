@@ -4,7 +4,7 @@ import { PixelSprite, toSprite, type SpriteData } from "./PixelSprite.tsx";
  * 像素圖示：每個圖示都是一張「文字格子圖」，一個字元 = 一個像素點。
  * 每個字元代表什麼顏色，寫在 PixelSprite.tsx 的 PIXEL_COLORS（例如 # 主色、o 黑框、* 亮點、y 黃色）。
  *
- * 美編想改圖案：直接改下面 ICONS 裡的格子就好，每一行的字數要一樣。
+ * 想改圖案：直接改下面 ICONS 裡的格子就好，每一行的字數要一樣。
  * 想加新圖示：在 ICONS 加一個名字和格子，就能用 <PixelIcon name="新名字" />。
  * 這些圖示全部是自己畫的，沒有授權問題。
  *

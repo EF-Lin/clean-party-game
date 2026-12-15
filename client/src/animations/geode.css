@@ -1,14 +1,14 @@
 /*
  * 抽人動畫「老胡敲晶洞」的樣式，搭配同資料夾的 Geode.tsx。
  * 名字框、人數、「這組沒有人可以抽」沿用 roulette.css。
- * 負責：美編風格。由 client/src/theme/index.css 載入。
+ * 由 client/src/theme/index.css 載入。
  *
  * 大小都用 em：投影畫面的字變大，整個動畫跟著變大。
  * 動畫都是一格一格的（steps），只動 transform、opacity，投影的舊筆電也跑得動。
  */
 
 .geode {
-  /* ───── 美編可調 ───── */
+  /* ───── 可調外觀 ───── */
   --geode-geologist: 9em; /* 老胡的高度 */
   --geode-rock: 6.5em; /* 晶洞的寬度 */
   --geode-shake: var(--px); /* 敲下去時晶洞震動的幅度 */

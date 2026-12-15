@@ -1,13 +1,13 @@
 /*
  * 抽人動畫「俄羅斯輪盤」的樣式，搭配同資料夾的 Roulette.tsx。
- * 負責：美編風格。由 client/src/theme/index.css 載入。
+ * 由 client/src/theme/index.css 載入。
  *
  * 大小都用 em：投影畫面的字變大，輪盤跟著變大。
  * 動畫都是一格一格的（steps），像素遊戲的感覺；只動 transform、opacity，投影的舊筆電也跑得動。
  */
 
 .roulette {
-  /* ───── 美編可調 ───── */
+  /* ───── 可調外觀 ───── */
   --roulette-size: 8em; /* 彈巢大小 */
   --roulette-body: var(--color-panel-hi); /* 彈巢顏色 */
   --roulette-hole: var(--color-ink); /* 空彈膛顏色 */

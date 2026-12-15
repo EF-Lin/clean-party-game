@@ -30,7 +30,7 @@ import { FeedbackPreview } from "./FeedbackPreview.tsx";
 import { FarewellPreview } from "./FarewellPreview.tsx";
 
 /**
- * 樣式預覽頁 /styleguide：用假資料一次列出所有共用的樣式，給美編改樣式時對照。
+ * 樣式預覽頁 /styleguide：用假資料一次列出所有共用的樣式，改樣式時對照。
  * 不連伺服器，所以不用開遊戲、不用名單就能看。
  * 改了 theme/ 裡的檔案，存檔後這頁會自動更新。
  */
@@ -320,7 +320,7 @@ function ColorsSection() {
           </li>
         ))}
       </ul>
-      <p className="hint">組別色在 shared/config.ts（遊戲資料，請找專案擁有者改）：</p>
+      <p className="hint">組別色在 shared/config.ts（遊戲資料）：</p>
       <div className="row start">
         {GROUPS.map((g) => (
           <GroupChip key={g.id} group={g.id} />

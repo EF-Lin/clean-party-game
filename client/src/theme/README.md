@@ -1,4 +1,4 @@
-# 樣式說明（給美編）
+# 樣式說明
 
 這個資料夾放「系館猜猜樂」所有的樣式。改完存檔，瀏覽器會自動更新。
 
@@ -15,8 +15,8 @@
 - **geology（地質探勘，預設）**：深成岩配色、岩層背景、老胡戴黃色安全帽。
 - **christmas（酒精知識王）**：酒紅＋墨綠的聖誕配色、投影大廳的聖誕插畫與針織紋、老胡戴聖誕帽。
 
-想看另一套：網址後面加 `?theme=christmas` 或 `?theme=geology`（三個畫面都可以），樣式預覽頁上方也有切換按鈕。
-之後伺服器會告訴畫面「目前是哪個階段」，主題會自動跟著換。
+正式遊戲時主題會跟著階段自動換：酒精知識王用聖誕，中場休息之後（地質探勘、總結算、片尾）用地質。
+想強制看另一套：網址後面加 `?theme=christmas` 或 `?theme=geology`（三個畫面都可以），樣式預覽頁上方也有切換按鈕。
 
 | 我想改 | 檔案 |
 |---|---|
@@ -24,6 +24,30 @@
 | 只屬於某套主題的裝飾（例如地質主題要藏起聖誕插畫） | `themes.css` |
 | 投影大廳的聖誕插畫、針織紋本身 | `screen.css` |
 | 主題的名字、預設主題 | `theme.ts` 的 `THEMES`、`DEFAULT_THEME` |
+
+## 酒精知識王的投影、中場、片尾
+
+這些畫面的樣式大多放在 `../styleguide/`（當初先在預覽頁做好，再接上投影）。每一個都有自己的預覽頁，從 <http://localhost:5173/styleguide> 上方的連結進去。
+
+| 畫面 | 程式 | 樣式 | 預覽 |
+|---|---|---|---|
+| 知識王大廳（聖誕研究室） | `../screen/StudyRoom.tsx` | `../styleguide/study.css` | `?preview=study` |
+| 抽組：拉霸機 | `../screen/SlotMachine.tsx` | `../styleguide/slots.css` | `?preview=slots` |
+| 抽代表：水晶球 | `../screen/CrystalDraw.tsx` | `../styleguide/crystal.css` | `?preview=crystal` |
+| 出題與倒數：復古電視 | `../screen/QuizTelevision.tsx` | `../styleguide/tvQuestion.css` | `?preview=tv-question` |
+| 顯示答案、對錯印章 | `../screen/QuizAnswer.tsx` | `../styleguide/quizReveal.css` | 電視出題預覽裡 |
+| 排行榜：復古街機 | `../screen/ArcadeBoard.tsx` | `../styleguide/arcadeStandings.css` | `?preview=arcade-standings` |
+| 換畫面的針織緞帶 | `../screen/StageTransition.tsx` | `../screen/quizProjection.css` | |
+| 知識王投影在大螢幕（1920 寬）的放大比例 | | `../screen/quizProjection.css` | |
+| 銜接動畫（老胡背背包出發） | `../screen/Handoff.tsx` | `../styleguide/handoff.css` | `?preview=handoff` |
+| 中場休息：夜晚探勘營地 | `../screen/BreakCamp.tsx` | `../screen/breakCamp.css` | `?preview=screen` 選「中場」 |
+| 野外筆記本排名（營地右邊） | `../components/FieldNotebook.tsx` | `../components/fieldNotebook.css` | 同上 |
+| 玩家手機的掌機外框 | `../player/HandheldScene.tsx` | `../styleguide/handheld.css` | `?preview=handheld` |
+| 老胡的退休片尾 | `../screen/Farewell.tsx` | `../styleguide/farewell.css` | `?preview=farewell` |
+| 配樂的旋律 | `../styleguide/themeMusic.ts` | | `?preview=music` |
+| 投影音效的音色 | `../screen/sound.ts` 的 `SOUNDS` | | `?preview=feedback` |
+| 手機的震動與音效 | `../player/feedback.ts` | | `?preview=feedback` |
+| 老胡與吉祥物（小岩石、小水晶…）的像素圖 | `../components/characterArt.ts` | | `?preview=characters` |
 
 ## 我想改…… → 打開哪個檔案
 
@@ -49,10 +73,9 @@
 | 片尾工作人員名單 | `../screen/credits.local.json`（自己建，不會上傳） | 格式見下面「片尾名單」 |
 | 手機的老胡、稱號、傾斜儀、裝備欄（只在地質主題） | `../geologist/PlayerGeo.tsx`、`themes.css` 的「手機」段落 | 預覽：<http://localhost:5173/styleguide?preview=player> |
 | 對話框、赤平投影載入動畫的外觀 | `components.css` | 「對話框」「赤平投影」段落 |
-| 抽人動畫「老胡敲晶洞」的外觀 | `../animations/geode.css` | 開頭的「美編可調」變數 |
-| 老胡敲晶洞的節奏、晶洞的圖案 | `../animations/Geode.tsx` | 開頭的「美編可調：節奏」、晶洞的像素圖 |
-| 抽人輪盤的外觀 | `../animations/roulette.css` | 開頭的「美編可調」變數 |
-| 抽人輪盤的節奏（多快、停多久） | `../animations/Roulette.tsx` | 開頭的「美編可調：節奏」 |
+| 抽人動畫「老胡敲晶洞」的外觀 | `../animations/geode.css` | 開頭的「可調外觀」段落 |
+| 老胡敲晶洞的節奏、晶洞的圖案 | `../animations/Geode.tsx` | 開頭的「可調：節奏」、晶洞的像素圖 |
+| 舊的抽人輪盤（遊戲已改用晶洞，只剩預覽頁在用） | `../animations/roulette.css`、`../animations/Roulette.tsx` | 開頭的「可調外觀」「可調：節奏」 |
 | 玩家手機畫面的排版 | `player.css` | |
 | 投影畫面的排版 | `screen.css` | |
 | 管理畫面的排版 | `admin.css` | |
@@ -75,13 +98,14 @@
 ## 注意
 
 - 顏色、字級請只在 `tokens.css` 定義，其他檔案用 `var(--color-…)`、`var(--fs-…)` 引用，以後換配色只要改一個地方。
-- 組別的顏色（大一紅、大二橘…）是遊戲資料，在 `shared/config.ts`，要改請找專案擁有者。
-- 輪盤的總長度在 `shared/config.ts` 的 `TIMING.rouletteMs`，手機公布結果的時間也跟著它，要改請找專案擁有者。
+- 組別的顏色（大一紅、大二橘…）是遊戲資料，在 `shared/config.ts`。
+- 抽人動畫的總長度在 `shared/config.ts` 的 `TIMING.rouletteMs`，晶洞動畫、手機公布結果、管理畫面「抽下一組」的冷卻時間都跟著它。
 - 投影畫面一律播放動畫；網址加 `?motion=reduce` 可以關掉動畫（例如 `/screen?motion=reduce`）。玩家和管理畫面跟著系統的「減少動態效果」設定。
+- 投影的音效和配樂預設開啟；測試時嫌吵，網址加 `?sound=off`（例如 `/screen?sound=off`）。
 
 ## 片尾名單
 
-總結算冠軍揭曉約 12 秒後，投影會播片尾：探勘紀錄（各組每題得分）→ 工作人員名單 → 老胡揮手說退休台詞。
+總結算的名次全部揭曉後，主持人每按一次「下一步」，投影播片尾的下一段：探勘紀錄（各組每題得分）→ 工作人員名單（捲完停在夜空）→ 老胡的退休動畫（有配樂）。每一段都停著等主持人，不會自動換頁。
 
 名單放在 `client/src/screen/credits.local.json`。這個檔**不會被上傳**（`.gitignore` 排除了 `*.local.json`），因為 repo 是公開的。沒有這個檔時，名單顯示「工作人員」佔位。格式：
 

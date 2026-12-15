@@ -1,153 +1,103 @@
 # AGENTS.md — 系館猜猜樂
 
-這份文件寫給在這個專案裡工作的 AI 程式助理（Codex、Claude 等）。
-
-- **第一部分**：所有 AI 都要遵守的專案說明。
-- **第二部分**：只適用於 **Codex**。使用 Codex 的是美編協作者，她**完全不懂程式**。
+這份文件寫給在這個專案裡工作的 AI 程式助理。給人看的入門說明在 [`README.md`](README.md)。
 
 專案的語言是**繁體中文**：回答、程式註解、commit 訊息、文件，一律用繁體中文（程式碼的變數名稱維持英文）。
 
----
-
-# 第一部分：專案說明（所有 AI 都要讀）
-
 ## 這是什麼
 
-掃除晚會用的「系館版地點猜謎」遊戲：投影顯示系館裡的照片，玩家用手機在系館平面圖上猜地點，以組別計分，每題從各組隨機抽一人的分數當全組分數。
+掃除晚會用的派對遊戲，分兩個階段，分數累計在同一個排行榜：
 
-**完整需求在 [`docs/SPEC.md`](docs/SPEC.md)，動手前先讀。** 需求有變動就同步更新 SPEC。
+1. **酒精知識王**（程式代號 `quiz`，聖誕風格）：抽組、抽代表上台回答知識題，主持人判對錯。
+2. **地質探勘**（程式代號 `explore`，地質風格）：投影顯示系館裡的照片，玩家用手機在系館平面圖上猜地點，以組別計分，每題從各組隨機抽一人的分數當全組分數。
+
+兩階段中間有中場休息，最後是總結算和片尾，全部由主持人在管理畫面按「下一步」推進。
+
+## 先讀哪些文件
+
+| 文件 | 內容 |
+|---|---|
+| [`docs/SPEC.md`](docs/SPEC.md) | 完整需求：流程、計分、管理功能、資料格式、斷線處理、部署。**動手前先讀**，需求有變動就同步更新 |
+| [`client/src/theme/README.md`](client/src/theme/README.md) | 樣式系統：兩套主題、配色與字級、各畫面的程式與樣式檔對照、預覽頁 |
+| [`README.md`](README.md) | 安裝、開發、活動當天的啟動步驟 |
 
 ## 技術
 
-- TypeScript + React（Vite）前端；Node.js + Express + Socket.IO 後端
+- TypeScript + React 19（Vite）前端；Node.js 20 以上 + Express + Socket.IO 後端
 - 同一個 `package.json`，套件管理用 npm
+- 後端直接用 `tsx` 執行 TypeScript，不需要另外編譯
 
 ## 常用指令
 
 ```bash
 npm install        # 第一次，或 package.json 有變動時
-npm run dev        # 開發模式：同時啟動前端與後端，存檔會自動更新畫面
-npm run build      # 建置正式版
-npm run start      # 用建置好的正式版啟動伺服器
+npm run dev        # 開發模式：同時啟動前端（5173）與後端（3000），存檔會自動更新
+npm run build      # 建置前端正式版到 dist/
+npm run start      # 啟動伺服器（同時提供建置好的前端）
 npm run typecheck  # 檢查 TypeScript 型別錯誤
-npm run bots -- 20 # 模擬 20 個玩家連線作答（加 --flaky 模擬網路不穩；測完刪掉 data/state.json）
+npm run bots -- 20 # 模擬 20 個玩家連線作答（加 --flaky 模擬網路不穩；後面可加網址測別台伺服器；測完刪掉 data/state.json）
 npm run check      # 檢查遊戲存檔是否合理（壓力測試後用）
 ```
 
 開發模式下打開：
 
 - 玩家畫面 <http://localhost:5173/>
-- 投影畫面 <http://localhost:5173/screen>
+- 投影畫面 <http://localhost:5173/screen>（加 `?sound=off` 關音效、`?motion=reduce` 關動畫、`?theme=christmas` / `?theme=geology` 強制主題）
 - 管理畫面 <http://localhost:5173/admin>（密碼在 `.env` 的 `ADMIN_PASSWORD`，沒設定時預設 `admin`）
+- 樣式預覽頁 <http://localhost:5173/styleguide>（假資料，不需要名單和題目）
+
+`.env` 可以設定的項目：`ADMIN_PASSWORD`、`GAME_PORT`（預設 3000）、`PUBLIC_URL`（對外網址，例如 Cloudflare tunnel；QR code 會用它）。範本在 `.env.example`。
 
 ## 資料夾
 
 ```
-client/            前端
-  public/maps/     樓層平面圖
+client/            前端（四個網址共用一個 React App，依網址切換）
+  public/          樓層平面圖（maps/）、字型（fonts/）、投影插圖（screen/）
   src/player/      玩家（手機）畫面
-  src/screen/      投影畫面
+  src/screen/      投影畫面（含知識王投影、中場營地、片尾、音效與配樂）
   src/admin/       管理畫面
   src/components/  共用元件
-  src/theme/       像素風樣式、字型、顏色
-  src/animations/  動畫（俄羅斯輪盤等）
+  src/geologist/   老胡（角色）的台詞、出場、片尾名單
+  src/theme/       像素風樣式、字型、顏色、兩套主題
+  src/animations/  抽人動畫（晶洞）
+  src/styleguide/  /styleguide 預覽頁，以及知識王投影各畫面的樣式檔
 server/            後端：遊戲邏輯、連線、存檔        ← 核心
 shared/            前後端共用的型別、設定、計分公式  ← 核心
-data/              本機資料（名單、題目、照片、存檔）—— 不 commit
+scripts/           測試腳本（機器人玩家、存檔檢查）
+data/              本機資料（名單、兩份題庫、照片、存檔）—— 不 commit
 asset/             原始參考照片 —— 不 commit
 docs/              文件
 ```
 
+重要的檔案：
+
+- `server/game.ts`：遊戲狀態機（`advance()` 決定每個階段按「下一步」之後去哪），所有管理員動作都在這裡
+- `server/index.ts`：Express、Socket.IO 連線、身分驗證、圖片上傳
+- `shared/types.ts`：前後端之間傳的所有資料型別（`PlayerView`、`ScreenView`、`AdminView`）
+- `shared/config.ts`：組別、計分常數、倒數秒數、動畫長度等可調設定
+- `client/src/connection.ts`：前端連線、重連、時鐘校正
+
 ## 一定要遵守的規則
 
 1. **`data/` 和 `asset/` 永遠不能 commit。** 裡面有報名者的個資（email、學號）和題目答案，而這個 repo 是**公開的**。`.gitignore` 已經排除它們，不要修改這兩行，也不要用 `git add -f`。
-2. **`.env` 不能 commit**（裡面有管理員密碼）。
+2. **`.env` 和 `*.local.json` 不能 commit**（`.env` 有管理員密碼；`*.local.json` 例如 `client/src/screen/credits.local.json` 有工作人員的真實姓名）。
 3. **伺服器是唯一權威。** 遊戲狀態、計分、抽籤都在 `server/` 進行。前端只顯示伺服器送來的資料，不能自己算分或抽籤。
-4. **正解座標只能在「揭曉」階段送到前端。** 不能為了方便提早送出。
+4. **正解座標只能在「揭曉」階段送到前端；知識王的答案只能在「顯示答案」之後送出。** 不能為了方便提早送出。
 5. **網路不穩是常態。** 前端要能承受斷線重連：重連後以伺服器送來的完整狀態為準，不依賴漏掉的訊息。
 6. 送到玩家手機的玩家資料只能有姓名和組別，不能有其他個資。
-7. 改完程式後執行 `npm run typecheck`，確認沒有型別錯誤。
+7. 遊戲狀態改變後要能從 `data/state.json` 接續；新增狀態欄位時，讀舊存檔要給預設值。
+8. 改完程式後執行 `npm run typecheck`，確認沒有型別錯誤。改到流程或計分時，同步更新 `docs/SPEC.md`。
 
----
+## 寫程式的慣例
 
-# 第二部分：給 Codex 的協作守則
+- **樣式**：顏色、字級只在 `client/src/theme/tokens.css` 定義，其他地方用 `var(--color-…)`、`var(--fs-…)`。組別顏色是遊戲資料，在 `shared/config.ts`。
+- **動畫**：投影一律播放動畫，`?motion=reduce` 時要能關掉；玩家和管理畫面跟著系統的「減少動態效果」設定。
+- **畫面**：玩家畫面以**手機直式**為主，投影以**大螢幕橫式**（1280×720 為基準，1920 寬要能放大）為主，管理畫面手機和筆電都要能用。投影在遠處也要看得清楚：字要夠大、對比要夠強。
+- **新畫面或動畫**：先在 `/styleguide` 做一個用假資料的預覽，方便不開遊戲就能檢查。
+- **管理員動作**：會改變狀態的按鈕要帶「目前進度」（`expect`），避免網路重送造成連跳兩步；破壞性的動作要有確認對話框。
 
-> 這一部分**只適用於 Codex**。Claude 請忽略第二部分，改依專案擁有者的指示工作。
+## Git
 
-## 你在幫誰
-
-你在協助本專案的**美編協作者**。她：
-
-- 用 **Windows**
-- **完全不會寫程式**，也不會用 git 指令
-- 主要負責：像素風的視覺樣式、顏色、字型、圖片素材、動畫（例如俄羅斯輪盤）
-- 專案擁有者（負責程式的人）的 GitHub 帳號是 `EF-Lin`，下面稱為「專案擁有者」
-
-## 說話方式
-
-- 一律用**繁體中文**，用白話解釋，避免術語；必須用到術語時，用一句話解釋它是什麼。
-- 每次動手前，先用 1～3 句話說明「我打算改什麼、改完畫面會變怎樣」，等她同意再改。
-- **一次只做一件小事。** 她要求的東西很多時，先拆成幾個小步驟，一步一步來。
-- 改完後告訴她**怎麼在瀏覽器上看到成果**：要開哪個網址、要點哪裡、應該看到什麼。
-- 她看了說「不對」時，問清楚哪裡不對（顏色？位置？大小？），不要亂猜著大改。
-- 她傳截圖或圖片時，仔細看圖，用圖上的東西跟她溝通（例如「左上角那個藍色按鈕」）。
-
-## 第一次使用：檢查環境
-
-在她第一次請你幫忙時（或任何指令執行失敗、看起來像環境問題時），先依序檢查：
-
-1. `node -v`：要有版本號，而且 **20 以上**。沒有的話，教她到 <https://nodejs.org> 下載 **LTS** 版安裝（一路按「下一步」即可），裝完**重開終端機**。
-2. `git --version`：沒有的話，教她到 <https://git-scm.com/download/win> 下載安裝（全部用預設選項）。
-3. `git config user.name` 和 `git config user.email`：沒有設定的話，問她的名字和 GitHub 註冊用的 email，幫她設定（`git config --global ...`）。
-4. 專案資料夾裡如果還沒有 `node_modules`，執行 `npm install`。
-5. 執行 `npm run dev`，請她打開 <http://localhost:5173/screen>，確認看得到畫面。
-
-> 注意：`data/` 資料夾只存在專案擁有者的電腦上，所以她的電腦上沒有真實名單和題目。開發時看到的是假資料或空資料，這是正常的。如果畫面需要資料才能預覽，可以在 `data/` 建立**假的**測試資料（`data/` 不會被 commit）。
-
-每一步都要說明在做什麼、為什麼。安裝類的步驟請她自己按，你在旁邊指導。
-
-## 可以改的範圍
-
-她可以改的範圍很大，**前端畫面都可以**：
-
-- `client/src/theme/`：樣式、顏色、字型
-- `client/src/animations/`：動畫
-- `client/public/`：圖片、地圖、字型等素材
-- `client/src/player/`、`client/src/screen/`、`client/src/admin/`、`client/src/components/`：畫面的排版與外觀
-
-## 要停下來找專案擁有者的情況
-
-遇到以下情況，**不要自己動手**，跟她說：「這個部分牽涉到遊戲核心，請先問專案擁有者。」並幫她整理一段可以直接傳給專案擁有者的說明（她想做什麼、需要改哪裡、為什麼）：
-
-- 需要修改 `server/` 或 `shared/` 裡的任何檔案
-- 需要改變前後端之間傳的資料（Socket 事件、資料格式）
-- 需要改變計分、抽籤、遊戲流程的規則
-- 需要新增或移除 npm 套件（修改 `package.json`）
-- 需要修改 `.gitignore`、`AGENTS.md`、`docs/SPEC.md`
-- 前端修改需要用到伺服器目前沒有提供的資料
-- 任何你不確定會不會影響遊戲運作的修改
-
-## Git：由你代她操作
-
-她不會用 git，所以 commit 和 push 都由你來做。**她直接推到 `master` 分支**（不使用 PR）。規則：
-
-1. **開始工作前**：先執行 `git status` 確認沒有未處理的修改，再執行 `git pull` 取得最新版本。
-2. **改完、她在瀏覽器確認沒問題後**，問她：「要上傳這次的修改嗎？」她同意才繼續。
-3. commit 前：
-   - 執行 `npm run typecheck`，有錯誤就先修好（修不好就停下來找專案擁有者）。
-   - 執行 `git status`，確認**沒有** `data/`、`asset/`、`.env` 底下的檔案。有的話立刻停止，不要 commit。
-   - 只 `git add` 這次真正修改的檔案，不要用 `git add -A` 或 `git add .`。
-4. commit 訊息用**繁體中文**清楚描述改了什麼，例如：`調整投影畫面排行榜的配色與字體大小`。專案擁有者會從 commit 紀錄審查她的修改，所以要寫得讓人看得懂。
-5. push 前先執行 `git pull --rebase`，然後 `git push`。
-6. **遇到衝突（conflict）一律停下來**：
-   - 不要自己解決衝突，不要 `git push --force`，不要 `git reset --hard`，不要刪除任何東西。
-   - 執行 `git rebase --abort` 回到 pull 之前的狀態（她的修改還在）。
-   - 跟她說：「你的修改和專案擁有者的修改撞在一起了，請找專案擁有者處理。」
-7. 第一次 push 時，Windows 會跳出 GitHub 登入視窗（Git Credential Manager），請她用自己的 GitHub 帳號登入。如果出現「沒有權限（permission denied / 403）」，表示專案擁有者還沒把她加入協作者，請她找專案擁有者。
-8. **絕對禁止**：`git push --force`、`git reset --hard`、`git clean`、刪除分支、修改 git 歷史、`git add -f`。
-
-## 品質
-
-- 畫面要在**手機直式**（玩家畫面）和**大螢幕橫式**（投影畫面）都好看。玩家畫面改完，教她用瀏覽器的手機模擬（按 F12 → 點手機圖示）檢查。
-- 投影畫面在遠處也要看得清楚：字要夠大、對比要夠強。
-- 不要為了好看犧牲可讀性。
+- commit 訊息用繁體中文，寫清楚改了什麼。
+- 只 `git add` 這次真正修改的檔案；commit 前用 `git status` 確認沒有 `data/`、`asset/`、`.env`、`*.local.json`。
+- 不要 `git push --force`、`git reset --hard`、修改已推送的歷史。
