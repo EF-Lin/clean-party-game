@@ -1,0 +1,169 @@
+:is(.handheld-preview, .handheld-live) {
+  --color-ink: #171526;
+  --color-paper: #fff2cd;
+  --color-signal: #ffd56d;
+  --shell: #8b344e;
+  --trim: #d38257;
+  --night: #171d35;
+}
+.handheld-preview {
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 12px 10px 16px;
+  background: #111628;
+  color: #fff1d3;
+}
+:is(.handheld-preview, .handheld-live)[data-stage="explore"] { --shell: #386063; --trim: #a89459; --night: #142933; }
+.handheld-preview nav { width: min(100%, 440px); }
+.handheld-preview a { color: #ffe0a1; }
+.handheld-shell {
+  width: min(100%, 440px);
+  padding: 10px 12px 9px;
+  background: var(--shell);
+  border: 4px solid #211629;
+  border-radius: 12px 12px 33px 12px;
+  box-shadow: inset 0 0 0 2px var(--trim), inset 0 -7px #24183170, 0 6px #090e20;
+}
+.handheld-live { margin: 14px auto; width: min(calc(100% - 16px), 440px); color: #fff1d3; }
+.handheld-live .handheld-screen { min-height: 0; margin-top: 0; }
+.handheld-title, .handheld-id { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.handheld-title h1 { font-size: clamp(18px, 6vw, 25px); color: #ffe4a0; margin: 0; }
+.handheld-title span { flex: 0 0 auto; font-size: 12px; color: #d3ffc7; }
+.handheld-screen {
+  min-height: 306px;
+  margin-top: 8px;
+  border: 4px solid #151227;
+  background: var(--night);
+  box-shadow: 0 0 0 1px #9a7370;
+  text-align: center;
+  overflow: hidden;
+}
+.handheld-id { padding: 6px 10px; background: #222b45; line-height: 1.2; text-align: left; }
+.handheld-id small { font-size: 15px; }
+.handheld-id strong { font-size: 20px; overflow-wrap: anywhere; }
+.handheld-scene {
+  position: relative;
+  isolation: isolate;
+  height: 148px;
+  display: grid;
+  place-items: end center;
+  overflow: hidden;
+  background: repeating-linear-gradient(0deg,#612b3a 0 2px,#8d4b45 2px 12px);
+}
+.handheld-scene::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 0;
+  height: 26px;
+  background: repeating-linear-gradient(90deg,#9d4644 0 21px,#ad5e4a 21px 42px);
+  border-top: 3px solid #e3ab69;
+}
+.handheld-sky {
+  position: absolute;
+  z-index: -1;
+  left: 10%;
+  top: 10%;
+  width: 24%;
+  height: 56%;
+  border: 4px solid #49243a;
+  box-shadow: 0 0 0 2px #e29d65, inset 0 -6px #9bbbd2;
+  background:
+    linear-gradient(90deg,transparent 47%,#754450 47% 54%,transparent 54%),
+    linear-gradient(transparent 48%,#754450 48% 54%,transparent 54%),
+    radial-gradient(#d8edff 1.25px,transparent 1.4px) 0 0 / 14px 17px,#283a6b;
+}
+.handheld-scenery {
+  position: absolute;
+  z-index: -1;
+  right: 9%;
+  bottom: 22px;
+  width: 56px;
+  height: 99px;
+  background: radial-gradient(#ffe19a 1.7px, transparent 2px) 2px 2px / 13px 15px,
+    repeating-linear-gradient(0deg,#237065 0 11px,#164b50 11px 16px);
+  clip-path: polygon(46% 0,54% 0,54% 12%,66% 12%,66% 30%,73% 30%,73% 46%,84% 46%,84% 60%,93% 60%,93% 76%,100% 76%,100% 90%,60% 90%,60% 100%,40% 100%,40% 90%,0 90%,0 76%,7% 76%,7% 60%,16% 60%,16% 46%,27% 46%,27% 30%,34% 30%,34% 12%,46% 12%);
+}
+:is(.handheld-preview, .handheld-live)[data-stage="explore"] .handheld-scene {
+  background: radial-gradient(#bfdce0 1px,transparent 1px) 0 0 / 21px 18px,linear-gradient(#13253d,#375361);
+}
+:is(.handheld-preview, .handheld-live)[data-stage="explore"] .handheld-scene::after { background:#384c43; border-color:#6f7852; }
+:is(.handheld-preview, .handheld-live)[data-stage="explore"] .handheld-sky {
+  left: 0; top: 34%; width: 100%; height: 68%;
+  border: 0; box-shadow: none; background: #243746;
+  clip-path: polygon(0 50%,8% 50%,8% 42%,16% 42%,16% 32%,22% 32%,22% 15%,29% 15%,29% 29%,35% 29%,35% 51%,45% 51%,45% 66%,53% 66%,53% 59%,66% 59%,66% 42%,71% 42%,71% 21%,79% 21%,79% 39%,89% 39%,89% 51%,100% 51%,100% 100%,0 100%);
+}
+:is(.handheld-preview, .handheld-live)[data-stage="explore"] .handheld-scenery {
+  height: 51px;
+  width: 90px;
+  background: linear-gradient(122deg,#82764f 28%,#e1ac64 29% 53%,#9b694e 54%);
+  clip-path: polygon(41% 0,54% 0,54% 13%,65% 13%,65% 31%,75% 31%,75% 47%,83% 47%,83% 61%,94% 61%,94% 80%,100% 80%,100% 100%,0 100%,0 82%,9% 82%,9% 65%,18% 65%,18% 47%,25% 47%,25% 31%,33% 31%,33% 13%,41% 13%);
+}
+.handheld-seats {
+  position:absolute;
+  z-index:-1;
+  inset:auto 8% 17px;
+  height:33px;
+  background:repeating-linear-gradient(90deg,#531f39 0 19px,#792d49 19px 35px);
+  border:3px solid #a55958;
+}
+.handheld-scene button.handheld-mascot {
+  width: 100px;
+  height: 112px;
+  padding: 4px;
+  margin: 0 0 8px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  clip-path: none;
+  touch-action: manipulation;
+}
+.handheld-scene button.handheld-mascot:focus-visible { outline: 2px solid #ffdf87; outline-offset:-2px; }
+.handheld-scene button.handheld-mascot:active { transform:translateY(3px); }
+.handheld-mascot svg { width:auto; height:min(100%, 96px); max-width:100%; display:block; shape-rendering:crispEdges; }
+.handheld-screen[data-view="selected"] .handheld-scene::before {
+  content:"";
+  position:absolute;
+  inset:0 25%;
+  z-index:-1;
+  background:linear-gradient(#f9cf7594,#ffcf764a);
+  clip-path:polygon(24% 0,76% 0,100% 100%,0 100%);
+}
+.handheld-host { position:absolute; right:5px; bottom:9px; display:grid; justify-items:center; }
+.handheld-host svg { width:48px; height:auto; shape-rendering:crispEdges; }
+.handheld-host b { color:#382236; background:#ffe8ad; border:2px solid #542f42; font-size:13px; padding:2px; }
+.handheld-message { padding:0 8px 10px; }
+.handheld-message h2 { margin:2px 0 5px; font-size:clamp(19px, 5.8vw, 26px); color:#ffdf8e; line-height:1.18; }
+.handheld-message p { margin:4px 0; font-size:14px; }
+.handheld-message ul { padding:0; margin:3px 0; list-style:none; font-size:13px; }
+.handheld-outcome { color:#ffac9e; font-size:16px; }
+.handheld-outcome[data-correct="true"] { color:#aef3b6; }
+.handheld-message p.handheld-outcome { font-size: 18px; font-weight: bold; }
+.handheld-reaction { min-height:1.4em; color:#d4d9ed; font-size:12px; margin:3px 0; }
+.handheld-mascot[data-wrong="true"] svg { animation:handheld-slump .63s steps(5); }
+.handheld-screen[data-group="y1"] .handheld-mascot[data-wrong="true"] svg { animation-name:handheld-dim; }
+.handheld-screen[data-group="y3"] .handheld-mascot[data-wrong="true"] svg { animation-name:handheld-fall; }
+.handheld-screen[data-group="y5"] .handheld-mascot[data-wrong="true"] svg { animation-name:handheld-hide; }
+.handheld-buttons { display:flex; align-items:center; justify-content:space-between; padding:8px 17px 0; }
+.handheld-buttons > i { width:35px; aspect-ratio:1; background:#261b36; clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%); }
+.handheld-buttons > div { display:flex; gap:6px; transform:rotate(-20deg); }
+.handheld-buttons b { width:18px; aspect-ratio:1; border:2px solid #271930; border-radius:50%; background:#ffc477; box-shadow:0 2px #21172e; }
+.handheld-buttons b:last-child { background:#e58383; }
+.handheld-controls { width:min(100%,440px); display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:5px 10px; font-size:13px; }
+.handheld-controls :is(select,button), .handheld-map button { padding:5px 6px; background:#28354b; color:#fff0cc; border:1px solid #bf8c60; min-height:33px; }
+.handheld-map { padding:7px; }
+.handheld-map h2 { margin:2px 0 5px; font-size:17px; }
+.handheld-floors { display:flex; gap:3px; justify-content:center; margin-bottom:5px; }
+.handheld-floors [aria-pressed="true"] { background:#906749; }
+.handheld-map > button { margin-top:5px; }
+.handheld-map button:disabled { opacity:.55; }
+@keyframes handheld-slump { 50% { transform:scaleY(.75) rotate(-11deg); } }
+@keyframes handheld-dim { 25%,75% { filter:grayscale(1) brightness(.65); } }
+@keyframes handheld-fall { 55% { transform:rotate(110deg) translate(8px,7px); } }
+@keyframes handheld-hide { 60% { transform:rotate(33deg) translateX(14px) scale(.55); } }
+:root[data-motion="reduce"] .handheld-mascot svg { animation:none; }

@@ -20,7 +20,7 @@ import { GeoScatter } from "./GeoScatter.tsx";
  * - FieldTitle：依自己這題的分數給一個稱號
  * - Gear：狀態框旁邊的裝備欄（裝飾），順便依階段調整背景濃淡
  *
- * 遊戲分兩個階段：地質知識王（stage = "quiz"，聖誕風格）與地質探勘（stage = "explore"）。
+ * 遊戲分兩個階段：酒精知識王（stage = "quiz"，聖誕風格）與地質探勘（stage = "explore"）。
  * 知識王階段一律不顯示這些地質元素，不管目前是哪個主題。
  */
 

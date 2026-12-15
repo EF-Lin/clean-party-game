@@ -5,6 +5,7 @@ import { Standings, type StandingsStep } from "../components/Standings.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { motionReduced } from "./ScreenOverlays.tsx";
 import { playSound } from "./sound.ts";
+import { FinalCredits } from "./FinalCredits.tsx";
 
 /** 排行榜：本題 +多少、長條長大、名次超車 */
 export function LeaderboardShow({ view }: { view: ScreenView }) {
@@ -16,10 +17,10 @@ export function LeaderboardShow({ view }: { view: ScreenView }) {
     <main className="center standings-show">
       <h1 className="title big">目前排名</h1>
       <p className="standings-sub">
-        {view.stage === "quiz" ? "地質知識王" : "地質探勘"} 第 {view.qIndex + 1} / {view.qTotal} 題結束
+        {view.stage === "quiz" ? "酒精知識王" : "地質探勘"} 第 {view.qIndex + 1} / {view.qTotal} 題結束
       </p>
       {/* 每一題換 key，動畫從頭播 */}
-      <Standings key={`${view.stage}-${view.qIndex}`} standings={view.standings} lastRound={view.lastRound} onStep={onStep} />
+      <Standings key={`${view.stage}-${view.qIndex}`} standings={view.standings} lastRound={view.lastRound} onStep={onStep} fieldMascots={view.stage !== "quiz"} />
     </main>
   );
 }
@@ -28,7 +29,7 @@ export function LeaderboardShow({ view }: { view: ScreenView }) {
  * 總結算：主持人按一次「下一步」揭曉一個名次（由最後一名往上，並列的同時揭曉）。
  * 第一名揭曉時：冠軍橫幅＋像素彩帶＋勝利音效。
  */
-export function FinalShow({ view }: { view: ScreenView }) {
+export function FinalShow({ view, showCredits = true }: { view: ScreenView; showCredits?: boolean }) {
   const n = view.standings.length;
   const revealed = Math.min(view.finalRevealed, n);
   const done = revealed >= n;
@@ -40,27 +41,30 @@ export function FinalShow({ view }: { view: ScreenView }) {
   };
 
   return (
-    <main className="center standings-show final-show">
-      <h1 className="title big">最終結果</h1>
-      {done ? (
-        <div className="champion" key="champ">
-          <span className="crown" aria-hidden="true" />
-          <span className="champion-label">冠軍</span>
-          <span className="champion-name">
-            {champs.map((c, i) => (
-              <span key={c.group} style={{ color: groupColor(c.group) }}>
-                {i > 0 && "、"}
-                {groupName(c.group)}
-              </span>
-            ))}
-          </span>
-        </div>
-      ) : (
-        <p className="standings-sub">{revealed === 0 ? "名次即將揭曉…" : "下一個名次是…？"}</p>
-      )}
-      <Standings standings={view.standings} revealed={revealed} onStep={onStep} />
-      {done && <Confetti />}
-    </main>
+    <>
+      <main className="center standings-show final-show">
+        <h1 className="title big">最終結果</h1>
+        {done ? (
+          <div className="champion" key="champ">
+            <span className="crown" aria-hidden="true" />
+            <span className="champion-label">冠軍</span>
+            <span className="champion-name">
+              {champs.map((c, i) => (
+                <span key={c.group} style={{ color: groupColor(c.group) }}>
+                  {i > 0 && "、"}
+                  {groupName(c.group)}
+                </span>
+              ))}
+            </span>
+          </div>
+        ) : (
+          <p className="standings-sub">{revealed === 0 ? "名次即將揭曉…" : "下一個名次是…？"}</p>
+        )}
+        <Standings standings={view.standings} revealed={revealed} onStep={onStep} fieldMascots={view.stage !== "quiz"} />
+        {done && <Confetti />}
+      </main>
+      {showCredits && done && n > 0 && <FinalCredits view={view} />}
+    </>
   );
 }
 

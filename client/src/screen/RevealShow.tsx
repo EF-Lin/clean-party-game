@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { DrawResult, ScreenView } from "../../../shared/types.ts";
 import { FloorMap, type MapLine, type Marker } from "../components/FloorMap.tsx";
+import { FieldMascot } from "../components/FieldMascot.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { motionReduced } from "./ScreenOverlays.tsx";
 import { playSound } from "./sound.ts";
@@ -41,7 +42,7 @@ export function RevealShow({ view }: { view: ScreenView }) {
     if (!r) return;
     if (step >= done) {
       // 直接顯示結果時只響一聲
-      playSound("reveal");
+      playSound("fieldLocate");
       return;
     }
     try {
@@ -52,7 +53,7 @@ export function RevealShow({ view }: { view: ScreenView }) {
     const timers = [
       setTimeout(() => {
         setStep(1);
-        playSound("reveal");
+        playSound("fieldLocate");
       }, ANSWER_AT_MS),
       ...view.draws.map((d, i) =>
         setTimeout(
@@ -176,7 +177,7 @@ function RepRow({
       className={`${shown ? "on" : ""}${now ? " now" : ""}`}
       style={{ "--c": groupColor(d.group) } as React.CSSProperties}
     >
-      <span className="grp">{groupName(d.group)}</span>
+      <span className="grp"><FieldMascot group={d.group} />{groupName(d.group)}</span>
       <span className="rep">{d.winnerName ?? "—"}</span>
       <span className="pts">
         <b>{shown ? d.score.toLocaleString() : "？"}</b>

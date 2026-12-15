@@ -17,6 +17,17 @@ import { setBackdropIntensity, setBackdropStructure } from "../theme/backdrop.ts
 import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
 import { PlayerPreview } from "./PlayerPreview.tsx";
 import { ScreenPreview } from "./ScreenPreview.tsx";
+import { CharacterGallery } from "./CharacterGallery.tsx";
+import { StudyPreview } from "./StudyPreview.tsx";
+import { SlotPreview } from "./SlotPreview.tsx";
+import { CrystalPreview } from "./CrystalPreview.tsx";
+import { TvQuestionPreview } from "./TvQuestionPreview.tsx";
+import { ArcadeStandingsPreview } from "./ArcadeStandingsPreview.tsx";
+import { HandheldPreview } from "./HandheldPreview.tsx";
+import { HandoffPreview } from "./HandoffPreview.tsx";
+import { MusicPreview } from "./MusicPreview.tsx";
+import { FeedbackPreview } from "./FeedbackPreview.tsx";
+import { FarewellPreview } from "./FarewellPreview.tsx";
 
 /**
  * 樣式預覽頁 /styleguide：用假資料一次列出所有共用的樣式，給美編改樣式時對照。
@@ -92,6 +103,17 @@ const FAKE_STANDINGS: GroupStanding[] = [
 export function StyleguideApp() {
   // /styleguide?preview=screen：投影畫面的假資料預覽
   const preview = new URLSearchParams(window.location.search).get("preview");
+  if (preview === "study") return <StudyPreview />;
+  if (preview === "slots") return <SlotPreview />;
+  if (preview === "crystal") return <CrystalPreview />;
+  if (preview === "tv-question") return <TvQuestionPreview />;
+  if (preview === "arcade-standings") return <ArcadeStandingsPreview />;
+  if (preview === "handheld") return <HandheldPreview />;
+  if (preview === "handoff") return <HandoffPreview />;
+  if (preview === "music") return <MusicPreview />;
+  if (preview === "feedback") return <FeedbackPreview />;
+  if (preview === "farewell") return <FarewellPreview />;
+  if (preview === "characters") return <CharacterGallery />;
   if (preview === "screen") return <ScreenPreview />;
   // /styleguide?preview=player：手機畫面的假資料預覽
   if (preview === "player") return <PlayerPreview />;
@@ -107,6 +129,17 @@ function StyleguidePage() {
           所有共用樣式的長相。顏色、字級在 client/src/theme/tokens.css；說明在 client/src/theme/README.md。
         </p>
         <ThemeTabs />
+        <a className="sg-link" href="/styleguide?preview=study">▶ 酒精知識王・聖誕研究室</a>
+        <p><a className="sg-link" href="/styleguide?preview=slots">▶ 酒精知識王・聖誕拉霸機</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=crystal">▶ 酒精知識王・水晶球抽代表</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=tv-question">▶ 酒精知識王・復古電視出題</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=arcade-standings">▶ 酒精知識王・復古街機排行榜</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=handheld">▶ 玩家手機・掌上遊戲機</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=handoff">▶ 酒精知識王・地質探勘交接動畫</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=music">▶ 老胡的主題旋律</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=feedback">▶ 遊戲音效與手機震動</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=farewell">▶ 老胡的退休片尾</a></p>
+        <a className="sg-link" href="/styleguide?preview=characters">▶ 角色圖鑑・老胡與吉祥物</a>
         <p>
           <a className="sg-link" href="/styleguide?preview=screen">
             ▶ 用假資料預覽投影畫面的每個階段（地質主題的老胡、地層柱、頭燈電量、野帳本…）

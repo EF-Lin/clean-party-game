@@ -11,6 +11,18 @@ import { useEffect, useState } from "react";
 export type SoundName =
   | "tick" // 倒數最後 5 秒，每秒一下
   | "timeUp" // 時間到
+  | "quizWhistle" // 知識王：哨音接聖誕鐘
+  | "quizCorrect" // 知識王：答對
+  | "quizWrong" // 知識王：答錯
+  | "slotStop"
+  | "crystalChime"
+  | "tvPower"
+  | "flipLetter"
+  | "fieldSwitch"
+  | "fieldPin"
+  | "fieldHammer"
+  | "fieldLocate"
+  | "fieldWipe"
   | "dot" // 揭曉：一組落點出現
   | "reveal" // 揭曉：正解出現
   | "coin" // 排行榜：本題得分出現
@@ -38,10 +50,68 @@ const G5 = 783.99;
 const C6 = 1046.5;
 
 const SOUNDS: Record<Exclude<SoundName, "bang">, Note[]> = {
+  slotStop: [
+    { at: 0, freq: 740, slideTo: 310, dur: .07, wave: "square", gain: .19 },
+    { at: .07, freq: 122, dur: .12, wave: "triangle", gain: .21 },
+  ],
+  crystalChime: [
+    { at: 0, freq: 523, slideTo: 440, dur: .22, wave: "sine", gain: .14 },
+    { at: .10, freq: 1047, dur: .46, wave: "sine", gain: .18 },
+    { at: .17, freq: 1568, dur: .38, wave: "sine", gain: .12 },
+    { at: .28, freq: 2093, dur: .43, wave: "triangle", gain: .08 },
+  ],
+  tvPower: [
+    { at: 0, freq: 130, slideTo: 620, dur: .19, wave: "square", gain: .13 },
+    { at: .15, freq: 988, dur: .14, wave: "triangle", gain: .10 },
+  ],
+  flipLetter: [
+    { at: 0, freq: 630, slideTo: 400, dur: .055, wave: "square", gain: .12 },
+    { at: .045, freq: 250, dur: .08, wave: "triangle", gain: .15 },
+  ],
+  fieldSwitch: [
+    { at: 0, freq: 350, dur: .047, wave: "triangle", gain: .19 },
+    { at: .041, freq: 610, dur: .053, wave: "triangle", gain: .14 },
+  ],
+  fieldPin: [
+    { at: 0, freq: 810, slideTo: 330, dur: .095, wave: "triangle", gain: .22 },
+    { at: .068, freq: 176, dur: .08, wave: "sine", gain: .15 },
+  ],
+  fieldHammer: [
+    { at: 0, freq: 206, slideTo: 91, dur: .23, wave: "triangle", gain: .29 },
+    { at: .018, freq: 1180, dur: .19, wave: "triangle", gain: .17 },
+    { at: .035, freq: 1620, dur: .21, wave: "sine", gain: .11 },
+  ],
+  fieldLocate: [
+    { at: 0, freq: 880, dur: .09, wave: "sine", gain: .18 },
+    { at: .12, freq: 1318, dur: .12, wave: "sine", gain: .18 },
+    { at: .24, freq: 1760, dur: .32, wave: "triangle", gain: .20 },
+  ],
+  fieldWipe: [
+    { at: 0, freq: 95, slideTo: 48, dur: .40, wave: "triangle", gain: .29 },
+    { at: .06, freq: 138, slideTo: 80, dur: .18, wave: "sawtooth", gain: .14 },
+    { at: .24, freq: 178, slideTo: 92, dur: .16, wave: "triangle", gain: .21 },
+  ],
   tick: [{ at: 0, freq: 1200, dur: 0.05, wave: "square", gain: 0.25 }],
   timeUp: [
     { at: 0, freq: 220, dur: 0.18, wave: "square", gain: 0.35 },
     { at: 0.2, freq: 165, dur: 0.45, wave: "square", gain: 0.35 },
+  ],
+  quizWhistle: [
+    { at: 0, freq: 1510, slideTo: 1850, dur: .19, wave: "sine", gain: .23 },
+    { at: .23, freq: 1780, slideTo: 1440, dur: .12, wave: "sine", gain: .2 },
+    { at: .39, freq: G5, dur: .82, wave: "sine", gain: .24 },
+    { at: .39, freq: 1568, dur: .35, wave: "sine", gain: .12 },
+    { at: .57, freq: C6, dur: .72, wave: "triangle", gain: .17 },
+    { at: .57, freq: 2093, dur: .33, wave: "sine", gain: .09 },
+  ],
+  quizCorrect: [
+    { at: 0, freq: E5, dur: .08, wave: "square", gain: .13 },
+    { at: .08, freq: G5, dur: .08, wave: "square", gain: .13 },
+    { at: .16, freq: C6, dur: .24, wave: "triangle", gain: .25 },
+  ],
+  quizWrong: [
+    { at: 0, freq: 390, slideTo: 315, dur: .14, wave: "triangle", gain: .29 },
+    { at: .14, freq: 290, slideTo: 175, dur: .23, wave: "triangle", gain: .27 },
   ],
   dot: [{ at: 0, freq: 880, dur: 0.06, wave: "triangle", gain: 0.3 }],
   reveal: [
@@ -85,7 +155,7 @@ function isUnlocked() {
 }
 
 /** 在使用者點擊／按鍵時呼叫：建立並啟動音效引擎 */
-function unlock() {
+export async function unlockSound() {
   if (!enabled) return;
   if (!ctx) {
     ctx = new AudioContext();
@@ -93,19 +163,48 @@ function unlock() {
     master.gain.value = 0.8;
     master.connect(ctx.destination);
   }
-  void ctx.resume().then(() => listeners.forEach((f) => f()));
+  if (ctx.state !== "running") await ctx.resume();
+  listeners.forEach((f) => f());
 }
 
 if (enabled && typeof window !== "undefined") {
-  window.addEventListener("pointerdown", unlock);
-  window.addEventListener("keydown", unlock);
+  const onGesture = () => { void unlockSound().catch(() => {}); };
+  window.addEventListener("pointerdown", onGesture);
+  window.addEventListener("keydown", onGesture);
 }
 
+/** 試聽按鈕等瀏覽器允許音訊後再播，第一次點擊也能聽見。 */
+export async function auditionSound(name: SoundName, volume = 1) {
+  if (!enabled) return false;
+  try {
+    await unlockSound();
+    if (!isUnlocked()) return false;
+    playSound(name, volume);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** 配樂和音效共用投影已解鎖的音訊；離開畫面時可立即斷開配樂。 */
+export function playSoundTrack(schedule: (context: AudioContext, output: GainNode) => void, volume: number) {
+  if (!ctx || !master || !isUnlocked()) return null;
+  const output = ctx.createGain();
+  output.gain.value = volume;
+  output.connect(master);
+  try {
+    schedule(ctx, output);
+    return () => output.disconnect();
+  } catch {
+    output.disconnect();
+    return null;
+  }
+}
 /** 播放一個音效。還沒開啟音效、或 `?sound=off` 時什麼都不做 */
-export function playSound(name: SoundName) {
-  if (!enabled || !ctx || !master || !isUnlocked()) return;
+export function playSound(name: SoundName, volume = 1) {
+  if (!enabled || !ctx || !master || !isUnlocked() || volume <= 0) return;
   const t0 = ctx.currentTime + 0.01;
-  if (name === "bang") return playNoise(t0, 0.35);
+  if (name === "bang") return playNoise(t0, 0.35, volume);
   for (const n of SOUNDS[name]) {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -114,7 +213,7 @@ export function playSound(name: SoundName) {
     if (n.slideTo) osc.frequency.exponentialRampToValueAtTime(n.slideTo, t0 + n.at + n.dur);
     // 短短的起音與收尾，避免「啪」的雜音
     g.gain.setValueAtTime(0, t0 + n.at);
-    g.gain.linearRampToValueAtTime(n.gain ?? 0.3, t0 + n.at + 0.005);
+    g.gain.linearRampToValueAtTime((n.gain ?? 0.3) * volume, t0 + n.at + 0.005);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + n.at + n.dur);
     osc.connect(g).connect(master);
     osc.start(t0 + n.at);
@@ -123,7 +222,7 @@ export function playSound(name: SoundName) {
 }
 
 /** 砰：一段很快衰減的白噪音 */
-function playNoise(t0: number, dur: number) {
+function playNoise(t0: number, dur: number, volume: number) {
   if (!ctx || !master) return;
   const len = Math.floor(ctx.sampleRate * dur);
   const buf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -132,7 +231,7 @@ function playNoise(t0: number, dur: number) {
   const src = ctx.createBufferSource();
   src.buffer = buf;
   const g = ctx.createGain();
-  g.gain.value = 0.8;
+  g.gain.value = 0.8 * volume;
   src.connect(g).connect(master);
   src.start(t0);
 }

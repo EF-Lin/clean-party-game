@@ -12,6 +12,8 @@ export function useGame<T extends CommonView>(role: Role, extraAuth: Record<stri
   const [socket, setSocket] = useState<Socket | null>(null);
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [state, setState] = useState<T | null>(null);
+  const [snapshotConnection, setSnapshotConnection] = useState(0);
+  const connectionNumber = useRef(0);
   const [authError, setAuthError] = useState<string | null>(null);
   /** 伺服器時間 − 本機時間（毫秒） */
   const [clockOffset, setClockOffset] = useState(0);
@@ -23,10 +25,14 @@ export function useGame<T extends CommonView>(role: Role, extraAuth: Record<stri
       reconnectionDelay: 500,
       reconnectionDelayMax: 3000,
     });
-    s.on("connect", () => setStatus("online"));
+    s.on("connect", () => {
+      connectionNumber.current++;
+      setStatus("online");
+    });
     s.on("disconnect", () => setStatus("offline"));
     s.io.on("reconnect_attempt", () => setStatus("connecting"));
     s.on("state", (v: T) => {
+      setSnapshotConnection(connectionNumber.current);
       setClockOffset(v.serverNow - Date.now());
       setState(v);
     });
@@ -51,7 +57,7 @@ export function useGame<T extends CommonView>(role: Role, extraAuth: Record<stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [role, authKey]);
 
-  return { socket, status, state, authError, clockOffset };
+  return { socket, status, state, authError, clockOffset, snapshotConnection };
 }
 
 /** 剩餘秒數（以伺服器時間為準），每 200ms 更新 */

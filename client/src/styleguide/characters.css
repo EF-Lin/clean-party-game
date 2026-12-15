@@ -1,0 +1,95 @@
+.cast {
+  --edge: #49557d;
+  --honey: #ffda78;
+  color: #fff3d8;
+  min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 0%, #233965, transparent 70%),
+    radial-gradient(#334267 1px, transparent 1px) 0 0/18px 18px, #0c142c;
+  padding: 22px 14px 60px;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.cast-wrap { max-width: 1050px; margin: auto; }
+.cast header,.cast h2,.cast footer,.cast-controls {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.cast header { color:#adc8e9; font-size: 14px; }
+.cast a { color: var(--honey); }
+.cast h1 {
+  text-align:center; color:var(--honey); font-size:clamp(32px,5vw,54px);
+  margin: 14px 0 6px; text-shadow:0 4px #b24342,0 7px #100e27;
+}
+.cast h1::before,.cast h1::after { content:"✦"; color:#ff915c; font-size: .56em; margin:0 .7em; vertical-align:middle; }
+.cast p { text-align:center; color:#c1cfe8; margin:0 0 26px; }
+.cast-list { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:20px; }
+.cast article,.cast dialog {
+  grid-column:span 2; padding:14px; border:2px solid var(--edge); background:#192543;
+  box-shadow: inset 0 2px #38496c,0 5px #070e21; color:inherit;
+}
+.cast article:first-child { grid-column:span 4; border-color:#d6a759; }
+.cast article:nth-last-child(2) { grid-column:2/span 2; }
+.cast h2 { margin:0 0 12px; font-size:22px; justify-content:flex-start; }
+.cast small { font-size:14px; padding:2px 8px; color:var(--honey); background:#392637; border-left:3px solid #fc7853; }
+.cast .lineup { display:flex; gap:4px; }
+.cast button {
+  font:inherit; border:1px solid #7183a9; background:#27375a; color:#fff4d8;
+  min-height:0; padding:6px 12px; box-shadow:none; text-shadow:none; border-radius:0; clip-path:none;
+  cursor:pointer; transform:none; letter-spacing:0;
+}
+.cast button::before,.cast button::after { display:none; }
+.cast .portrait {
+  flex:1; min-width:0; display:flex; flex-direction:column; align-items:stretch;
+  padding:0 0 8px; gap:6px; font-size:15px; color:#a6f1e7; background:#101c36;
+  border:1px solid transparent; cursor:zoom-in;
+}
+.cast .portrait:last-child { color:#ffc9a5; background:#291d38; }
+.cast .portrait:first-child:nth-last-child(3) { color:#c7c9dc; background:#171e31; }
+.cast button:hover,.cast button:focus-visible { border-color:var(--honey); color:var(--honey); }
+.cast button:disabled { opacity:.45; }
+.cast .plinth {
+  display:flex; justify-content:center; align-items:flex-end; position:relative; isolation:isolate;
+  height:174px; padding-bottom:14px; background:radial-gradient(ellipse at 50% 80%,#88acff30,transparent 70%);
+}
+.cast .plinth::before {
+  content:""; position:absolute; bottom:8px; width:74%; height:12px; background:#080c21;
+  clip-path:polygon(12% 0,88% 0,88% 20%,100% 20%,100% 80%,88% 80%,88% 100%,12% 100%,12% 80%,0 80%,0 20%,12% 20%);
+  z-index:-1;
+}
+.cast svg { display:block; shape-rendering:crispEdges; }
+.cast .plinth > svg { width:min(120px,100%); height:auto; }
+.cast article:nth-child(2) .plinth svg,
+.cast .plinth > svg[viewBox="0 0 20 28"] { width:min(100px,100%); }
+.cast article:first-child .plinth > svg { width:min(110px,100%); }
+.cast .geologist { display:block; width:100%; height:100%; }
+.cast .plinth .geologist { width:min(110px,100%); height:auto; aspect-ratio:22/24; }
+.cast .geologist svg { width:100%; height:100%; display:block; }
+.cast footer { margin-top:12px; color:#adbed8; font-size:14px; }
+.cast footer span { color:var(--honey); }
+.cast dialog { margin:auto; padding:0; width:min(680px,96vw); max-height:96dvh; }
+.cast dialog::backdrop { background:#060918da; }
+.cast-detail { padding:14px; }
+.cast-detail h2 { justify-content:space-between; font-size:18px; }
+.cast-detail button { font-size:16px; }
+.cast-play { text-align:center; margin:-12px 0 20px; }
+.cast-scroll { overflow:auto; max-height:calc(92dvh - 210px); background:#101731; }
+.cast-scroll > div { position:relative; margin:auto; }
+.cast-scroll svg { width:100%; height:100%; max-width:none; }
+.cast .grid-on::after {
+  content:""; position:absolute; inset:0; pointer-events:none; background-size:inherit;
+  background-image:linear-gradient(#ffffff33 1px,transparent 1px),linear-gradient(90deg,#ffffff33 1px,transparent 1px);
+}
+.cast-controls { justify-content:center; margin-top:14px; flex-wrap:wrap; }
+@media(max-width:960px){
+  .cast-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .cast article,.cast article:nth-last-child(2) { grid-column:span 1; }
+  .cast article:first-child { grid-column:span 2; }
+}
+@media(max-width:650px){
+  .cast-list { display:flex; flex-direction:column; }
+  .cast article { padding:9px; }
+  .cast .portrait { font-size:13px; white-space:normal; }
+  .cast .plinth { height:166px; }
+  .cast header { font-size:12px; }
+  .cast article:first-child .geologist { max-width:88px; }
+  .cast article:first-child .plinth > svg { max-width:88px; }
+}

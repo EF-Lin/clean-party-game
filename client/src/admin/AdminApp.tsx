@@ -112,7 +112,7 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
     setError(null);
     try {
       const res: SubmitAck = await socket.timeout(5000).emitWithAck("admin:action", name, args);
-      if (!res.ok) setError(res.error);
+      if (!res.ok) setError(res.error === "這題不是地質知識王" ? "這題不是酒精知識王" : res.error);
       return res.ok;
     } catch {
       setError("沒有收到伺服器回應，請檢查連線後再按一次");
@@ -238,7 +238,7 @@ function QuestionPanel({ view, act }: { view: AdminView; act: Act }) {
   );
 }
 
-// ───────── 地質知識王：本題（抽人、判對錯） ─────────
+// ───────── 酒精知識王：本題（抽人、判對錯） ─────────
 
 function QuizPanel({ view, act }: { view: AdminView; act: Act }) {
   const confirm = useConfirm();

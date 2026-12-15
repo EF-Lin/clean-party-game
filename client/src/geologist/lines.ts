@@ -64,7 +64,7 @@ export const PHONE_LINES = {
 export type PhoneLineKey = keyof typeof PHONE_LINES;
 
 /** 片尾退休彩蛋：老胡最後停下來、揮手說的一句話（使用者提供，想改直接改這裡） */
-export const RETIREMENT_LINE = "我要去歸隱山林啦";
+export const RETIREMENT_LINE = "下課啦。石頭可以帶走，作業就免了！";
 
 /** 往下挖時遇到的構造：名稱與老胡的台詞 */
 export const STRUCTURES = {

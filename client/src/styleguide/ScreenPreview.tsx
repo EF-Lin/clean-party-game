@@ -2,7 +2,9 @@ import { Fragment, useEffect, useMemo, useState } from "react";
 import { GROUPS, type GroupId } from "../../../shared/config.ts";
 import type { Phase, ScreenView } from "../../../shared/types.ts";
 import { CAMEO_EVENT } from "../geologist/GeoCameo.tsx";
-import { Credits, GeoLayer } from "../geologist/GeoLayer.tsx";
+import { FieldMascot } from "../components/FieldMascot.tsx";
+import { GeoLayer } from "../geologist/GeoLayer.tsx";
+import { Credits } from "../screen/FinalCredits.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { QuestionShow } from "../screen/QuestionShow.tsx";
 import { DrawShow } from "../screen/DrawShow.tsx";
@@ -139,12 +141,13 @@ export function ScreenPreview() {
   const [qIndex, setQIndex] = useState(2);
   const [finalRevealed, setFinalRevealed] = useState(0);
   const [run, setRun] = useState(0);
+  const [controlsOpen, setControlsOpen] = useState(true);
   /** 直接預覽片尾的某一段（不用等冠軍揭曉後 12 秒） */
   const [credits, setCredits] = useState<"table" | "roll" | "farewell" | null>(null);
   const theme = useTheme();
   // 岩層背景的濃淡跟真正的投影一樣（backdrop.ts 的 INTENSITY.screen）
   useEffect(() => setBackdropIntensity(0.32), []);
-  /** 假裝是地質知識王階段（新版伺服器的 stage 欄位）：地質元素應該全部不出現 */
+  /** 假裝是酒精知識王階段（新版伺服器的 stage 欄位）：地質元素應該全部不出現 */
   const [quiz, setQuiz] = useState(false);
   /** 抽人畫面：抽到第幾組（5 = 代表到齊） */
   const [drawn, setDrawn] = useState(3);
@@ -173,14 +176,14 @@ export function ScreenPreview() {
       body = <LeaderboardShow key={`${qIndex}-${run}`} view={view} />;
       break;
     case "final":
-      body = <FinalShow view={view} />;
+      body = <FinalShow view={view} showCredits={!credits} />;
       break;
   }
 
   return (
     <>
       {/* 只有內容換 key 重新掛載；GeoLayer 留著，才看得到換畫面時的岩層轉場 */}
-      <div className="page screen">
+      <div className="page screen" data-stage={view.stage}>
         <Fragment key={`${phase}-${qIndex}-${run}`}>{body}</Fragment>
         <GeoLayer view={view} />
         {credits && theme === "geology" && (
@@ -190,6 +193,10 @@ export function ScreenPreview() {
         )}
       </div>
       <nav className="sg-preview-bar" aria-label="預覽控制">
+        <button className="small" aria-expanded={controlsOpen} onClick={() => setControlsOpen(open => !open)}>
+          {controlsOpen ? "收合工具列" : "展開工具列"}
+        </button>
+        {controlsOpen && <>
         <a href="/styleguide">← 樣式預覽</a>
         {PHASES.map((p) => (
           <button key={p.id} className={`small${p.id === phase ? " active" : ""}`} onClick={() => setPhase(p.id)}>
@@ -250,6 +257,7 @@ export function ScreenPreview() {
             {t.name}
           </button>
         ))}
+        </>}
       </nav>
     </>
   );
@@ -276,7 +284,7 @@ function FakeLobby({ view }: { view: ScreenView }) {
             {view.groups.map((g) => (
               <li key={g.group}>
                 <span className="name" style={{ color: groupColor(g.group) }}>
-                  {groupName(g.group)}
+                  {view.stage !== "quiz" && <FieldMascot group={g.group} />}{groupName(g.group)}
                 </span>
                 <span className="count">
                   {g.joined}/{g.total}

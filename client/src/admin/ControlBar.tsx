@@ -97,7 +97,7 @@ function nextLabel(v: AdminView): string | null {
   switch (v.phase) {
     case "lobby": {
       const { quiz, explore } = v.stageTotals;
-      if (quiz > 0) return `開始地質知識王（${quiz} 題${explore ? `，接著地質探勘 ${explore} 題` : ""}）`;
+      if (quiz > 0) return `開始酒精知識王（${quiz} 題${explore ? `，接著地質探勘 ${explore} 題` : ""}）`;
       return `開始遊戲（共 ${explore} 題）${nextBoard}`;
     }
     case "question":

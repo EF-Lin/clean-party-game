@@ -1,0 +1,75 @@
+.feedback-preview {
+  --feedback-gold: #ffe28c;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  min-height: 100dvh;
+  padding: 16px clamp(10px, 3vw, 30px);
+  background: #151b34;
+  color: #fff0d1;
+}
+.feedback-preview > * { width: min(100%, 890px); margin-inline: auto; }
+.feedback-preview a { color: var(--feedback-gold); }
+.feedback-preview h1 {
+  margin: 9px 0 4px;
+  color: var(--feedback-gold);
+  font-size: clamp(25px, 6vw, 43px);
+  text-shadow: 2px 3px #612e46;
+}
+.feedback-status {
+  padding: 7px 10px;
+  background: #212b47;
+  border: 2px solid #8a7691;
+}
+.feedback-status p { margin: 0; font-size: clamp(14px, 3vw, 18px); }
+.feedback-pattern {
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  max-width: 400px;
+  margin-top: 6px;
+  font-size: 12px;
+}
+.feedback-pattern span { flex-basis: 16px; text-align: center; padding: 2px; background: #33385a; }
+.feedback-pattern [data-pulse="true"] { color: #291f39; background: var(--feedback-gold); }
+.feedback-pattern small { flex-shrink: 0; }
+.feedback-sections {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 263px), 1fr));
+  align-items: start;
+  gap: 10px;
+}
+.feedback-sections section {
+  padding: 8px;
+  background: #222843;
+  border: 2px solid #8d5373;
+  box-shadow: 0 3px #111527;
+}
+.feedback-sections h2 {
+  margin: 0 0 5px;
+  padding: 5px;
+  background: #572d49;
+  font-size: clamp(17px, 3vw, 21px);
+  color: var(--feedback-gold);
+}
+.feedback-sections ul { list-style: none; margin: 0; padding: 0; }
+.feedback-sections li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  min-height: 42px;
+  gap: 5px;
+  border-bottom: 1px solid #3d4365;
+  font-size: 14px;
+}
+.feedback-sections button {
+  min-width: 0;
+  min-height: 30px;
+  padding: 3px 6px;
+  box-shadow: none;
+  border: 1px solid #847990;
+  background: #303950;
+  color: #ffe6ad;
+  font-size: 13px;
+}
+.feedback-sections button:hover, .feedback-sections button:focus-visible { background: #50405c; }

@@ -52,15 +52,17 @@ const EDGE_LANES = [5, 93];
 const MIDDLE_LANES = [38, 50, 62];
 /** 平常的時候走中間的機率 */
 const MIDDLE_CHANCE = 0.4;
+/** 投影衝刺可以穿過中段時，減少靠上、下邊緣的次數。 */
+const SCREEN_DASH_MIDDLE_CHANCE = 0.75;
 
 /** 作答倒數中只走最下緣（最上緣有倒數秒數和時間條，中間是題目照片）；平常也可以橫切中間 */
-function laneFor(allowFront: boolean): number {
+function laneFor(allowFront: boolean, middleChance: number): number {
   if (!allowFront) return EDGE_LANES[EDGE_LANES.length - 1];
-  const lanes = Math.random() < MIDDLE_CHANCE ? MIDDLE_LANES : EDGE_LANES;
+  const lanes = Math.random() < middleChance ? MIDDLE_LANES : EDGE_LANES;
   return lanes[Math.floor(Math.random() * lanes.length)];
 }
 
-function nextCameo(id: number, allowFront: boolean, force?: Kind): Cameo {
+function nextCameo(id: number, allowFront: boolean, screen: boolean, force?: Kind): Cameo {
   const r = Math.random();
   const kind: Kind =
     force ?? (allowFront && r < 0.25 ? "slash" : r < 0.55 ? "run" : r < 0.78 ? "dash" : "peek");
@@ -76,7 +78,7 @@ function nextCameo(id: number, allowFront: boolean, force?: Kind): Cameo {
     id,
     kind,
     fromRight,
-    top: laneFor(allowFront),
+    top: laneFor(allowFront, screen && kind === "dash" ? SCREEN_DASH_MIDDLE_CHANCE : MIDDLE_CHANCE),
     ms: kind === "dash" ? 1100 : 3200,
   };
 }
@@ -110,7 +112,7 @@ export function GeoCameos({
     let timer: ReturnType<typeof setTimeout>;
     const schedule = (wait: number) => {
       timer = setTimeout(() => {
-        const c = nextCameo(++count.current, front.current);
+        const c = nextCameo(++count.current, front.current, variant === "screen");
         setCameo(c);
         // 這一次結束後清掉，再排下一次
         timer = setTimeout(() => {
@@ -122,7 +124,7 @@ export function GeoCameos({
     schedule(between(FIRST_MS));
     // 預覽頁的「老胡出場」按鈕：馬上出場一次（不影響之後的隨機排程）
     const now = (e: Event) => {
-      const c = nextCameo(++count.current, true, (e as CustomEvent<Kind | undefined>).detail);
+      const c = nextCameo(++count.current, true, variant === "screen", (e as CustomEvent<Kind | undefined>).detail);
       setCameo(c);
       setTimeout(() => setCameo((cur) => (cur?.id === c.id ? null : cur)), c.ms + 100);
     };
@@ -131,7 +133,7 @@ export function GeoCameos({
       clearTimeout(timer);
       window.removeEventListener(CAMEO_EVENT, now);
     };
-  }, [active]);
+  }, [active, variant]);
 
   if (!cameo) return null;
   const phone = variant === "phone";

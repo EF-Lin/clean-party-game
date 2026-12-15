@@ -33,7 +33,7 @@ export function useWakeLock(active: boolean) {
 }
 
 /** 短振動（只有 Android 等支援的瀏覽器會震；iPhone 沒有這個功能，會直接略過） */
-export function buzz(ms = 80) {
+export function buzz(ms: number | number[] = 80) {
   try {
     navigator.vibrate?.(ms);
   } catch {

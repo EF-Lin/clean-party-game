@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FieldMascot } from "../components/FieldMascot.tsx";
 import type { GroupProgress, QuizView, ScreenView } from "../../../shared/types.ts";
 import { useCountdown } from "../connection.ts";
 import { groupColor, groupName } from "../groups.ts";
@@ -10,7 +11,7 @@ const URGENT_SECONDS = 5;
 
 /**
  * 出題中／時間到：照片＋倒數＋時間條＋各組作答進度（黑板模式改顯示上台代表）。
- * 地質知識王：照片換成題目文字（可附圖），右邊是上台代表；揭曉時顯示答案與對錯。
+ * 酒精知識王：照片換成題目文字（可附圖），右邊是上台代表；揭曉時顯示答案與對錯。
  */
 export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOffset: number }) {
   const left = useCountdown(view.deadline, clockOffset);
@@ -29,7 +30,7 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
   // 時間到的那一刻（不是一打開畫面就已經鎖定）
   const wasLocked = useRef(locked);
   useEffect(() => {
-    if (view.phase === "locked" && !wasLocked.current) playSound("timeUp");
+    if (view.phase === "locked" && !wasLocked.current) playSound(quiz ? "quizWhistle" : "timeUp");
     wasLocked.current = locked;
   }, [locked]);
 
@@ -40,7 +41,7 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
     <main className="question-show">
       <header>
         <span>
-          {quiz && "地質知識王 "}第 {view.qIndex + 1} / {view.qTotal} 題
+          {quiz && "酒精知識王 "}第 {view.qIndex + 1} / {view.qTotal} 題
           {view.mode === "board" && <span className="tag">黑板模式</span>}
         </span>
         <span className={`countdown${urgent ? " urgent" : ""}`}>
@@ -85,7 +86,7 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
               {view.draws.map((d) => (
                 <li key={d.seq}>
                   <span className="name" style={{ color: groupColor(d.group) }}>
-                    {groupName(d.group)}
+                    <FieldMascot group={d.group} />{groupName(d.group)}
                   </span>
                   <span className="rep">{d.winnerName ?? "—"}</span>
                 </li>
@@ -159,7 +160,7 @@ function AnsweredBars({ groups }: { groups: GroupProgress[] }) {
       {groups.map((g) => (
         <li key={g.group}>
           <span className="name" style={{ color: groupColor(g.group) }}>
-            {groupName(g.group)}
+            <FieldMascot group={g.group} />{groupName(g.group)}
           </span>
           <span className="meter">
             <span
@@ -180,7 +181,7 @@ function AnsweredBars({ groups }: { groups: GroupProgress[] }) {
 const QUIZ_CARD_STEP_MS = 600;
 
 /**
- * 地質知識王：題目大字置中（有圖時左圖右文）；時間到的印章縮在角落；
+ * 酒精知識王：題目大字置中（有圖時左圖右文）；時間到的印章縮在角落；
  * 顯示答案時，答案大字＋每組一張卡片（答對 +3,000／答錯 +0）依序翻開。
  */
 function QuizStage({ view, quiz }: { view: ScreenView; quiz: QuizView }) {
@@ -211,8 +212,7 @@ function QuizResults({ view, groups }: { view: ScreenView; groups: QuizView["gro
   const [animate] = useState(() => {
     if (motionReduced()) return false;
     try {
-      if (sessionStorage.getItem(key)) return false;
-      sessionStorage.setItem(key, "1");
+      return !sessionStorage.getItem(key);
     } catch {
       // 不能用 sessionStorage 就每次都播
     }
@@ -221,9 +221,10 @@ function QuizResults({ view, groups }: { view: ScreenView; groups: QuizView["gro
 
   useEffect(() => {
     if (!animate) return;
-    const timers = draws.map((d, i) =>
-      setTimeout(() => playSound(d?.correct ? "coin" : "dot"), 300 + (i + 1) * QUIZ_CARD_STEP_MS),
-    );
+    try { sessionStorage.setItem(key, "1"); } catch { /* 瀏覽器停用暫存時仍可播放。 */ }
+    const timers = [setTimeout(() => playSound("flipLetter"), 0), ...draws.map((d, i) => setTimeout(() => {
+      if (d?.correct != null) playSound(d.correct ? "quizCorrect" : "quizWrong");
+    }, 300 + (i + 1) * QUIZ_CARD_STEP_MS))];
     return () => timers.forEach(clearTimeout);
     // 只在揭曉的那一刻排一次
     // eslint-disable-next-line react-hooks/exhaustive-deps

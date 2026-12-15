@@ -1,0 +1,139 @@
+.arcade-rank {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  gap: 12px;
+  padding: 14px;
+  background: #11162b;
+  color: #fff0cc;
+  --color-ink: #161324;
+  --color-paper: #fff5d9;
+  --color-signal: #ffd45a;
+}
+.arcade-rank nav { width: min(100%, 1060px); }
+.arcade-rank a { color: #ffe09c; }
+.arcade-cabinet {
+  width: min(100%, 1060px);
+  align-self: center;
+  position: relative;
+  padding: 10px clamp(7px, 2.2vw, 24px) 6px;
+  border: 5px solid #2e192d;
+  background: #752b44;
+  box-shadow: inset 0 0 0 3px #d69a5f, inset 0 0 0 7px #9d463e, 0 6px #0c1022;
+}
+.arcade-cabinet header { text-align: center; }
+.arcade-cabinet header p { color: #ffe1ad; margin: 4px 0 0; font-size: clamp(14px, 2vw, 23px); }
+.arcade-cabinet h1 { margin: 0; color: #ffdc78; text-shadow: 0 4px #3e1d37; font-size: clamp(30px, 6.3vw, 68px); letter-spacing: .045em; line-height: 1.1; }
+.arcade-lights { display: flex; justify-content: space-between; gap: 3px; padding: 10px 3%; }
+.arcade-lights i { width: clamp(4px, 1.1vw, 11px); aspect-ratio: 1; background: #ffe08b; box-shadow: 0 0 0 2px #5b243e; }
+.arcade-lights i:nth-child(3n + 2) { background: #91dbc2; }
+.arcade-lights i:nth-child(3n) { background: #fb9487; }
+.arcade-screen {
+  --columns: clamp(29px, 5vw, 56px) clamp(64px, 14vw, 140px) minmax(20px, 1fr) clamp(58px, 12vw, 125px) clamp(45px, 8vw, 92px);
+  --row-h: clamp(49px, 8vw, 76px);
+  background: #151d34;
+  border: 3px solid #21172b;
+  border-radius: 2% / 4%;
+  padding: 6px clamp(3px, 1.3vw, 14px) 8px;
+  box-shadow: inset 0 0 0 2px #586285;
+}
+.arcade-headings, .arcade-row {
+  display: grid;
+  grid-template-columns: var(--columns);
+  gap: clamp(2px, 1vw, 12px);
+  align-items: center;
+}
+.arcade-headings { color: #e3d6bb; font-size: clamp(11px, 1.85vw, 19px); padding: 2px 2px 4px; }
+.arcade-headings span:nth-child(3) { grid-column: 3 / 5; text-align: right; }
+.arcade-headings span:last-child { text-align: right; }
+.arcade-rows { position: relative; height: calc(5 * var(--row-h)); padding: 0; margin: 0; list-style: none; }
+.arcade-row {
+  position: absolute;
+  inset: 0 0 auto;
+  height: calc(var(--row-h) - 4px);
+  transform: translateY(calc(var(--row-position) * var(--row-h)));
+  transition: transform .64s cubic-bezier(.23,.72,.24,1);
+  border: 1px solid #343f62;
+  padding: 2px 3px;
+  background: #202946;
+}
+.arcade-row[data-leader="true"] {
+  border-color: #e9b85a;
+  background: linear-gradient(112deg,#514054,#252a43 52%);
+  box-shadow: inset 0 0 10px #fdcb6447;
+}
+.arcade-rank-number { color: #ffe49a; text-align: center; font-size: clamp(21px, 4.1vw, 41px); }
+.arcade-team { min-width: 0; color: var(--team); font-size: clamp(13px, 2.75vw, 30px); line-height: 1.03; }
+.arcade-team small { display:block; font-size:clamp(10px, 1.7vw, 17px); color:#ff9b99; }
+.arcade-team small[data-up="true"] { color: #a2f3be; }
+.arcade-track { position: relative; height: 53%; margin: 0 clamp(10px, 4vw, 39px) 0 0; min-width: 0; }
+.arcade-fill {
+  position:absolute;
+  left:0;
+  width:var(--fill);
+  height:100%;
+  background: repeating-linear-gradient(90deg,transparent 0 11px,#1f1e385b 11px 14px),var(--team);
+  border: 2px solid #fff2d54a;
+  box-shadow: inset 0 -4px #17162a57;
+}
+.arcade-runner {
+  position:absolute;
+  left:var(--fill);
+  bottom:-35%;
+  width:clamp(23px, 5.9vw, 59px);
+  height:155%;
+  transform:translateX(-16%);
+  display:grid;
+  justify-items:center;
+  align-items:end;
+}
+.arcade-runner svg, .arcade-cheer svg { width:100%; height:100%; shape-rendering:crispEdges; }
+.arcade-mascot, .arcade-echo { position:absolute; inset:0; }
+.arcade-echo { opacity:.37; transform: translate(12px, 2px); filter:saturate(.7); }
+.arcade-row[data-ghost="true"] { z-index: 2; }
+.arcade-row[data-ghost="true"] .arcade-mascot { animation: arcade-surge .63s steps(6); }
+.arcade-crown {
+  position:absolute;
+  z-index:2;
+  top:-26%;
+  width:43%;
+  height:30%;
+  background:#ffe47f;
+  border-bottom:3px solid #d19040;
+  clip-path:polygon(0 0,22% 35%,49% 0,73% 35%,100% 0,86% 100%,14% 100%);
+}
+.arcade-row[data-leader="true"] .arcade-track::after {
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  left:var(--fill);
+  bottom:0;
+  width: clamp(37px, 8vw, 76px);
+  height:170%;
+  transform:translateX(-50%);
+  background:linear-gradient(0deg,#ffda6660,#ffda6611);
+  clip-path:polygon(12% 0,75% 0,100% 100%,0 100%);
+}
+.arcade-total, .arcade-delta { text-align:right; font-size:clamp(14px, 2.85vw, 30px); font-variant-numeric:tabular-nums; white-space:nowrap; }
+.arcade-delta { color:#ffd888; font-size:clamp(12px, 2vw, 21px); }
+.arcade-cheer { height:36px; display:flex; justify-content:flex-end; align-items:center; gap:4px; font-size:clamp(13px, 2vw, 19px); color:#ffe7ae; }
+.arcade-cheer svg { width:34px; }
+.arcade-cheer span { background:#341d38; padding:1px 5px; border:1px solid #d49b59; }
+.arcade-cabinet { padding-bottom:42px; }
+.arcade-cheer { position:absolute; bottom:4px; right:clamp(7px, 2.2vw, 24px); }
+.arcade-controls { display:flex; align-items:center; justify-content:center; flex-wrap:wrap; gap:8px; }
+.arcade-controls :is(button, select) { padding:6px 10px; background:#382940; color:#fff0cc; border:1px solid #bd8f59; }
+.arcade-controls button:disabled { opacity:.56; }
+.arcade-row[data-moving="true"][data-group="y1"] .arcade-mascot { animation: arcade-glide .36s steps(3) infinite; }
+.arcade-row[data-moving="true"][data-group="y2"] .arcade-mascot { animation: arcade-squash .31s steps(3) infinite; }
+.arcade-row[data-moving="true"][data-group="y3"] .arcade-mascot { animation: arcade-stomp .28s steps(3) infinite; }
+.arcade-row[data-moving="true"][data-group="y4"] .arcade-mascot { animation: arcade-bone .34s steps(3) infinite; }
+.arcade-row[data-moving="true"][data-group="y5"] .arcade-mascot { animation: arcade-roll .49s steps(5) infinite; }
+@keyframes arcade-glide { 45% { transform:translate(2px,-6px); } }
+@keyframes arcade-squash { 45% { transform:scale(1.13,.78) translateX(3px); } }
+@keyframes arcade-stomp { 25% { transform:translate(3px,-2px) rotate(10deg); } 65% { transform:translateY(3px) rotate(-7deg); } }
+@keyframes arcade-bone { 30% { transform:translate(2px,-7px) rotate(15deg); } 70% { transform:rotate(-13deg); } }
+@keyframes arcade-roll { to { transform:rotate(360deg); } }
+@keyframes arcade-surge { 40% { transform:translateX(6px) skewX(-8deg); } }
+.arcade-rank[data-reduce="true"] .arcade-row { transition:none; }

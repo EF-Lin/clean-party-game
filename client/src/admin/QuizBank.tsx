@@ -9,7 +9,7 @@ import { isDirty, useUnsavedGuard } from "./useUnsaved.tsx";
 
 const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
 
-/** 地質知識王題庫：列表、出題順序、隱藏，加上新增 / 修改 / 刪除 */
+/** 酒精知識王題庫：列表、出題順序、隱藏，加上新增 / 修改 / 刪除 */
 export function QuizBank({ view, act, password }: { view: AdminView; act: Act; password: string }) {
   const [editing, setEditing] = useState<Partial<QuizQuestion> | null>(null);
   const confirm = useConfirm();

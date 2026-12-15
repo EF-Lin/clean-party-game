@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from "react";
+import { FieldMascot } from "../components/FieldMascot.tsx";
 import { GROUPS, TIMING, type GroupId } from "../../../shared/config.ts";
 import type { DrawResult, ScreenView } from "../../../shared/types.ts";
 import { Geode } from "../animations/Geode.tsx";
 import { groupColor, groupName } from "../groups.ts";
-import { motionReduced } from "./ScreenOverlays.tsx";
+import { SlotMachine } from "./SlotMachine.tsx";
+import { CrystalDraw } from "./CrystalDraw.tsx";
 import { playSound } from "./sound.ts";
 
 /**
@@ -19,8 +21,14 @@ export function DrawShow({ view, clockOffset }: { view: ScreenView; clockOffset:
   const board = view.mode === "board" || view.mode === "quiz";
   const quizGroups = view.mode === "quiz" ? (view.quiz?.groups ?? []) : null;
   const slots: GroupId[] = quizGroups ?? GROUPS.map((g) => g.id);
-  // 知識王抽組：打開畫面之後才抽出來的才播閃動（重新整理時直接顯示）
-  const firstPick = useRef(quizGroups?.join(","));
+  // 初次載入或重連時直接顯示已抽出的組別；現場抽組或清掉代表重抽時才播拉霸。
+  const pickKey = quizGroups?.join(",") ?? "";
+  const hasRepresentative = !!current;
+  const previousPick = useRef({ key: pickKey, hasRepresentative });
+  const animatePick = previousPick.current.key !== pickKey || previousPick.current.hasRepresentative;
+  useEffect(() => {
+    previousPick.current = { key: pickKey, hasRepresentative };
+  }, [pickKey, hasRepresentative]);
 
   // 目前這一組的動畫播完了沒（記抽籤流水號，重抽時自然失效）
   const [finishedSeq, setFinishedSeq] = useState<number | null>(null);
@@ -35,6 +43,12 @@ export function DrawShow({ view, clockOffset }: { view: ScreenView; clockOffset:
     if (allDrawn && !wasAll.current) playSound("fanfare");
     wasAll.current = allDrawn;
   }, [allDrawn]);
+
+  if (quizGroups && current) {
+    const drawn = quizGroups.map(latest);
+    const lineup = drawn.every((draw): draw is DrawResult => !!draw) ? drawn : [];
+    return <CrystalDraw key={current.seq} draw={current} lineup={lineup} clockOffset={clockOffset} />;
+  }
 
   let stage: React.ReactNode;
   if (allDrawn) {
@@ -55,20 +69,9 @@ export function DrawShow({ view, clockOffset }: { view: ScreenView; clockOffset:
       />
     );
   } else if (quizGroups) {
-    stage = (
-      <section className="draw-current">
-        <h1 className="title big">地質知識王 第 {view.qIndex + 1} 題</h1>
-        {quizGroups.length === 0 ? (
-          <p>即將抽出上台的組…</p>
-        ) : (
-          <QuizVersus
-            key={quizGroups.join(",")}
-            groups={quizGroups}
-            animate={quizGroups.join(",") !== firstPick.current}
-          />
-        )}
-      </section>
-    );
+    return <main className="slot-screen" aria-label={`酒精知識王 第 ${view.qIndex + 1} 題抽組`}>
+      <SlotMachine key={pickKey} groups={quizGroups} animate={animatePick} questionNumber={view.qIndex + 1} />
+    </main>;
   } else {
     stage = (
       <section className="draw-current">
@@ -96,7 +99,7 @@ export function DrawShow({ view, clockOffset }: { view: ScreenView; clockOffset:
                 className={d && !drawing ? "in" : drawing ? "drawing" : "empty"}
                 style={{ "--c": groupColor(g) } as React.CSSProperties}
               >
-                <span className="grp">{groupName(g)}</span>
+                <span className="grp">{view.stage !== "quiz" && <FieldMascot group={g} />}{groupName(g)}</span>
                 <span className="who">{drawing ? "抽籤中…" : who}</span>
               </li>
             );
@@ -145,7 +148,7 @@ function DrawCurrent({
             setFinished(true);
             onDone();
           }}
-          onTick={() => playSound("rouletteTick")}
+          onTick={() => playSound("fieldHammer")}
           onBang={() => playSound("bang")}
         />
       )}
@@ -154,49 +157,5 @@ function DrawCurrent({
         {board ? "請上台！" : draw.winnerName ? "分數揭曉時公布！" : "這組無人作答"}
       </p>
     </section>
-  );
-}
-
-/** 抽組時名字輪流閃一下再停在結果上（結果早就由伺服器決定，這裡只是呈現） */
-const VERSUS_SHUFFLE_MS = 1500;
-const VERSUS_STEP_MS = 90;
-
-function QuizVersus({ groups, animate }: { groups: GroupId[]; animate: boolean }) {
-  const [shuffling, setShuffling] = useState(() => animate && !motionReduced());
-  const [faces, setFaces] = useState<GroupId[]>(groups);
-  useEffect(() => {
-    if (!shuffling) return;
-    const ids = GROUPS.map((g) => g.id);
-    const tick = setInterval(() => {
-      setFaces(groups.map(() => ids[Math.floor(Math.random() * ids.length)]));
-      playSound("rouletteTick");
-    }, VERSUS_STEP_MS);
-    const stop = setTimeout(() => {
-      clearInterval(tick);
-      setFaces(groups);
-      setShuffling(false);
-      playSound("bang");
-    }, VERSUS_SHUFFLE_MS);
-    return () => {
-      clearInterval(tick);
-      clearTimeout(stop);
-    };
-    // 每次抽組只跑一次（外層用 key 重新掛載）
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  return (
-    <>
-      <p className={`quiz-versus${shuffling ? " shuffling" : " landed"}`}>
-        {faces.map((g, i) => (
-          <span key={i}>
-            {i > 0 && <span className="quiz-vs"> VS </span>}
-            <span className="quiz-team" style={{ color: groupColor(g) }}>
-              {groupName(g)}
-            </span>
-          </span>
-        ))}
-      </p>
-      <p className={shuffling ? "invisible" : ""}>每組抽出一位代表上台回答！</p>
-    </>
   );
 }

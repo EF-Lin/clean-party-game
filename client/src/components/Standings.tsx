@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { FieldMascot } from "./FieldMascot.tsx";
 import { GROUPS } from "../../../shared/config.ts";
 import type { GroupStanding, RoundResult } from "../../../shared/types.ts";
 import { groupColor, groupName } from "../groups.ts";
@@ -10,6 +11,8 @@ interface Props {
   standings: GroupStanding[];
   /** 玩家畫面：標出自己的組 */
   highlight?: string;
+  /** 地質探勘投影沿用各組吉祥物。 */
+  fieldMascots?: boolean;
   /**
    * 選用（投影排行榜）：伺服器送來的本題各組得分與上一輪名次。
    * 給了就播動畫：先照上一輪的名次與分數顯示 → 浮出「本題 +多少」→ 長條長大、分數跳動 → 列滑到新名次。
@@ -38,7 +41,7 @@ function motionReduced() {
 const groupOrder = (g: string) => GROUPS.findIndex((x) => x.id === g);
 
 /** 組別排行榜（長條圖） */
-export function Standings({ standings, highlight, lastRound, revealed, onStep }: Props) {
+export function Standings({ standings, highlight, fieldMascots = false, lastRound, revealed, onStep }: Props) {
   const animated = !!lastRound;
   const staged = animated || revealed !== undefined;
   // 0 = 上一輪；1 = 浮出本題得分；2 = 長條長大；3 = 新名次
@@ -90,7 +93,7 @@ export function Standings({ standings, highlight, lastRound, revealed, onStep }:
 
   return (
     <ol
-      className={`standings${staged ? " standings-stage" : ""}`}
+      className={`standings${staged ? " standings-stage" : ""}${fieldMascots ? " field-standings" : ""}`}
       style={staged ? ({ "--n": n } as React.CSSProperties) : undefined}
     >
       {sorted.map((s, i) => {
@@ -101,6 +104,8 @@ export function Standings({ standings, highlight, lastRound, revealed, onStep }:
         const hidden = revealed !== undefined && i < n - revealed;
         const shownTotal = stage < 2 ? s.total - delta : s.total;
         const up = stage === 3 && animated && s.rank < prevRank;
+        const displayedRank = stage < 3 ? prevRank : s.rank;
+        const fill = (revealed !== undefined ? s.total : shownTotal) / max;
         const cls = [
           s.group === highlight ? "me" : "",
           hidden ? "hidden" : revealed !== undefined ? "shown" : "",
@@ -125,24 +130,28 @@ export function Standings({ standings, highlight, lastRound, revealed, onStep }:
           <li
             key={s.group}
             className={cls || undefined}
+            data-field-group={fieldMascots ? s.group : undefined}
+            data-field-first={fieldMascots && displayedRank === 1 ? true : undefined}
+            data-field-push={fieldMascots && stage === 2 && delta > 0 ? true : undefined}
             style={staged ? ({ "--i": index } as React.CSSProperties) : undefined}
           >
             <span className="rank">
-              #{stage < 3 ? prevRank : s.rank}
+              #{displayedRank}
               {up && <span className="rank-up" aria-label="名次上升" />}
             </span>
             <span className="name" style={staged ? { color: groupColor(s.group) } : undefined}>
               {groupName(s.group)}
             </span>
-            <span className="bar">
+            <span className="bar" style={fieldMascots ? { "--field-fill": `${fill * 100}%` } as React.CSSProperties : undefined}>
               <span
                 style={
                   {
-                    "--fill": (revealed !== undefined ? s.total : shownTotal) / max,
+                    "--fill": fill,
                     background: groupColor(s.group),
                   } as React.CSSProperties
                 }
               />
+              {fieldMascots && <i className="field-runner"><FieldMascot group={s.group} /></i>}
             </span>
             <span className="total">
               {animated ? (

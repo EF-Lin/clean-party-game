@@ -8,10 +8,9 @@ import { groupColor, groupName } from "../groups.ts";
 import { setBackdropMap, setBackdropStructure } from "../theme/backdrop.ts";
 import { motionMode } from "../theme/motion.ts";
 import { useTheme } from "../theme/theme.ts";
-import { CREDITS } from "./credits.ts";
 import { GeoCameos } from "./GeoCameo.tsx";
 import { GeoScatter } from "./GeoScatter.tsx";
-import { LINES, RETIREMENT_LINE, STRUCTURES, structureFor } from "./lines.ts";
+import { LINES, STRUCTURES, structureFor } from "./lines.ts";
 
 /**
  * 投影上的「地質探勘」RPG 圖層：疊在投影畫面上，只在地質主題時出現（聖誕主題什麼都不畫）。
@@ -24,13 +23,11 @@ import { LINES, RETIREMENT_LINE, STRUCTURES, structureFor } from "./lines.ts";
  * - 大廳：老胡站在左下角招呼大家（不蓋住 QR code）
  * - 排行榜（野外營地）：左邊地層柱標出挖到第幾層、左下角營火帳篷；名次有人往上爬時跳出
  *   「地殼抬升！規模 X.X 地震！」；前三名旁邊掛海灘球徽章；老胡在右下角說話
- * - 總結算：背景換成紙本地質圖；地層柱挖到地心；左下角標本箱，冠軍揭曉時打開。
- *   冠軍還沒揭曉前，老胡不會講出結果。冠軍揭曉一陣子後播片尾：探勘紀錄（結算表）→ 工作人員 →
- *   老胡快走進來、停下、揮手說退休台詞
+ * - 總結算：用紙本地質圖、地層柱與標本箱襯托排名；冠軍揭曉時打開標本箱。
  * - 出題、揭曉、抽人時不畫老胡，免得擋到照片和地圖（抽人動畫本身就有老胡）
  * - 每個畫面都會不定時看到老胡從邊緣快走、衝刺、探頭（GeoCameo.tsx），但是在內容後面，不擋資訊
  *
- * 遊戲分兩個階段：地質知識王（stage = "quiz"，聖誕風格）與地質探勘（stage = "explore"）。
+ * 遊戲分兩個階段：酒精知識王（stage = "quiz"，聖誕風格）與地質探勘（stage = "explore"）。
  * 知識王階段一律不畫；題號 qIndex 是「該階段的第幾題」，判斷換題要用「階段＋題號」。
  */
 /** stage 是新版伺服器才有的欄位；舊版沒有時當作地質探勘 */
@@ -268,18 +265,9 @@ function CampSite() {
 
 /* ───── 總結算：地心、標本箱、片尾 ───── */
 
-/** 冠軍揭曉後多久開始播片尾（毫秒） */
-const CREDITS_AFTER = 12000;
-
 function Core({ view }: { view: ScreenView }) {
   const n = view.standings.length;
   const done = view.finalRevealed >= n;
-  const [credits, setCredits] = useState(false);
-  useEffect(() => {
-    if (!done) return;
-    const t = setTimeout(() => setCredits(true), CREDITS_AFTER);
-    return () => clearTimeout(t);
-  }, [done]);
 
   // 冠軍揭曉前只講「來看結果」，不提早說出誰贏
   const lines = done ? LINES.final.slice(1) : [LINES.final[0], LINES.final[1]];
@@ -289,7 +277,6 @@ function Core({ view }: { view: ScreenView }) {
       <SpecimenChest open={done} />
       <Guide key={String(done)} side="right" action={done ? "cheer" : "idle"}
         lines={lines} start={done ? view.qTotal : 0} />
-      {credits && <Credits view={view} />}
     </>
   );
 }
@@ -336,108 +323,6 @@ function SpecimenChest({ open }: { open: boolean }) {
           <i />
         </span>
       )}
-    </div>
-  );
-}
-
-/** 片尾各段的長度（毫秒） */
-const TABLE_MS = 10000;
-const ROLL_MS = 22000;
-/** 老胡快走進場要多久，之後停下來揮手 */
-const WALK_IN_MS = 1400;
-
-type CreditsPage = "table" | "roll" | "farewell";
-
-/** 片尾。start 給預覽頁用：直接從某一段開始播 */
-export function Credits({ view, start = "table" }: { view: ScreenView; start?: CreditsPage }) {
-  const [page, setPage] = useState<CreditsPage>(start);
-  const [arrived, setArrived] = useState(false);
-  useEffect(() => {
-    // 從 start 那一段開始算時間
-    const skip = start === "table" ? 0 : start === "roll" ? TABLE_MS : TABLE_MS + ROLL_MS;
-    const at = (ms: number) => Math.max(0, ms - skip);
-    const timers = [
-      start === "table" && setTimeout(() => setPage("roll"), at(TABLE_MS)),
-      start !== "farewell" && setTimeout(() => setPage("farewell"), at(TABLE_MS + ROLL_MS)),
-      setTimeout(() => setArrived(true), at(TABLE_MS + ROLL_MS) + (motionMode() === "reduce" ? 0 : WALK_IN_MS)),
-    ];
-    return () => timers.forEach((t) => t && clearTimeout(t));
-  }, [start]);
-  return (
-    <div className={`geo-credits geo-credits-${page}`}>
-      {page === "table" && <ResultsTable view={view} />}
-      {page === "roll" && (
-        <div className="geo-roll" style={{ "--roll": `${ROLL_MS}ms` } as React.CSSProperties}>
-          <h2>地質探勘</h2>
-          {CREDITS.map((s) => (
-            <section key={s.role}>
-              <h3>{s.role}</h3>
-              {s.names.map((name) => (
-                <p key={name}>{name}</p>
-              ))}
-            </section>
-          ))}
-          <section>
-            <h3>主角</h3>
-            <p>老胡</p>
-          </section>
-          <p className="geo-roll-thanks">感謝大家一起探勘！</p>
-        </div>
-      )}
-      {page === "farewell" && (
-        <div className="geo-farewell">
-          <div className={`geo-farewell-walker${arrived ? " arrived" : ""}`}>
-            <Geologist action={arrived ? "wave" : "walk"} scale={7} />
-          </div>
-          {arrived && (
-            <>
-              <CyclingDialog lines={[RETIREMENT_LINE, LINES.final[1]]} portrait={false}
-                className="geo-farewell-dialog" speed={110} />
-              <p className="geo-farewell-end">— 全劇終 —</p>
-            </>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** 結算表：各組每一題的得分（作廢的題目標「作廢」），最後是總分。知識王的題號標「知1、知2…」 */
-function ResultsTable({ view }: { view: ScreenView }) {
-  const rows = [...view.standings].sort((a, b) => a.rank - b.rank);
-  const rounds = [...view.history].sort((a, b) => a.key - b.key);
-  return (
-    <div className="geo-results">
-      <h2>探勘紀錄</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>組別</th>
-            {rounds.map((r) => (
-              <th key={r.key}>
-                {r.stage === "quiz" ? "知" : ""}
-                {r.qIndex + 1}
-              </th>
-            ))}
-            <th>總分</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((s) => (
-            <tr key={s.group}>
-              <th style={{ color: groupColor(s.group) }}>
-                #{s.rank} {groupName(s.group)}
-              </th>
-              {rounds.map((r) => (
-                <td key={r.key} className={r.voided ? "void" : undefined}>
-                  {r.voided ? "作廢" : (r.scores[s.group] ?? 0).toLocaleString()}
-                </td>
-              ))}
-              <td className="total">{s.total.toLocaleString()}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
     </div>
   );
 }

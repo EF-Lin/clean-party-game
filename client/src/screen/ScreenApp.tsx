@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
+import { GROUPS } from "../../../shared/config.ts";
+import { FieldMascot } from "../components/FieldMascot.tsx";
 import type { GroupProgress, ScreenView } from "../../../shared/types.ts";
 import { joinUrl, useGame } from "../connection.ts";
 import { GeoLayer } from "../geologist/GeoLayer.tsx";
@@ -7,17 +9,28 @@ import { groupColor, groupName } from "../groups.ts";
 import { DrawShow } from "./DrawShow.tsx";
 import { QuestionShow } from "./QuestionShow.tsx";
 import { RevealShow } from "./RevealShow.tsx";
-import { ScreenOffline, SoundBadge } from "./ScreenOverlays.tsx";
+import { motionReduced, ScreenOffline, SoundBadge } from "./ScreenOverlays.tsx";
 import { StageTransition } from "./StageTransition.tsx";
+import { StudyRoom } from "./StudyRoom.tsx";
+import { ArcadeLeaderboard } from "./ArcadeBoard.tsx";
+import { QuizTelevision } from "./QuizTelevision.tsx";
+import { useStageMusic } from "./stageMusic.ts";
 import { Standings } from "../components/Standings.tsx";
 import { FinalShow, LeaderboardShow } from "./StandingsShow.tsx";
 import { playSound } from "./sound.ts";
 import { useStageTheme } from "../theme/theme.ts";
+import "./quizProjection.css";
 
 /** 投影畫面：只顯示，不能操作 */
 export function ScreenApp() {
-  const { status, state, clockOffset } = useGame<ScreenView>("screen");
+  const { status, state, clockOffset, snapshotConnection } = useGame<ScreenView>("screen");
   useStageTheme(state?.stage);
+  useStageMusic(state);
+  const previous = useRef<{ phase: ScreenView["phase"]; connection: number } | null>(null);
+  const animateLeaderboard = previous.current?.connection === snapshotConnection && previous.current.phase !== "leaderboard";
+  useEffect(() => {
+    if (state) previous.current = { phase: state.phase, connection: snapshotConnection };
+  }, [state, snapshotConnection]);
 
   let body: React.ReactNode = <main className="center" />;
   if (state) {
@@ -28,21 +41,26 @@ export function ScreenApp() {
         break;
       case "question":
       case "locked":
-        body = <QuestionShow view={state} clockOffset={clockOffset} />;
+        body = state.mode === "quiz" ? (
+          <QuizTelevision key={`quiz-${snapshotConnection}-${state.qIndex}`} view={state} clockOffset={clockOffset} />
+        ) : <QuestionShow view={state} clockOffset={clockOffset} />;
         break;
       case "reveal":
         body =
           state.mode === "quiz" ? (
-            <QuestionShow view={state} clockOffset={clockOffset} />
+            <QuizTelevision key={`quiz-${snapshotConnection}-${state.qIndex}`} view={state} clockOffset={clockOffset} />
           ) : (
             <RevealShow key={`${state.stage}-${state.qIndex}`} view={state} />
           );
         break;
       case "draw":
-        body = <DrawShow view={state} clockOffset={clockOffset} />;
+        body = <DrawShow key={state.mode === "quiz" ? `quiz-${snapshotConnection}-${state.qIndex}` : state.mode}
+          view={state} clockOffset={clockOffset} />;
         break;
       case "leaderboard":
-        body = <LeaderboardShow view={state} />;
+        body = state.stage === "quiz" ? (
+          <ArcadeLeaderboard key={`quiz-${snapshotConnection}-${state.qIndex}`} view={state} animate={animateLeaderboard} />
+        ) : <LeaderboardShow view={state} />;
         break;
       case "final":
         body = <FinalShow view={state} />;
@@ -51,12 +69,12 @@ export function ScreenApp() {
   }
 
   return (
-    <div className="page screen">
+    <div className="page screen" data-stage={state?.stage ?? "explore"}>
       {body}
       {/* 地質主題的 RPG 元素（老胡、轉場、營地等）；知識王階段不畫 */}
       <GeoLayer view={state} />
-      {/* 換階段的標題卡、知識王換畫面的緞帶 */}
-      <StageTransition view={state} />
+      {/* 階段交接與知識王換畫面的緞帶 */}
+      <StageTransition view={state} connection={snapshotConnection} />
       {/* 疊在畫面上，不推擠版面 */}
       <ScreenOffline status={status} hasState={!!state} />
       <SoundBadge />
@@ -66,13 +84,7 @@ export function ScreenApp() {
 
 /** 大廳；中場休息（知識王結束、地質探勘開始前）也用這個畫面，右邊改成目前排名 */
 function Lobby({ view }: { view: ScreenView }) {
-  const pause = view.phase === "break";
   const url = joinUrl(view.join);
-  const [qr, setQr] = useState<string | null>(null);
-  useEffect(() => {
-    QRCode.toDataURL(url, { margin: 4, width: 600 }).then(setQr, () => setQr(null));
-  }, [url]);
-
   // 有人加入時「叮」一下
   const joined = view.groups.reduce((n, g) => n + g.joined, 0);
   const lastJoined = useRef(joined);
@@ -80,6 +92,25 @@ function Lobby({ view }: { view: ScreenView }) {
     if (joined > lastJoined.current) playSound("join");
     lastJoined.current = joined;
   }, [joined]);
+
+  if (view.phase === "lobby" && view.stage === "quiz") {
+    const counts = GROUPS.map(({ id }) => view.groups.find(group => group.group === id));
+    return <main className="study-screen" aria-label="酒精知識王大廳">
+      <StudyRoom playerUrl={url} joined={counts.map(group => group?.joined ?? 0)}
+        totals={counts.map(group => group?.total ?? 0)} playing={!motionReduced()} />
+      <p className="study-join-url">{url}</p>
+    </main>;
+  }
+
+  return <StandardLobby view={view} url={url} joined={joined} />;
+}
+
+function StandardLobby({ view, url, joined }: { view: ScreenView; url: string; joined: number }) {
+  const pause = view.phase === "break";
+  const [qr, setQr] = useState<string | null>(null);
+  useEffect(() => {
+    QRCode.toDataURL(url, { margin: 4, width: 600 }).then(setQr, () => setQr(null));
+  }, [url]);
 
   return (
     <main className={`lobby${pause ? " pause" : ""}`}>
@@ -98,7 +129,7 @@ function Lobby({ view }: { view: ScreenView }) {
               中場休息 <small>地質探勘即將開始</small>
             </>
           ) : view.stage === "quiz" ? (
-            "地質知識王"
+            "酒精知識王"
           ) : (
             "地質探勘"
           )}
@@ -112,7 +143,7 @@ function Lobby({ view }: { view: ScreenView }) {
         {pause ? (
           <section className="lobby-groups lobby-standings" aria-label="目前排名">
             <h2>知識王結束，目前排名</h2>
-            <Standings standings={view.standings} />
+            <Standings standings={view.standings} fieldMascots />
             <p className="hint">
               還沒加入的人請掃 QR code（已加入 <b>{joined}</b> 人）
             </p>
@@ -122,7 +153,7 @@ function Lobby({ view }: { view: ScreenView }) {
             <h2>
               已加入 <b>{joined}</b> 人
             </h2>
-            <GroupBars groups={view.groups} field="joined" />
+            <GroupBars groups={view.groups} field="joined" explore={view.stage !== "quiz"} />
           </section>
         )}
       </div>
@@ -131,7 +162,7 @@ function Lobby({ view }: { view: ScreenView }) {
 }
 
 /** 各組人數（已加入） */
-function GroupBars({ groups, field }: { groups: GroupProgress[]; field: "joined" | "answered" }) {
+function GroupBars({ groups, field, explore }: { groups: GroupProgress[]; field: "joined" | "answered"; explore: boolean }) {
   return (
     <ul className="group-bars">
       {groups.map((g) => (
@@ -140,7 +171,7 @@ function GroupBars({ groups, field }: { groups: GroupProgress[]; field: "joined"
             className="name"
             style={{ color: `color-mix(in srgb, ${groupColor(g.group)} 75%, var(--color-paper))` }}
           >
-            {groupName(g.group)}
+            {explore && <FieldMascot group={g.group} />}{groupName(g.group)}
           </span>
           <span className="count">
             {g[field]}/{g.total}

@@ -4,7 +4,7 @@ import { useEffect, useSyncExternalStore } from "react";
  * 主題開關：整個網站用哪一套風格，寫在 <html data-theme="geology | christmas">。
  *
  * - geology   地質探勘：深成岩配色、岩層背景、老胡戴安全帽（預設）
- * - christmas 地質知識王：聖誕配色（酒紅、墨綠、針織紋）、投影大廳的聖誕插畫、老胡戴聖誕帽
+ * - christmas 酒精知識王：聖誕配色（酒紅、墨綠、針織紋）、投影大廳的聖誕插畫、老胡戴聖誕帽
  *
  * 決定順序：
  * 1. 網址的 ?theme=geology 或 ?theme=christmas（任何畫面都可以用，測試時方便）。
@@ -17,7 +17,7 @@ import { useEffect, useSyncExternalStore } from "react";
 export type Theme = "geology" | "christmas";
 export const THEMES: { id: Theme; name: string }[] = [
   { id: "geology", name: "地質探勘" },
-  { id: "christmas", name: "地質知識王（聖誕）" },
+  { id: "christmas", name: "酒精知識王（聖誕）" },
 ];
 export const DEFAULT_THEME: Theme = "geology";
 

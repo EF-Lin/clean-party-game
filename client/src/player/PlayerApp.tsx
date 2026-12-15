@@ -8,7 +8,10 @@ import { FloorMap, type Marker } from "../components/FloorMap.tsx";
 import { Standings } from "../components/Standings.tsx";
 import { deviceToken, useCountdown, useGame, useMounted } from "../connection.ts";
 import { groupColor, groupName } from "../groups.ts";
-import { buzz, useWakeLock } from "./useWakeLock.ts";
+import { useWakeLock } from "./useWakeLock.ts";
+import { playerFeedback, usePlayerFeedback } from "./usePlayerFeedback.ts";
+import { HandheldScene } from "./HandheldScene.tsx";
+import { SLOT_DURATION_MS } from "../slotTiming.ts";
 import { Clinometer, FieldTitle, GeoGuide, Gear } from "../geologist/PlayerGeo.tsx";
 import { Stereonet } from "../components/Stereonet.tsx";
 import { useStageTheme } from "../theme/theme.ts";
@@ -29,7 +32,7 @@ const MAP_HINT_KEY = "map-hint-seen";
 /** 玩家（手機）畫面 */
 export function PlayerApp() {
   const token = useMemo(deviceToken, []);
-  const { socket, status, state, clockOffset } = useGame<PlayerView>("player", { token });
+  const { socket, status, state, clockOffset, snapshotConnection } = useGame<PlayerView>("player", { token });
   useStageTheme(state?.stage);
 
   // 遊戲進行中螢幕常亮（總結算後就不需要了）
@@ -41,7 +44,8 @@ export function PlayerApp() {
       {!state || !socket ? (
         <main className="center">連線中…</main>
       ) : state.me ? (
-        <Game socket={socket} view={state} clockOffset={clockOffset} />
+        <Game socket={socket} view={state} clockOffset={clockOffset} online={status === "online"}
+          snapshotConnection={snapshotConnection} />
       ) : state.notice === "kicked" ? (
         <Kicked />
       ) : (
@@ -136,20 +140,34 @@ function useDrawShown(d: DrawResult | undefined, clockOffset: number): boolean {
   return useServerTimeReached(d ? d.at + TIMING.rouletteMs + ROULETTE_MARGIN : null, clockOffset) && !!d;
 }
 
-/** 條件第一次成立時振動一下（例如「你被抽中了」）；只有 Android 會震 */
-function useBuzzOnce(when: boolean, ms = 200) {
-  const done = useRef(false);
-  useEffect(() => {
-    if (when && !done.current) {
-      done.current = true;
-      buzz(ms);
-    }
-  }, [when, ms]);
+/** 即時收到的新抽組結果等拉霸停輪；重整或重連時直接使用完整狀態。 */
+function useQuizGroups(view: PlayerView, connection: number): GroupId[] {
+  const groups = view.mode === "quiz" ? (view.quiz?.groups ?? []) : [];
+  const key = groups.join(",");
+  const scope = `${connection}:${view.stage}:${view.qIndex}`;
+  const [pick, setPick] = useState({ key, scope, revealAt: null as number | null });
+  if (pick.key !== key || pick.scope !== scope) {
+    const animate = pick.scope === scope && key && view.phase === "draw" && !view.draws.length;
+    setPick({ key, scope, revealAt: animate ? Date.now() + SLOT_DURATION_MS + ROULETTE_MARGIN : null });
+  }
+  const waiting = view.phase === "draw" && !view.draws.length;
+  const reached = useServerTimeReached(waiting ? pick.revealAt : null, 0);
+  return reached ? groups : [];
 }
 
 /** 被抽中當代表：整個畫面換成組別色的框，遠遠就看得出來 */
 function pickedStyle(group: GroupId) {
   return { "--g": groupColor(group) } as React.CSSProperties;
+}
+
+function HandheldStatus({ group, festive, picked, watching, outcome, children }:
+  React.ComponentProps<typeof HandheldScene> & { children: React.ReactNode }) {
+  return <main className="handheld-live handheld-shell" data-stage={festive ? "quiz" : "explore"}>
+    <div className="handheld-screen" data-view={picked ? "selected" : undefined} data-group={group}>
+      <HandheldScene group={group} festive={festive} picked={picked} watching={watching} outcome={outcome} />
+      <div className="handheld-message" aria-live="polite">{children}</div>
+    </div>
+  </main>;
 }
 
 // ───────── 選名字 ─────────
@@ -332,8 +350,16 @@ function NamePicker({ socket, view, online }: { socket: Socket; view: PlayerView
 
 // ───────── 遊戲中 ─────────
 
-function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView; clockOffset: number }) {
+function Game({ socket, view, clockOffset, online, snapshotConnection }: {
+  socket: Socket; view: PlayerView; clockOffset: number; online: boolean; snapshotConnection: number;
+}) {
   const me = view.me!;
+  const groups = useQuizGroups(view, snapshotConnection);
+  const mine = view.draws.find((d) => d.group === me.group);
+  const picked = useDrawShown(mine, clockOffset) && mine?.winnerId === me.id;
+  const pickedSeq = picked && (view.phase === "draw" || (view.mode === "quiz" && view.phase === "question"))
+    ? mine?.seq ?? null : null;
+  usePlayerFeedback(view, online, snapshotConnection, groups.includes(me.group), pickedSeq);
   const header = (
     <header className="me-bar">
       <span>{me.name}</span>
@@ -351,12 +377,12 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
   );
 
   let body: React.ReactNode;
-  // 地質知識王：手機只顯示「看前面」與上台代表
+  // 酒精知識王：手機只顯示「看前面」與上台代表
   if (view.mode === "quiz" && ["draw", "question", "locked", "reveal"].includes(view.phase)) {
     return (
       <>
         {header}
-        <QuizStatus view={view} clockOffset={clockOffset} />
+        <QuizStatus view={view} clockOffset={clockOffset} groups={groups} />
       </>
     );
   }
@@ -372,19 +398,19 @@ function Game({ socket, view, clockOffset }: { socket: Socket; view: PlayerView;
   switch (view.phase) {
     case "lobby":
       body = (
-        <main className="center">
-          <h1 className="title">嗨，{me.name}！</h1>
+        <HandheldStatus group={me.group} festive={view.stage === "quiz"}>
+          <h2>嗨，{me.name}！</h2>
           <p>等待主持人開始遊戲…</p>
           <p className="hint">看前面的投影幕，題目會出現在那裡</p>
           <GeoGuide view={view} phase="lobby" />
-        </main>
+        </HandheldStatus>
       );
       break;
     case "break":
       body = (
         <main className="center">
           <h1 className="title">中場休息</h1>
-          <p>地質知識王結束了！休息一下，地質探勘等等開始。</p>
+          <p>酒精知識王結束了！休息一下，地質探勘等等開始。</p>
           <p className="hint">接下來要用手機在地圖上作答，畫面開著、不用重新掃碼</p>
           <Standings standings={view.standings} highlight={me.group} />
           <GeoGuide view={view} phase="lobby" />
@@ -471,11 +497,11 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
   // 快截止了還沒送出：振動一下（只有 Android 會震）
   const unsent = !!pin && !sending;
   useEffect(() => {
-    if (unsent && left !== null && left <= BUZZ_SECONDS && !buzzed.current) {
+    if (online && unsent && left !== null && left > 0 && left <= BUZZ_SECONDS && !buzzed.current) {
       buzzed.current = true;
-      buzz(120);
+      playerFeedback("warning");
     }
-  }, [unsent, left]);
+  }, [online, unsent, left]);
 
   /** 送出答案：沒收到伺服器確認就一直重送（伺服器保證不會重複記錄） */
   async function submit() {
@@ -560,7 +586,11 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
               key={f}
               className={`${floor === f ? "active" : ""} ${pin?.floor === f ? "has-pin" : ""}`}
               style={{ "--pin": groupColor(view.me!.group) } as React.CSSProperties}
-              onClick={() => setFloor(f)}
+              onClick={() => {
+                if (f === floor) return;
+                setFloor(f);
+                playerFeedback("switchFloor", true);
+              }}
             >
               {f}
               {pin?.floor === f && <span className="visually-hidden">（圖釘在這層）</span>}
@@ -573,7 +603,11 @@ function Answering({ socket, view, clockOffset }: { socket: Socket; view: Player
           floor={floor}
           zoomable
           markers={markers}
-          onPick={(x, y) => !sending && setPin({ floor, x, y })}
+          onPick={(x, y) => {
+            if (sending) return;
+            setPin({ floor, x, y });
+            if (!pastGrace) playerFeedback("pin", true);
+          }}
         />
       </div>
       <div className="answer-bottom">
@@ -672,7 +706,6 @@ function DrawStatus({ view, clockOffset }: { view: PlayerView; clockOffset: numb
   const mine = view.draws.find((d) => d.group === me.group);
   const shown = useDrawShown(mine, clockOffset);
   const picked = shown && mine?.winnerId === me.id;
-  useBuzzOnce(picked);
 
   let head: React.ReactNode;
   if (!mine || !shown) {
@@ -702,12 +735,12 @@ function DrawStatus({ view, clockOffset }: { view: PlayerView; clockOffset: numb
   }
 
   return (
-    <main className={`center${picked ? " picked" : ""}`} style={picked ? pickedStyle(me.group) : undefined}>
+    <HandheldStatus group={me.group} festive={false} picked={picked}>
       {head}
       <Stereonet label="等待答案揭曉中…" scale={2} />
       <DrawList view={view} clockOffset={clockOffset} />
       <GeoGuide view={view} phase={picked ? "cheer" : "draw"} />
-    </main>
+    </HandheldStatus>
   );
 }
 
@@ -779,7 +812,6 @@ function FinalResult({ view }: { view: PlayerView }) {
   const revealed = view.finalRevealed;
   const myShown = myIndex >= n - revealed;
   const champ = myShown && mine?.rank === 1;
-  useBuzzOnce(champ, 400);
 
   return (
     <main className={`center final${champ ? " picked champ" : ""}`} style={champ ? pickedStyle(me.group) : undefined}>
@@ -800,21 +832,19 @@ function FinalResult({ view }: { view: PlayerView }) {
   );
 }
 
-/** 黑板模式：顯示我們組的代表（等投影的輪盤轉完才公布） */
-/** 地質知識王：看前面！被抽中的組與代表（等投影輪盤播完才公布） */
-function QuizStatus({ view, clockOffset }: { view: PlayerView; clockOffset: number }) {
+/** 酒精知識王：看前面！被抽中的組與代表（等投影輪盤播完才公布） */
+function QuizStatus({ view, clockOffset, groups }: { view: PlayerView; clockOffset: number; groups: GroupId[] }) {
   const me = view.me!;
-  const groups = view.quiz?.groups ?? [];
   const onStage = groups.includes(me.group);
   const mine = view.draws.find((d) => d.group === me.group);
   const shown = useDrawShown(mine, clockOffset);
   const picked = onStage && shown && mine?.winnerId === me.id;
-  useBuzzOnce(picked);
+  const outcome = view.phase === "reveal" ? mine?.correct : null;
 
   return (
-    <main className={`center${picked ? " picked" : ""}`} style={picked ? pickedStyle(me.group) : undefined}>
-      <h1 className="title">地質知識王</h1>
-      <p>看前面的投影幕！</p>
+    <HandheldStatus group={me.group} festive picked={picked && view.phase !== "reveal"} watching={!onStage} outcome={outcome}>
+      <h2>酒精知識王</h2>
+      <p>{view.phase === "locked" ? "時間到！請看前方投影幕" : "請看前方投影幕"}</p>
       {groups.length === 0 ? (
         <p className="hint">正在抽出這題上台的組…</p>
       ) : !onStage ? (
@@ -834,19 +864,19 @@ function QuizStatus({ view, clockOffset }: { view: PlayerView; clockOffset: numb
         </p>
       )}
       {view.phase === "reveal" && view.quiz?.answer && <p>答案：{view.quiz.answer}</p>}
-      {view.phase === "reveal" && mine?.correct != null && (
-        <p className="big-score">{mine.correct ? `答對！+${mine.score.toLocaleString()} 分` : "答錯了"}</p>
+      {outcome != null && mine && (
+        <p className="handheld-outcome" data-correct={outcome}>{outcome ? `答對！+${mine.score.toLocaleString()} 分` : "答錯了"}</p>
       )}
-    </main>
+    </HandheldStatus>
   );
 }
 
+/** 黑板模式：顯示我們組的代表（等投影的輪盤轉完才公布）。 */
 function BoardStatus({ view, clockOffset }: { view: PlayerView; clockOffset: number }) {
   const me = view.me!;
   const mine = view.draws.find((d) => d.group === me.group);
   const shown = useDrawShown(mine, clockOffset);
   const picked = shown && mine?.winnerId === me.id;
-  useBuzzOnce(picked);
 
   return (
     <main className={`center${picked ? " picked" : ""}`} style={picked ? pickedStyle(me.group) : undefined}>

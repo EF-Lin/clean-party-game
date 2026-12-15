@@ -71,7 +71,7 @@ export function PlayerPreview() {
   const [step, setStep] = useState<Step>("reveal");
   const [o, setO] = useState(1);
   const theme = useTheme();
-  /** 假裝是地質知識王階段（新版伺服器的 stage 欄位）：地質元素應該全部不出現 */
+  /** 假裝是酒精知識王階段（新版伺服器的 stage 欄位）：地質元素應該全部不出現 */
   const [quiz, setQuiz] = useState(false);
   const baseView = fakeView(step, OUTCOMES[o]);
   const view = quiz ? ({ ...baseView, stage: "quiz" } as typeof baseView) : baseView;

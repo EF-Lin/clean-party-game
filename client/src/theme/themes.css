@@ -868,7 +868,7 @@
   }
 }
 
-/* ───── 片尾：探勘紀錄 → 工作人員 → 老胡揮手 ───── */
+/* ───── 片尾：探勘紀錄 → 工作人員 → 退休謝幕 ───── */
 
 .geo-credits {
   position: absolute;
@@ -981,50 +981,13 @@
   }
 }
 
-/* 退休彩蛋：老胡快走進來、停下、揮手 */
-.geo-farewell {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.8em;
-}
-
-.geo-farewell-walker {
-  animation: walk-in 1400ms steps(14) both;
-}
-
-.geo-farewell-walker.arrived {
-  animation: none;
-}
-
-@keyframes walk-in {
-  from {
-    transform: translateX(-60vw);
-  }
-  to {
-    transform: none;
-  }
-}
-
-.geo-farewell-dialog {
-  min-width: 14em;
-  font-size: 1.2em;
-}
-
-.geo-farewell-end {
-  margin: 0.4em 0 0;
-  font-size: 1.1em;
-  color: var(--color-paper-dim);
-  animation: credits-in 1.5s steps(5) 2.5s both;
-}
-
 /* 減少動態效果：不刷轉場、不播走路、不捲動，直接顯示 */
 :root[data-motion="reduce"] .geo-roll {
   animation: none;
   justify-content: center;
 }
 
-:root[data-motion="reduce"] :is(.geo-stage, .geo-stage-card, .geo-stage-walker, .geo-farewell-walker, .geo-chest) {
+:root[data-motion="reduce"] :is(.geo-stage, .geo-stage-card, .geo-stage-walker, .geo-chest) {
   animation: none;
 }
 
@@ -1416,3 +1379,83 @@
 :root[data-motion="reduce"] .geo-scatter-piece {
   animation: none;
 }
+
+/* 探勘投影沿用原本的採集場景，組別吉祥物只出現在各組的資訊旁。 */
+.screen .field-mascot, .screen .field-runner { display: none; }
+
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-mascot {
+  display: inline-block;
+  width: 1.42em;
+  height: 1.36em;
+  margin-inline-end: .25em;
+  shape-rendering: crispEdges;
+  vertical-align: -.33em;
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .draw-plates .grp:has(.field-mascot)::before { content: none; }
+
+:root[data-theme="geology"] .screen[data-stage="explore"] :is(.progress, .lobby-groups) {
+  background: color-mix(in srgb, var(--color-panel) 90%, var(--color-ink));
+  box-shadow: var(--edge), inset 0 .15em var(--color-panel-hi), 0 .22em var(--color-ink);
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] :is(.answered-bars, .group-bars) .count {
+  background: var(--color-panel-lo);
+  color: var(--color-paper);
+  padding-inline: .27em;
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .question-stage {
+  box-shadow: var(--edge), inset 0 0 0 .12em var(--color-strata-4), 0 .25em var(--color-ink);
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .answered-bars .meter { height: .53em; }
+:root[data-theme="geology"] .screen[data-stage="explore"] .reveal-reps .grp { white-space: nowrap; }
+
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings .bar {
+  position: relative;
+  overflow: visible;
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings .field-runner {
+  display: grid;
+  position: absolute;
+  z-index: 1;
+  place-items: center;
+  left: min(var(--field-fill), calc(100% - .75em));
+  bottom: -.12em;
+  width: 1.65em;
+  height: 1.47em;
+  translate: -.7em 0;
+  transition: left 1s steps(12);
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-runner .field-mascot { width: 100%; height: 100%; margin: 0; }
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings [data-field-first] {
+  box-shadow: inset 0 0 0 1px var(--color-signal), inset 0 0 .65em #f6cd542d;
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings [data-field-first] .field-runner::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: .45em;
+  top: -.24em;
+  width: .75em;
+  height: .38em;
+  background: #ffdf80;
+  clip-path: polygon(0 0,24% 38%,48% 0,73% 38%,100% 0,87% 100%,13% 100%);
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings li.up .field-mascot {
+  animation: field-surge .65s steps(6);
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings [data-field-push] .field-mascot {
+  animation: field-push .28s steps(4) 4;
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings [data-field-push][data-field-group="y5"] .field-mascot {
+  animation: field-roll .56s steps(6) 2;
+}
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings [data-field-push][data-field-group="y1"] .field-mascot { animation-name: field-glide; }
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings [data-field-push][data-field-group="y2"] .field-mascot { animation-name: field-squash; }
+:root[data-theme="geology"] .screen[data-stage="explore"] .field-standings [data-field-push][data-field-group="y4"] .field-mascot { animation-name: field-hop; }
+@keyframes field-push { 50% { transform: translateY(-.23em) rotate(-6deg); } }
+@keyframes field-glide { 50% { transform: translate(.11em,-.24em); } }
+@keyframes field-squash { 50% { transform: scale(1.12,.82) translateY(.09em); } }
+@keyframes field-hop { 40% { transform: translateY(-.28em) rotate(12deg); } 75% { transform: rotate(-7deg); } }
+@keyframes field-roll { to { transform: rotate(360deg); } }
+@keyframes field-surge { 40% { filter: drop-shadow(-.45em .1em .02em #b9ecf182); transform: translateX(.2em); } }
+:root[data-motion="reduce"] .screen .field-runner { transition: none; }
+:root[data-motion="reduce"] .screen .field-standings .field-mascot { animation: none !important; }
