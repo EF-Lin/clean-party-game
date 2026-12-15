@@ -1,0 +1,265 @@
+/* ───── 中場休息：夜晚的探勘營地（BreakCamp.tsx）─────
+ * 舞台固定 16:9，自己是一個 size container：裡面的尺寸都用 cqw（舞台寬度的百分比），
+ * 所以 1280×720、1920×1080 或任何大小，比例都一樣。背景（星空、山、草地）在舞台外面，鋪滿整個螢幕。 */
+.screen .break-camp {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  /* 螢幕比 16:9 高時，上下多出來的地方：上面接夜空、下面接泥土 */
+  background: linear-gradient(#0b0f27 50%, #4b4038 50%);
+}
+.break-camp-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container: break-camp / size;
+  color: #fff0cc;
+}
+.break-camp-stage :is(.break-camp-tent, .break-camp-fire, .break-camp-professor, .break-camp-mascots) svg { display: block; width: 100%; height: auto; shape-rendering: crispEdges; }
+
+/* ── 背景：星空 → 遠山 → 近山與松林 → 草地，從後往前疊 ──
+ * 背景鋪滿整個螢幕寬度，高度跟舞台一樣、垂直置中，所以地平線和舞台裡的營火對得上。
+ * --u = 舞台寬度的 1%（舞台是 16:9，所以等於背景高度的 16/9 %），背景裡的大小都用它。 */
+.break-camp-sky {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: min(100cqh, calc(100cqw * 9 / 16));
+  translate: 0 -50%;
+  container: break-sky / size;
+  --u: calc(100cqh * 16 / 9 / 100);
+  overflow: hidden;
+  background: linear-gradient(#0b0f27 0%, #161a3d 38%, #2a2b58 62%, #3d3765 74%);
+}
+.break-camp-sky > i, .break-camp-sky > span { position: absolute; display: block; }
+/* 淡淡的銀河：斜斜一條比較亮的帶子 */
+.break-camp-band {
+  inset: -20% 10% 30% 20%;
+  background: linear-gradient(115deg, transparent 38%, rgb(150 160 230 / .09) 46%, rgb(190 190 255 / .13) 50%, rgb(150 160 230 / .09) 54%, transparent 62%);
+}
+/* 星星：兩層不同間距的像素點，第二層會一閃一閃 */
+.break-camp-stars {
+  inset: 0 0 35%;
+  background:
+    linear-gradient(#fff3c8 0 0) 6% 12% / calc(.25 * var(--u)) calc(.25 * var(--u)),
+    linear-gradient(#fff3c8 0 0) 34% 6% / calc(.25 * var(--u)) calc(.25 * var(--u)),
+    linear-gradient(#cfe6ff 0 0) 58% 22% / calc(.25 * var(--u)) calc(.25 * var(--u)),
+    linear-gradient(#fff3c8 0 0) 71% 9% / calc(.25 * var(--u)) calc(.25 * var(--u)),
+    linear-gradient(#cfe6ff 0 0) 39% 30% / calc(.25 * var(--u)) calc(.25 * var(--u)),
+    radial-gradient(#b9d4ec calc(.08 * var(--u)), transparent calc(.12 * var(--u))) 0 0 / calc(3.1 * var(--u)) calc(2.6 * var(--u)),
+    radial-gradient(#8fa6cf calc(.06 * var(--u)), transparent calc(.1 * var(--u))) calc(1.4 * var(--u)) calc(1.1 * var(--u)) / calc(4.7 * var(--u)) calc(3.7 * var(--u));
+  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+}
+.break-camp-stars-twinkle {
+  background:
+    linear-gradient(#fff 0 0) 20% 18% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat,
+    linear-gradient(#fff 0 0) 47% 13% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat,
+    linear-gradient(#fff 0 0) 64% 31% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat,
+    linear-gradient(#fff 0 0) 29% 25% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat,
+    linear-gradient(#fff 0 0) 82% 4% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat;
+  animation: break-camp-twinkle 2.4s steps(2) infinite;
+}
+/* 偶爾劃過的流星 */
+.break-camp-shooting {
+  top: 10%;
+  left: 30%;
+  width: calc(7 * var(--u));
+  height: calc(.3 * var(--u));
+  background: linear-gradient(90deg, transparent, #fff8d8);
+  transform: rotate(-18deg);
+  opacity: 0;
+  animation: break-camp-shooting 13s steps(10) infinite 4s;
+}
+/* 像素月亮＋兩圈光暈 */
+.break-camp-moon {
+  left: calc(50% - 4 * var(--u));
+  top: 7%;
+  width: calc(5 * var(--u));
+  aspect-ratio: 1;
+  background: radial-gradient(circle at 34% 38%, #e3c98a 0 calc(.5 * var(--u)), transparent calc(.55 * var(--u))),
+    radial-gradient(circle at 62% 64%, #e3c98a 0 calc(.35 * var(--u)), transparent calc(.4 * var(--u))), #fbe3ab;
+  clip-path: polygon(25% 0,75% 0,75% 12%,90% 12%,90% 26%,100% 26%,100% 76%,88% 76%,88% 90%,76% 90%,76% 100%,25% 100%,25% 90%,12% 90%,12% 76%,0 76%,0 26%,12% 26%,12% 12%,25% 12%);
+}
+.break-camp-sky::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 7.5 * var(--u));
+  top: calc(7% - calc(3.5 * var(--u)));
+  width: calc(12 * var(--u));
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, rgb(251 227 171 / .2), rgb(251 227 171 / .08) 55%, transparent);
+}
+/* 遠山和近山（畫布，畫法同片尾場景）：放大時保持像素銳利 */
+.break-camp-ridges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+/* 草地：上緣一排鋸齒草，下面是土和小石頭 */
+.break-camp-ground {
+  inset: auto 0 0;
+  height: 15%;
+  background:
+    radial-gradient(#7d7062 calc(.22 * var(--u)), transparent calc(.26 * var(--u))) calc(1.2 * var(--u)) calc(3.2 * var(--u)) / calc(9.3 * var(--u)) calc(4.1 * var(--u)),
+    radial-gradient(#5e554a calc(.3 * var(--u)), transparent calc(.34 * var(--u))) calc(5 * var(--u)) calc(5.5 * var(--u)) / calc(13.7 * var(--u)) calc(5.3 * var(--u)),
+    linear-gradient(#3e6b4a 0 calc(.7 * var(--u)), #2f5139 calc(.7 * var(--u)) calc(1.4 * var(--u)), #4b4038 calc(1.4 * var(--u)));
+}
+.break-camp-ground::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: calc(.7 * var(--u));
+  background: linear-gradient(90deg, #3e6b4a 0 calc(.7 * var(--u)), transparent calc(.7 * var(--u)) calc(1.4 * var(--u))) 0 100% / calc(1.4 * var(--u)) calc(.35 * var(--u)) repeat-x,
+    linear-gradient(90deg, transparent 0 calc(2.1 * var(--u)), #3e6b4a calc(2.1 * var(--u)) calc(2.45 * var(--u)), transparent calc(2.45 * var(--u))) 0 100% / calc(3.5 * var(--u)) calc(.7 * var(--u)) repeat-x;
+}
+/* 營火的火光照在地上 */
+.break-camp-ground::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 18 * var(--u));
+  width: calc(26 * var(--u));
+  top: 0;
+  bottom: 0;
+  background: radial-gradient(ellipse 50% 70% at 50% 30%, rgb(255 180 90 / .28), transparent);
+}
+/* 營火往上飄的火星 */
+.break-camp-sparks { position: absolute; left: 45.5%; bottom: 20%; width: 3cqw; height: 14cqw; }
+.break-camp-sparks i {
+  position: absolute;
+  bottom: 0;
+  width: .35cqw;
+  height: .35cqw;
+  background: #ffd45a;
+  opacity: 0;
+  animation: break-camp-spark 2.6s steps(8) infinite;
+}
+.break-camp-sparks i:nth-child(1) { left: 20%; }
+.break-camp-sparks i:nth-child(2) { left: 60%; animation-delay: .7s; background: #ff9d4a; }
+.break-camp-sparks i:nth-child(3) { left: 40%; animation-delay: 1.4s; }
+.break-camp-sparks i:nth-child(4) { left: 80%; animation-delay: 2s; background: #ff9d4a; }
+
+/* ── 左：木頭告示牌 ── */
+.break-camp-sign {
+  position: absolute;
+  left: 3.5%;
+  top: 4%;
+  width: 26%;
+  display: grid;
+  justify-items: center;
+  font-size: 2.2cqw;
+  z-index: 2;
+}
+.break-camp-sign header,
+.break-camp-sign footer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  text-align: center;
+  background: repeating-linear-gradient(0deg, #8a5a34 0 .5em, #7a4d2c .5em .55em);
+  border: .14em solid #2b1a14;
+  box-shadow: 0 .2em #3d2416, inset 0 .12em #b07a4a;
+}
+.break-camp-sign header { padding: .35em .4em .4em; }
+.break-camp-sign h1 { margin: 0; font-size: 1.75em; line-height: 1.1; color: #ffe08b; text-shadow: .08em .1em #3d2416; }
+.break-camp-sign header p { margin: .15em 0 0; font-size: .7em; color: #fff0cc; }
+.break-camp-board {
+  width: 92%;
+  padding: .55em;
+  background: repeating-linear-gradient(90deg, #6d4426 0 2.2em, #5e3b20 2.2em 2.3em);
+  border-inline: .14em solid #2b1a14;
+}
+/* QR code 用四顆圖釘釘在板子上 */
+.break-camp-paper {
+  position: relative;
+  padding: .35em;
+  background: #fbf6e8;
+  box-shadow: .15em .2em 0 rgb(0 0 0 / .35);
+  transform: rotate(-1.2deg);
+}
+.break-camp-paper img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.break-camp-paper i {
+  position: absolute;
+  width: .45em;
+  height: .45em;
+  background: #d9534f;
+  border: .08em solid #5b1d1d;
+  box-shadow: inset .08em .08em #f3a19a;
+}
+.break-camp-paper i:nth-of-type(1) { top: .1em; left: .1em; }
+.break-camp-paper i:nth-of-type(2) { top: .1em; right: .1em; }
+.break-camp-paper i:nth-of-type(3) { bottom: .1em; left: .1em; }
+.break-camp-paper i:nth-of-type(4) { bottom: .1em; right: .1em; }
+.break-camp-sign footer { padding: .3em .4em; }
+.break-camp-sign footer p { margin: 0; font-size: .7em; }
+.break-camp-sign footer b { color: #ffe08b; }
+.break-camp-url { overflow-wrap: anywhere; color: #ffe9b5; }
+/* 插進地上的柱子 */
+.break-camp-post {
+  width: 1em;
+  height: 14cqh;
+  margin-top: -.1em;
+  background: linear-gradient(90deg, #5e3b20 0 30%, #8a5a34 30% 70%, #5e3b20 70%);
+  border-inline: .12em solid #2b1a14;
+}
+
+/* ── 中：帳篷、營火、老胡、吉祥物 ── */
+.break-camp-tent { position: absolute; left: 29%; bottom: 13%; width: 15%; }
+.break-camp-fire { position: absolute; left: 44%; bottom: 11%; width: 5.5%; z-index: 1; }
+.break-camp-fire-glow {
+  position: absolute;
+  left: 34.5%;
+  bottom: 2%;
+  width: 24%;
+  height: 26%;
+  background: radial-gradient(closest-side, rgb(255 190 90 / .32), rgb(255 150 70 / .12) 60%, transparent);
+  animation: break-camp-glow 1.6s steps(4) infinite;
+}
+.break-camp-professor {
+  position: absolute;
+  left: 51%;
+  bottom: 10%;
+  width: 9%;
+}
+.break-camp-mascots {
+  position: absolute;
+  left: 23%;
+  right: 51.5%;
+  bottom: 1.5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  z-index: 2;
+}
+.break-camp-mascots > div { width: 5cqw; animation: break-camp-idle 3s steps(2) infinite; }
+.break-camp-mascots > div:nth-child(even) { animation-duration: 3.6s; }
+
+/* ── 右：野外筆記本 ── */
+.break-camp-notes {
+  position: absolute;
+  right: 3%;
+  top: 6%;
+  bottom: 7%;
+  width: 35%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  font-size: 2.5cqw;
+  transform: rotate(1.4deg);
+  z-index: 2;
+}
+
+@keyframes break-camp-twinkle { 50% { opacity: .25; } }
+@keyframes break-camp-shooting { 0% { opacity: 0; translate: 0 0; } 1% { opacity: 1; } 6% { opacity: 0; translate: 14cqw 4.5cqw; } 100% { opacity: 0; } }
+@keyframes break-camp-spark { 0% { opacity: 1; transform: none; } 70% { opacity: .8; } 100% { opacity: 0; transform: translate(.8cqw, -12cqw); } }
+@keyframes break-camp-glow { 50% { opacity: .65; transform: scale(.96); } }
+@keyframes break-camp-idle { 50% { transform: translateY(-6%); } }
+
+:root[data-motion="reduce"] .break-camp * { animation: none !important; }

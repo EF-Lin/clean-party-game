@@ -229,7 +229,7 @@ function Camp({ view }: { view: ScreenView }) {
 }
 
 /** 帳篷：從上往下一層一層變寬，右半邊比較暗，中間是門 */
-const TENT = toSprite(
+export const TENT = toSprite(
   Array.from({ length: 10 }, (_, y) =>
     Array.from({ length: 18 }, (_, x) => {
       const d = Math.abs(x - 8.5);
@@ -243,7 +243,7 @@ const TENT = toSprite(
 );
 
 /** 營火：兩格火焰輪流 */
-const FIRE = [
+export const FIRE = [
   ["....y.....", "...yay....", "..yaray.y.", "..yarray..", "...yrry...", "..oWwwWo..", ".owWwwWwo.", "oooooooooo"],
   [".....y....", "..y.yay...", "...yaray..", "..yarray..", "...yrry...", "..oWwwWo..", ".owWwwWwo.", "oooooooooo"],
 ].map(toSprite);

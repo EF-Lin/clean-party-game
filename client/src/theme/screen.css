@@ -279,23 +279,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* 揭曉（16:9）：右上角是正解框，角標移到左下角（4:3 的正解框在左下，維持上方中央） */
-@media (min-aspect-ratio: 3/2) {
-  .screen:has(.reveal-show) .sound-badge {
-    top: auto;
-    bottom: 0.4em;
-    left: 0.5em;
-    translate: none;
-  }
-}
-
-.screen:has(.lobby) .sound-badge {
-  top: auto;
-  bottom: 0.3em;
-  font-size: 0.7em;
-  white-space: nowrap;
-}
-
 @media (pointer: coarse) and (max-width: 1024px) {
   .lobby {
     gap: 0.25em;
@@ -1355,31 +1338,6 @@
   50% {
     opacity: 0;
   }
-}
-
-/* ───────── 音效角標 ───────── */
-
-/* 放在上方中央：各畫面這個位置都是空的，不會蓋住資訊 */
-.sound-badge {
-  position: fixed;
-  left: 50%;
-  top: 0.4em;
-  translate: -50% 0;
-  z-index: 40;
-  display: flex;
-  align-items: center;
-  gap: 0.4em;
-  padding: 0.2em 0.6em;
-  background: var(--color-ink);
-  color: var(--color-signal);
-  box-shadow: var(--edge);
-}
-
-.sound-icon {
-  width: 0.9em;
-  height: 0.9em;
-  background: var(--color-signal);
-  clip-path: polygon(0 30%, 35% 30%, 75% 0, 75% 100%, 35% 70%, 0 70%);
 }
 
 /* ───────── 減少動態效果（網址 ?motion=reduce → <html data-motion="reduce">） ───────── */

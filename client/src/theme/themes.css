@@ -269,21 +269,6 @@
   margin: calc(2 * var(--px));
 }
 
-.screen:has(> .geo-lobby) .sound-badge {
-  left: auto;
-  right: 0.8em;
-  bottom: 1em;
-  translate: none;
-}
-
-@container game-screen (max-aspect-ratio: 5/4) {
-  .screen:has(> .geo-lobby) .sound-badge {
-    position: static;
-    align-self: center;
-    margin-bottom: 0.6em;
-  }
-}
-
 /* 地層柱：左邊一根，每一題一層，挖過的層亮起來 */
 .geo-column {
   position: absolute;

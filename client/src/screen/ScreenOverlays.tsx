@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import type { ConnStatus } from "../connection.ts";
-import { useNeedsSoundUnlock } from "./sound.ts";
 
 /** 斷線多久之後改成整面的大提示（毫秒） */
 const OFFLINE_ALERT_MS = 5000;
@@ -56,14 +55,3 @@ export function ScreenOffline({ status, hasState }: { status: ConnStatus; hasSta
   );
 }
 
-/** 開場角標：「點一下畫面開啟音效」。點畫面任何地方都可以；`?sound=off` 時不顯示 */
-export function SoundBadge() {
-  const need = useNeedsSoundUnlock();
-  if (!need) return null;
-  return (
-    <div className="sound-badge" role="status">
-      <span className="sound-icon" aria-hidden="true" />
-      點一下畫面開啟音效
-    </div>
-  );
-}

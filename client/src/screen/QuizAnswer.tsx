@@ -76,9 +76,9 @@ export function QuizResultCards({ reps, answer, animate = true }: {
         </div>
         <div className="quiz-score-name"><small style={{color:group.color}}>{group.name}</small><strong>{name}</strong></div>
         <div className="quiz-score-stamp">
-          {revealed && passed == null ? <span>未判定</span> : revealed ? <><span>{passed ? "CORRECT!" : "WRONG!"}</span><small>{passed ? "答對" : "答錯"}</small></> : <span>？</span>}
+          {revealed && passed == null ? <span>???</span> : revealed ? <><span>{passed ? "CORRECT!" : "WRONG!"}</span><small>{passed ? "答對" : "答錯"}</small></> : <span>？</span>}
         </div>
-        <div className="quiz-score-value">{revealed && rep.score != null ? `+${rep.score.toLocaleString("zh-TW")}` : "　"}</div>
+        <div className="quiz-score-value">{revealed && passed == null ? "???" : revealed && rep.score != null ? `+${rep.score.toLocaleString("zh-TW")}` : "　"}</div>
       </article>;
     })}
   </section>;

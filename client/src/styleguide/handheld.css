@@ -167,3 +167,33 @@
 @keyframes handheld-fall { 55% { transform:rotate(110deg) translate(8px,7px); } }
 @keyframes handheld-hide { 60% { transform:rotate(33deg) translateX(14px) scale(.55); } }
 :root[data-motion="reduce"] .handheld-mascot svg { animation:none; }
+
+/* ───── 玩家手機：掌機置中，下方加上十字鍵和 A/B 鍵，看起來像一台真的掌上遊戲機 ───── */
+.handheld-live {
+  position: relative;
+  margin: auto;
+  padding-bottom: 86px;
+}
+.handheld-live::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  bottom: 16px;
+  height: 58px;
+  pointer-events: none;
+  background:
+    /* 十字鍵 */
+    linear-gradient(#211629, #211629) 19px 0 / 20px 58px no-repeat,
+    linear-gradient(#211629, #211629) 0 19px / 58px 20px no-repeat,
+    /* SELECT / START */
+    linear-gradient(#211629, #211629) calc(50% - 20px) 44px / 26px 7px no-repeat,
+    linear-gradient(#211629, #211629) calc(50% + 20px) 44px / 26px 7px no-repeat,
+    /* A / B 鍵 */
+    radial-gradient(circle, var(--trim) 0 11px, #211629 11.5px 14px, transparent 14.5px) 100% 0 / 30px 30px no-repeat,
+    radial-gradient(circle, var(--trim) 0 11px, #211629 11.5px 14px, transparent 14.5px) calc(100% - 40px) 24px / 30px 30px no-repeat;
+}
+@media (max-height: 600px) {
+  .handheld-live { padding-bottom: 9px; }
+  .handheld-live::after { display: none; }
+}

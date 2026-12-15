@@ -9,7 +9,7 @@ import { groupColor, groupName } from "../groups.ts";
 import { DrawShow } from "./DrawShow.tsx";
 import { QuestionShow } from "./QuestionShow.tsx";
 import { RevealShow } from "./RevealShow.tsx";
-import { motionReduced, ScreenOffline, SoundBadge } from "./ScreenOverlays.tsx";
+import { motionReduced, ScreenOffline } from "./ScreenOverlays.tsx";
 import { StageTransition } from "./StageTransition.tsx";
 import { StudyRoom } from "./StudyRoom.tsx";
 import { ArcadeLeaderboard } from "./ArcadeBoard.tsx";
@@ -20,6 +20,7 @@ import { FinalShow, LeaderboardShow } from "./StandingsShow.tsx";
 import { playSound } from "./sound.ts";
 import { useStageTheme } from "../theme/theme.ts";
 import "./quizProjection.css";
+import { BreakCamp } from "./BreakCamp.tsx";
 
 /** 投影畫面：只顯示，不能操作 */
 export function ScreenApp() {
@@ -77,12 +78,11 @@ export function ScreenApp() {
       <StageTransition view={state} connection={snapshotConnection} />
       {/* 疊在畫面上，不推擠版面 */}
       <ScreenOffline status={status} hasState={!!state} />
-      <SoundBadge />
     </div>
   );
 }
 
-/** 大廳；中場休息（知識王結束、地質探勘開始前）也用這個畫面，右邊改成目前排名 */
+/** 大廳；中場休息（知識王結束、地質探勘開始前）改用 BreakCamp 的營地畫面 */
 function Lobby({ view }: { view: ScreenView }) {
   const url = joinUrl(view.join);
   // 有人加入時「叮」一下
@@ -101,6 +101,9 @@ function Lobby({ view }: { view: ScreenView }) {
       <p className="study-join-url">{url}</p>
     </main>;
   }
+
+  // 中場休息：夜晚的探勘營地
+  if (view.phase === "break") return <BreakCamp view={view} url={url} joined={joined} />;
 
   return <StandardLobby view={view} url={url} joined={joined} />;
 }
