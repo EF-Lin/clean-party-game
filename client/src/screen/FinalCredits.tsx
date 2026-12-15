@@ -1,37 +1,14 @@
-import { useEffect, useState } from "react";
-import type { ScreenView } from "../../../shared/types.ts";
+import type { FinalScene, ScreenView } from "../../../shared/types.ts";
 import { CREDITS } from "../geologist/credits.ts";
 import { groupColor, groupName } from "../groups.ts";
 import { ProjectedFarewell } from "./Farewell.tsx";
 
-/** 留 12 秒給主持人與玩家看完冠軍和總排名。 */
-export function FinalCredits({ view }: { view: ScreenView }) {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const timer = window.setTimeout(() => setShow(true), 12000);
-    return () => window.clearTimeout(timer);
-  }, []);
-  return show ? <Credits view={view} /> : null;
-}
-
-/** 片尾各段的長度（毫秒） */
-const TABLE_MS = 10000;
+/** 製作名單往上捲完的時間（毫秒）；捲完停在空白夜空，等主持人按下一步 */
 const ROLL_MS = 22000;
-type CreditsPage = "table" | "roll" | "farewell";
+type CreditsPage = Exclude<FinalScene, "standings">;
 
-/** 片尾。start 給預覽頁用：直接從某一段開始播 */
-export function Credits({ view, start = "table" }: { view: ScreenView; start?: CreditsPage }) {
-  const [page, setPage] = useState<CreditsPage>(start);
-  useEffect(() => {
-    // 從 start 那一段開始算時間
-    const skip = start === "table" ? 0 : start === "roll" ? TABLE_MS : TABLE_MS + ROLL_MS;
-    const at = (ms: number) => Math.max(0, ms - skip);
-    const timers = [
-      start === "table" && setTimeout(() => setPage("roll"), at(TABLE_MS)),
-      start !== "farewell" && setTimeout(() => setPage("farewell"), at(TABLE_MS + ROLL_MS)),
-    ];
-    return () => timers.forEach((t) => t && clearTimeout(t));
-  }, [start]);
+/** 片尾：播哪一段由主持人按「下一步」決定（伺服器的 finalScene），不會自己換頁 */
+export function Credits({ view, page }: { view: ScreenView; page: CreditsPage }) {
   return (
     <div className={`geo-credits geo-credits-${page}`}>
       {page === "table" && <ResultsTable view={view} />}

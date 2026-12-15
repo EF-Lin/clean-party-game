@@ -19,6 +19,13 @@ export type Phase =
   | "break" // 中場休息：知識王結束、地質探勘還沒開始（主持人按了才開始）
   | "final"; // 總結算
 
+/**
+ * 總結算之後的片尾，每一段都由主持人按「下一步」切換：
+ * standings 名次逐一揭曉 → table 結算表 → roll 製作名單 → farewell 老胡的退休動畫
+ */
+export const FINAL_SCENES = ["standings", "table", "roll", "farewell"] as const;
+export type FinalScene = (typeof FINAL_SCENES)[number];
+
 export type Role = "player" | "screen" | "admin";
 
 /**
@@ -178,6 +185,8 @@ export interface CommonView {
    * 不是總結算時為 0。
    */
   finalRevealed: number;
+  /** 總結算目前在片尾的哪一段；不是總結算時為 "standings" */
+  finalScene: FinalScene;
 }
 
 /**

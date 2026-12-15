@@ -5,7 +5,7 @@ import { Standings, type StandingsStep } from "../components/Standings.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { motionReduced } from "./ScreenOverlays.tsx";
 import { playSound } from "./sound.ts";
-import { FinalCredits } from "./FinalCredits.tsx";
+import { Credits } from "./FinalCredits.tsx";
 
 /** 排行榜：本題 +多少、長條長大、名次超車 */
 export function LeaderboardShow({ view }: { view: ScreenView }) {
@@ -27,7 +27,7 @@ export function LeaderboardShow({ view }: { view: ScreenView }) {
 
 /**
  * 總結算：主持人按一次「下一步」揭曉一個名次（由最後一名往上，並列的同時揭曉）。
- * 第一名揭曉時：冠軍橫幅＋像素彩帶＋勝利音效。
+ * 第一名揭曉時：冠軍橫幅＋像素彩帶＋勝利音效。之後的片尾見 FinalCredits.tsx。
  */
 export function FinalShow({ view, showCredits = true }: { view: ScreenView; showCredits?: boolean }) {
   const n = view.standings.length;
@@ -63,7 +63,8 @@ export function FinalShow({ view, showCredits = true }: { view: ScreenView; show
         <Standings standings={view.standings} revealed={revealed} onStep={onStep} fieldMascots={view.stage !== "quiz"} />
         {done && <Confetti />}
       </main>
-      {showCredits && done && n > 0 && <FinalCredits view={view} />}
+      {/* 名次都揭曉後，主持人每按一次「下一步」換一段：結算表 → 製作名單 → 退休動畫 */}
+      {showCredits && view.finalScene !== "standings" && <Credits view={view} page={view.finalScene} />}
     </>
   );
 }

@@ -126,6 +126,7 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
       scores: Object.fromEntries(GROUPS.map((g, i) => [g.id, ((q * 7 + i * 13) % 10) * 450 + 300])),
     })),
     finalRevealed: phase === "final" ? finalRevealed : 0,
+    finalScene: "standings",
     imageUrl: PHOTO,
     groups: GROUPS.map((g, i) => ({ group: g.id, joined: 8 + i, total: 12, answered: phase === "lobby" ? 0 : 3 + i })),
     join: { publicUrl: "https://example.invalid/", lanIp: null },
@@ -142,7 +143,7 @@ export function ScreenPreview() {
   const [finalRevealed, setFinalRevealed] = useState(0);
   const [run, setRun] = useState(0);
   const [controlsOpen, setControlsOpen] = useState(true);
-  /** 直接預覽片尾的某一段（不用等冠軍揭曉後 12 秒） */
+  /** 直接預覽片尾的某一段（正式投影由主持人按「下一步」切換） */
   const [credits, setCredits] = useState<"table" | "roll" | "farewell" | null>(null);
   const theme = useTheme();
   // 岩層背景的濃淡跟真正的投影一樣（backdrop.ts 的 INTENSITY.screen）
@@ -188,7 +189,7 @@ export function ScreenPreview() {
         <GeoLayer view={view} />
         {credits && theme === "geology" && (
           <div className="geo-layer">
-            <Credits key={`${credits}-${run}`} view={view} start={credits} />
+            <Credits key={`${credits}-${run}`} view={view} page={credits} />
           </div>
         )}
       </div>

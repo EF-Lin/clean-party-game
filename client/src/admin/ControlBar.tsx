@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GROUPS, TIMING, type GroupId } from "../../../shared/config.ts";
-import type { AdminView } from "../../../shared/types.ts";
+import type { AdminView, FinalScene } from "../../../shared/types.ts";
 import { groupColor, groupName } from "../groups.ts";
 import type { Act } from "./AdminApp.tsx";
 
@@ -89,6 +89,22 @@ function nextFinal(v: AdminView) {
   return { rank, tied: order.filter((x) => x.rank === rank).length, left: order.length - v.finalRevealed };
 }
 
+/** 名次都揭曉後，片尾每一段的「下一步」按鈕（null = 已經播完最後一段） */
+const FINAL_LABEL: Record<FinalScene, string | null> = {
+  standings: "顯示結算表（各組每題得分）",
+  table: "播製作名單",
+  roll: "播老胡的退休動畫",
+  farewell: null,
+};
+
+/** 片尾每一段的說明 */
+const FINAL_HINT: Record<FinalScene, string> = {
+  standings: "名次全部揭曉完畢；冠軍和彩帶會一直停著，準備好再按",
+  table: "投影正在顯示結算表，看完再按",
+  roll: "製作名單捲完會停在夜空，準備好再按（老胡的退休動畫有配樂）",
+  farewell: "片尾播完了，遊戲結束",
+};
+
 /** 「下一步」按鈕上要寫什麼；沒有下一步時為 null */
 function nextLabel(v: AdminView): string | null {
   const board = v.mode === "board";
@@ -117,8 +133,8 @@ function nextLabel(v: AdminView): string | null {
       return `開始地質探勘（共 ${v.stageTotals.explore} 題）${nextBoard}`;
     case "final": {
       const f = nextFinal(v);
-      if (!f) return null;
-      return `揭曉下一名（第 ${f.rank} 名${f.tied > 1 ? `，${f.tied} 組並列` : ""}）`;
+      if (f) return `揭曉下一名（第 ${f.rank} 名${f.tied > 1 ? `，${f.tied} 組並列` : ""}）`;
+      return FINAL_LABEL[v.finalScene];
     }
   }
 }
@@ -158,7 +174,7 @@ function nextHint(v: AdminView): string | null {
       return "休息時間：投影顯示目前排名和 QR code，還沒加入的人可以先掃碼。準備好再按";
     case "final": {
       const f = nextFinal(v);
-      return f ? `還剩 ${f.left} 組沒揭曉` : "名次全部揭曉完畢";
+      return f ? `還剩 ${f.left} 組沒揭曉` : FINAL_HINT[v.finalScene];
     }
   }
 }

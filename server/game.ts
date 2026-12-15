@@ -4,6 +4,7 @@ import type {
   AdminView,
   CommonView,
   DrawResult,
+  FinalScene,
   GroupProgress,
   GroupStanding,
   JoinInfo,
@@ -24,6 +25,7 @@ import type {
   Stage,
   SubmitAck,
 } from "../shared/types.ts";
+import { FINAL_SCENES } from "../shared/types.ts";
 import { deleteImage, normalizeQuestion, saveQuestions } from "./questions.ts";
 import { normalizeQuiz, saveQuiz } from "./quiz.ts";
 import { loadState, saveState } from "./store.ts";
@@ -86,6 +88,8 @@ interface Persisted {
   unbound: string[];
   /** 總結算已經揭曉的組數 */
   finalRevealed: number;
+  /** 總結算的片尾播到哪一段 */
+  finalScene: FinalScene;
   /** 知識王出題設定（新遊戲不會清掉） */
   quizPlan: QuestionPlan;
   /** 知識王抽組設定（新遊戲不會清掉） */
@@ -145,6 +149,7 @@ export class Game {
         board: saved.board ?? {},
         unbound: saved.unbound ?? [],
         finalRevealed: saved.finalRevealed ?? 0,
+        finalScene: saved.finalScene ?? "standings",
         quizList: saved.quizList ?? [],
         quizPlan: saved.quizPlan ?? { ids: [], shuffle: false, count: null },
         quizPick: saved.quizPick ?? DEFAULT_QUIZ_PICK,
@@ -178,6 +183,7 @@ export class Game {
         board: {},
         unbound: [],
         finalRevealed: 0,
+        finalScene: "standings",
         quizList: [],
         quizPlan: { ids: [], shuffle: false, count: null },
         quizPick: DEFAULT_QUIZ_PICK,
@@ -371,6 +377,7 @@ export class Game {
       this.s.phase = "final";
       this.s.deadline = null;
       this.s.finalRevealed = 0;
+      this.s.finalScene = "standings";
       this.scheduleLock();
     }
   }
@@ -594,9 +601,15 @@ export class Game {
       case "final": {
         // 由最後一名往第一名，一次揭曉一個名次（並列的同時揭曉）
         const order = [...this.standings()].sort((a, b) => b.rank - a.rank);
-        if (this.s.finalRevealed >= order.length) return fail("遊戲已經結束");
-        const rank = order[this.s.finalRevealed].rank;
-        this.s.finalRevealed += order.filter((x) => x.rank === rank).length;
+        if (this.s.finalRevealed < order.length) {
+          const rank = order[this.s.finalRevealed].rank;
+          this.s.finalRevealed += order.filter((x) => x.rank === rank).length;
+          break;
+        }
+        // 名次都揭曉了：接著一段一段播片尾（結算表 → 製作名單 → 退休動畫）
+        const next = FINAL_SCENES[FINAL_SCENES.indexOf(this.s.finalScene) + 1];
+        if (!next) return fail("遊戲已經結束");
+        this.s.finalScene = next;
         break;
       }
     }
@@ -744,6 +757,7 @@ export class Game {
       modes: {},
       board: {},
       finalRevealed: 0,
+      finalScene: "standings",
       quizList: [],
       quizGroups: {},
       quizJudge: {},
@@ -1107,6 +1121,7 @@ export class Game {
       lastRound: this.lastRound(),
       history: this.history(),
       finalRevealed: this.s.phase === "final" ? this.s.finalRevealed : 0,
+      finalScene: this.s.phase === "final" ? this.s.finalScene : "standings",
     };
   }
 

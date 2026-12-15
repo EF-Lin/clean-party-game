@@ -58,6 +58,7 @@ function fakeView(step: Step, outcome: (typeof OUTCOMES)[number]): PlayerView {
     lastRound: null,
     history: [],
     finalRevealed: 0,
+    finalScene: "standings",
     roster: null,
     me: { id: "me", name: "王小明", group: "y3" },
     myGuess: step === "lobby" ? null : guess,
