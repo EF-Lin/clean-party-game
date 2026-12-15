@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { motionMode } from "../theme/motion.ts";
 import { useTheme } from "../theme/theme.ts";
 import { PixelSprite, toSprite, type SpriteData } from "./PixelSprite.tsx";
+import { professorHead } from "./characterArt.ts";
 
 /**
  * 主角「老胡」：系上即將退休的構造地質學家兼地球物理學家（本人同意入鏡）。
- * 黃色安全帽、卷卷的頭髮、藍色外套、黑色長褲，總是笑咪咪，手拿尖頭地質鎚，走路超快（會有殘影）。
+ * 黃色安全帽、黑灰捲髮、深藍外套、黑色長褲，總是笑咪咪，手拿尖頭地質鎚，走路超快（會有殘影）。
  *
  * 動作（action）：
  * - idle   待機：輕輕上下呼吸
@@ -29,19 +30,14 @@ const BASE = [
   "...oyyyyyyyyo...",
   "..oyy*yyyyyyyo..",
   ".ooYYYYYYYYYYoo.",
-  ".ohohhhhhhhhoho.",
-  "ohhssossssosshho",
-  "ohssosossosossho",
-  "ohsSssssssssSsho",
-  ".osssossssossso.",
-  "..osssoooossso..",
-  "...ooSSSSSSoo...",
-  "..obbbbbbbbbbo..",
-  ".obbBbbbbbbBbbo.",
-  "obbbBbbbbbbBbbbo",
-  "osbbBbbbbbbBbbso",
-  "osSbBbbbbbbBbSso",
-  "..oobbbbbbbboo..",
+  // 動作版的頭和衣領相接，沿用同一張臉到下巴。
+  ...professorHead.slice(0, 7),
+  "..oDDDDDDDDDDo..",
+  ".oDDFDDZDDDFDDo.",
+  "oDDDFDDZDDDFDDDo",
+  "osDDFDDZDDDFDDso",
+  "osSDFDDZDDDFDSso",
+  "..ooDDDZDDDDoo..",
   "...okkkkkkkko...",
   "...okkkookkko...",
   "...okkkookkko...",
@@ -89,7 +85,7 @@ function holdHammer(g: Grid) {
 
 /** 舉起地質鎚（鎚頭在右上） */
 function raiseHammer(g: Grid) {
-  row(g, 17, 13, "bo");
+  row(g, 17, 13, "Do");
   row(g, 17, 12, "sw");
   row(g, 18, 11, "wo");
   row(g, 18, 10, "wo");
@@ -117,22 +113,22 @@ const LEFT_ARM: [number, string][] = [
   [2, " oo "], // 手掌上緣
   [3, "osso"], // 手掌
   [4, "osso"],
-  [5, "obbo"], // 袖子
-  [6, "obbo"],
-  [7, "obbo"],
-  [8, "obbo"],
-  [9, "obbo"],
-  [10, "obbo"],
-  [11, " obbbb"], // 手肘往內接到肩膀
-  [12, "  oob"], // 袖子下緣、接進外套
+  [5, "oDDo"], // 袖子
+  [6, "oDDo"],
+  [7, "oDDo"],
+  [8, "oDDo"],
+  [9, "oDDo"],
+  [10, "oDDo"],
+  [11, " oDDDD"], // 手肘往內接到肩膀
+  [12, "  ooD"], // 袖子下緣、接進外套
 ];
 
 /** 原本垂在身體某一側的手換成外套（left = 畫面左邊那隻） */
 function hideArm(g: Grid, left: boolean) {
   const [a, b] = left ? [PAD + 1, PAD + 2] : [PAD + 14, PAD + 13];
-  set(g, a, 14, "b");
-  set(g, a, 15, "b");
-  set(g, b, 15, "b");
+  set(g, a, 14, "D");
+  set(g, a, 15, "D");
+  set(g, b, 15, "D");
 }
 
 /** 雙手舉高歡呼 */

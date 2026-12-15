@@ -4,8 +4,19 @@ import { toSprite } from "./PixelSprite.tsx";
 export const names = ["老胡", "小岩石", "小水晶", "小火山", "小恐龍", "雞爪骨頭標本", "鸚鵡螺"] as const;
 export type Character = typeof names[number];
 
+export const professorHead = [
+  ".oHHHsHHHHsHHHo.",
+  ".oHssossssossHo.",
+  ".oSsosossososSo.",
+  ".ossSssssssSsso.",
+  "..oSsossssosSo..",
+  "...ossoooosso...",
+  "....oSSSSSSo....",
+  ".....oooooo.....",
+];
+
 // 帽沿貼近眉眼，上方留白讓兩款造型的腳底維持相同高度。
-function professor(festive: boolean, navy = false) {
+function professor(festive: boolean) {
   const hat = festive ? [
     "....ooooooo.....",
     "...orrrrrrroooo.",
@@ -19,25 +30,15 @@ function professor(festive: boolean, navy = false) {
     "..oyyyyyyyyyyo..",
     ".ooYYYYYYYYYYoo.",
   ];
-  const head = [
-    ".ohhhshhhhshhho.",
-    ".ohssossssossho.",
-    ".oSsosossososSo.",
-    ".ossSssssssSsso.",
-    "..oSsossssosSo..",
-    "...ossoooosso...",
-    "....oSSSSSSo....",
-    ".....oooooo.....",
-  ];
-  const rows = [
+  return [
     ...Array<string>(3).fill("......................"),
-    ...[...hat, ...head].map(row => "..." + row + "..."),
-    ".....obbbbbbbbbbo.....",
-    "....obbBbbbbbbBbbo....",
-    "...obbbBbbbbbbBbbbowo.",
-    "...osbbBbbbbbbBbbsowo.",
-    "...osSbBbbbbbbBbSsowo.",
-    ".....oobbbbbbbboo..wo.",
+    ...[...hat, ...professorHead].map(row => "..." + row + "..."),
+    ".....oDDDDDDDDDDo.....",
+    "....oDDFDDZDDDFDDo....",
+    "...oDDDFDDZDDDFDDDowo.",
+    "...osDDFDDZDDDFDDsowo.",
+    "...osSDFDDZDDDFDSsowo.",
+    ".....ooDDDZDDDDoo..wo.",
     "......okkkkkkkko...wo.",
     "......okkkookkko...wo.",
     "......okkkookkko...wo.",
@@ -45,12 +46,6 @@ function professor(festive: boolean, navy = false) {
     "......okkkookkkoggggGo",
     ".....ooooo..ooooo.ooo.",
   ];
-  if (!navy) return rows;
-  return rows.map((row, index) => {
-    const recolored = row.replaceAll("b", "D").replaceAll("B", "F").replaceAll("h", "H");
-    if (index < 17 || index > 21) return recolored;
-    return recolored.slice(0, 10) + "Z" + recolored.slice(11);
-  });
 }
 
 const friends = {
@@ -230,17 +225,12 @@ export function characterRows(who: Character, festive: boolean) {
   return rows.map(row=>row.join(""));
 }
 
-function professorSprite(festive: boolean, navy = false) {
-  const sprite = toSprite(professor(festive, navy));
+function professorSprite(festive: boolean) {
+  const sprite = toSprite(professor(festive));
   // 黃底也畫在白色亮點底下，縮放時兩條路徑交界不會透出深色背景。
   if (!festive) sprite.d.y += sprite.d["*"];
   return sprite;
 }
-
-export const navyProfessor = {
-  explore: professorSprite(false, true),
-  christmas: professorSprite(true, true),
-};
 
 export const portraits = Object.fromEntries(names.map(who => [
   who, who === "老胡"

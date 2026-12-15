@@ -59,10 +59,10 @@ function draw(who: Character, festive: boolean, pose: Pose) {
   if (typeof pose === "number") {
     switch (who) {
       case "老胡":
-        stamp(3, 18, "..ob", "..ob", "..ob");
-        if (pose === 1) stamp(0, 16, "  oo", " osso", " oSSbo", "  obbo", "   oo");
-        if (pose === 2) stamp(0, 14, " oo", "osso", "osso", " obbo", "  obbo", "   obbo", "    oo");
-        if (pose === 3) stamp(0, 13, "  oo", " osso", " osso", " obbo", "  obo", "  obbo", "   obbo", "    oo");
+        stamp(3, 18, "..oD", "..oD", "..oD");
+        if (pose === 1) stamp(0, 16, "  oo", " osso", " oSSDo", "  oDDo", "   oo");
+        if (pose === 2) stamp(0, 14, " oo", "osso", "osso", " oDDo", "  oDDo", "   oDDo", "    oo");
+        if (pose === 3) stamp(0, 13, "  oo", " osso", " osso", " oDDo", "  oDo", "  oDDo", "   oDDo", "    oo");
         break;
       case "小岩石": {
         stamp(15, 6, ".....",".....",".....",".....",".....",".....");

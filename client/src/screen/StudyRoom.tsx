@@ -34,12 +34,12 @@ function buildCode(playerUrl: string) {
 // 保留圖鑑裡的帽子、捲髮與臉，另外畫坐姿、手和高腳杯。
 const seatedRows = [
   ...characterRows("老胡",true).slice(0,16),
-  ".....obbbbbbbbbbo..*..",
-  "....obbBbbbbbbBbbo.*..",
-  "...obbbBbbbbbbBbbosso.",
-  "...osbbBbbbbbbBbbbsso.",
-  "...osSbBbbbbbbBooo***o",
-  ".....oobbbbbbbbo......",
+  ".....oDDDDDDDDDDo..*..",
+  "....oDDFDDZDDDFDDo.*..",
+  "...oDDDFDDZDDDFDDosso.",
+  "...osDDFDDZDDDFDDDsso.",
+  "...osSDFDDZDDDFooo***o",
+  ".....ooDDDZDDDDo......",
   "......okkkkkkkkko.....",
   ".....okkkkookkkko.....",
   "....okkkko.okkkko.....",

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { PixelSprite } from "../components/PixelSprite.tsx";
-import { navyProfessor, portraits } from "../components/characterArt.ts";
+import { portraits } from "../components/characterArt.ts";
 import { arrangements, renderTheme, type Arrangement } from "./themeMusic.ts";
 import "./musicPreview.css";
 
@@ -12,14 +12,13 @@ export function MusicPreview() {
   const [playing, setPlaying] = useState(false);
   const [position, setPosition] = useState(0);
   const [volume, setVolume] = useState(65);
-  const [navy, setNavy] = useState(true);
   const [error, setError] = useState("");
   const context = useRef<AudioContext | null>(null);
   const output = useRef<GainNode | null>(null);
   const session = useRef(0);
   const frame = useRef(0);
   const track = arrangements[choice];
-  const professor = navy ? navyProfessor : portraits.老胡;
+  const professor = portraits.老胡;
 
   function mute() {
     session.current++;
@@ -81,7 +80,6 @@ export function MusicPreview() {
         <PixelSprite sprite={professor[choice === "study" ? "christmas" : "explore"]} label="老胡" />
         <div>
           <h1 id="music-title">老胡的主題旋律</h1><p>{track.detail}</p>
-          <button type="button" className="music-outfit" aria-pressed={navy} onClick={() => setNavy(value => !value)}>深藍外套試樣</button>
         </div>
       </header>
       <div className="music-choices" aria-label="編曲">

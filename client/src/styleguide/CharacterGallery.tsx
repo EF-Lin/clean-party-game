@@ -61,7 +61,7 @@ export function CharacterGallery() {
         {names.map((name,i) => <article key={name}>
           <h2><small>{roles[i]}</small>{name}</h2>
           <div className="lineup">
-            {!i && tile({who:name,festive:false,original:true},"原版・安全帽")}
+            {!i && tile({who:name,festive:false,original:true},"動作版・安全帽")}
             {tile({who:name,festive:false},"探勘版")}
             {tile({who:name,festive:true},"聖誕版")}
           </div>
@@ -73,7 +73,7 @@ export function CharacterGallery() {
       if(e.target===dialog.current) dialog.current.close();
     }}>
       <div className="cast-detail">
-        <h2>{who}・{original?"原版":festive?"聖誕版":"探勘版"}
+        <h2>{who}・{original?"動作版":festive?"聖誕版":"探勘版"}
           <button onClick={()=>dialog.current?.close()}>關閉</button></h2>
         <div className="cast-scroll">
           <div className={grid?"grid-on":""} style={{width:width*zoom,height:height*zoom,backgroundSize:zoom+"px "+zoom+"px"}}>
