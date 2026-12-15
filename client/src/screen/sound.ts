@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 /**
  * 投影畫面的音效：全部用 Web Audio 即時合成，不需要任何音檔（沒有授權問題）。
  *
- * - 瀏覽器規定「使用者點過頁面」之後才能出聲，所以開場會顯示「點一下開啟音效」的角標（ScreenOverlays.tsx 的 SoundBadge）。
- * - 網址加 `?sound=off` 整個關掉（不出聲、也不顯示角標）。
+ * - 音效預設開啟，畫面上不顯示任何提示：一打開就試著出聲；瀏覽器不允許自動播放時，
+ *   主持人第一次點畫面或按鍵（例如按「下一步」）就會自動接上，不用特地去點。
+ * - 網址加 `?sound=off` 整個關掉。
  * - 要改音色：改下面 SOUNDS 裡每個音效的音符（頻率 Hz、長度秒、波形）。
  */
 
@@ -169,6 +170,10 @@ export async function unlockSound() {
 
 if (enabled && typeof window !== "undefined") {
   const onGesture = () => { void unlockSound().catch(() => {}); };
+  // 先試著直接開啟音效：瀏覽器允許自動播放時（例如投影電腦的 Chrome 加了
+  // --autoplay-policy=no-user-gesture-required，或這個網站常被使用）就不用點畫面。
+  // 不允許的話音效引擎會停在暫停狀態，照舊等第一次點擊。
+  void unlockSound().catch(() => {});
   window.addEventListener("pointerdown", onGesture);
   window.addEventListener("keydown", onGesture);
 }

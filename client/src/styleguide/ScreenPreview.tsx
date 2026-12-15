@@ -9,6 +9,7 @@ import { groupColor, groupName } from "../groups.ts";
 import { QuestionShow } from "../screen/QuestionShow.tsx";
 import { DrawShow } from "../screen/DrawShow.tsx";
 import { RevealShow } from "../screen/RevealShow.tsx";
+import { BreakCamp } from "../screen/BreakCamp.tsx";
 import { FinalShow, LeaderboardShow } from "../screen/StandingsShow.tsx";
 import { setBackdropIntensity } from "../theme/backdrop.ts";
 import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
@@ -26,6 +27,7 @@ const PHASES: { id: Phase; name: string }[] = [
   { id: "reveal", name: "揭曉" },
   { id: "draw", name: "抽人" },
   { id: "leaderboard", name: "排行榜" },
+  { id: "break", name: "中場" },
   { id: "final", name: "總結算" },
 ];
 
@@ -120,7 +122,7 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
     // 假的每題得分（第 2 題作廢），給片尾的「探勘紀錄」用
     history: Array.from({ length: qIndex + 1 }, (_, q) => ({
       key: q,
-      stage: "explore" as const,
+      stage: phase === "break" ? "quiz" as const : "explore" as const,
       qIndex: q,
       voided: q === 1,
       scores: Object.fromEntries(GROUPS.map((g, i) => [g.id, ((q * 7 + i * 13) % 10) * 450 + 300])),
@@ -175,6 +177,9 @@ export function ScreenPreview() {
       break;
     case "leaderboard":
       body = <LeaderboardShow key={`${qIndex}-${run}`} view={view} />;
+      break;
+    case "break":
+      body = <BreakCamp view={view} url="https://example.invalid/" joined={view.groups.reduce((n, g) => n + g.joined, 0)} />;
       break;
     case "final":
       body = <FinalShow view={view} showCredits={!credits} />;

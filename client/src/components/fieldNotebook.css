@@ -1,0 +1,85 @@
+/* ───── 野外筆記本（FieldNotebook.tsx）─────
+ * 米色橫線紙、上緣線圈、鉛筆字；第一名用紅筆圈起來。
+ * 所有尺寸用 em，跟著外層的 font-size 縮放。 */
+.field-notebook {
+  --pencil: #3d3a4f;
+  --pencil-lo: #6f6a80;
+  --red-pencil: #c8383a;
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: 1.25em .7em .5em 1.5em;
+  color: var(--pencil);
+  background:
+    /* 左邊的紅色邊線 */
+    linear-gradient(90deg, transparent 1.05em, #e39a8e 1.05em 1.15em, transparent 1.15em),
+    /* 橫線 */
+    repeating-linear-gradient(transparent 0 1.55em, #b9c9d3 1.55em 1.62em),
+    #f6ecd2;
+  border: .18em solid #2a2433;
+  box-shadow: .3em .3em 0 #1b1424, inset 0 -.3em #e2d3ae;
+}
+/* 上緣的線圈 */
+.field-notebook::before {
+  content: "";
+  position: absolute;
+  top: -.55em;
+  left: .8em;
+  right: .8em;
+  height: 1em;
+  background: radial-gradient(circle at 50% 50%, transparent .16em, #8d93a0 .17em .3em, transparent .31em) 0 0 / 1.3em 1em repeat-x;
+}
+.field-notebook header { display: grid; gap: .1em; padding-bottom: .35em; border-bottom: .12em dashed var(--pencil-lo); }
+.field-notebook-label { font-size: .5em; letter-spacing: .2em; color: var(--pencil-lo); }
+.field-notebook h2 { margin: 0; font-size: 1em; line-height: 1.2; color: var(--pencil); }
+.field-notebook header p { margin: 0; font-size: .55em; color: var(--pencil-lo); }
+.field-notebook ol {
+  list-style: none;
+  margin: 0;
+  padding: .3em 0 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.field-notebook li {
+  display: grid;
+  grid-template-columns: 1.5em 1.7em minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: .3em;
+  min-height: 0;
+  border-bottom: .06em solid #c8d4da;
+}
+.field-notebook li:last-child { border-bottom: 0; }
+.field-notebook-rank {
+  justify-self: center;
+  display: grid;
+  place-items: center;
+  width: 1.3em;
+  height: 1.3em;
+  font-size: .95em;
+}
+/* 第一名：紅筆隨手圈一圈 */
+.field-notebook li[data-first] .field-notebook-rank {
+  color: var(--red-pencil);
+  border: .12em solid var(--red-pencil);
+  border-radius: 50% 46% 52% 44%;
+  transform: rotate(-8deg);
+}
+.field-notebook .field-mascot { width: auto; height: 1.5em; max-width: 1.7em; display: block; justify-self: center; }
+.field-notebook-who { min-width: 0; display: grid; gap: .25em; justify-items: start; }
+.field-notebook-name {
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: .85em;
+  text-decoration: underline .14em color-mix(in srgb, var(--group) 75%, transparent);
+  text-underline-offset: .22em;
+}
+.field-notebook-tally { display: flex; flex-wrap: wrap; gap: .15em; min-height: .7em; }
+.field-notebook-tally svg { width: .7em; height: .7em; display: block; }
+.field-notebook-tally path { fill: none; stroke: var(--pencil); stroke-width: 1.3; stroke-linecap: square; }
+.field-notebook-score { justify-self: end; white-space: nowrap; text-align: right; font-size: 1.05em; font-variant-numeric: tabular-nums; }
+.field-notebook-score small { font-size: .5em; margin-left: .15em; color: var(--pencil-lo); }
+.field-notebook li[data-first] .field-notebook-score { color: var(--red-pencil); }

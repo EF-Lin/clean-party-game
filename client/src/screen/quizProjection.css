@@ -72,3 +72,109 @@
   .quiz-projection .arcade-cabinet h1 { font-size: clamp(18px, 10cqh, 42px); }
   .quiz-projection .arcade-cheer { height: 20px; }
 }
+
+/* ───── 投影大螢幕：整個知識王畫面以 1280×720 為設計稿等比例放大 ─────
+ * 知識王各畫面的字級和圖案大小都以 1280 寬為上限設計，1920 寬時會縮在中間顯得很小。
+ * 螢幕夠大時，把畫面固定成 1280×720 再用 zoom 放大，比例和 1280 時完全一樣。 */
+@container game-screen (min-width: 1600px) and (min-height: 900px) {
+  .screen :is(.quiz-projection, .slot-screen),
+  .screen .handoff-projection .handoff-stage {
+    flex: none;
+    width: 1280px;
+    height: 720px;
+    margin: auto;
+    container: game-screen / size;
+    zoom: 1.25;
+  }
+}
+@container game-screen (min-width: 1900px) and (min-height: 1060px) {
+  .screen :is(.quiz-projection, .slot-screen),
+  .screen .handoff-projection .handoff-stage { zoom: 1.5; }
+}
+@container game-screen (min-width: 2540px) and (min-height: 1420px) {
+  .screen :is(.quiz-projection, .slot-screen),
+  .screen .handoff-projection .handoff-stage { zoom: 2; }
+}
+
+/* ───── 拉霸機：布幕撐滿整個畫面，轉輪裡的吉祥物放大 ───── */
+.screen .slot-screen .slot-stage { height: 100%; min-height: 0; }
+.screen .slot-screen .slot-symbol svg { width: auto; height: 62%; max-width: 80%; max-height: none; }
+.screen .slot-screen .slot-symbol strong { font-size: clamp(13px, 3.6cqh, 30px); }
+@container game-screen (min-height: 431px) {
+  .screen .slot-screen .slot-reels { --row: clamp(81px, 29cqh, 230px); }
+}
+
+/* ───── 水晶球：舞台撐滿畫面；代表到齊時，吉祥物同高、名牌對齊同一條線 ───── */
+.screen .crystal-preview.quiz-projection .crystal-stage {
+  height: 100%;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.screen .crystal-preview.quiz-projection :is(.crystal-table, .crystal-lineup) {
+  height: auto;
+  min-height: 0;
+  align-self: stretch;
+  margin-block: 0;
+}
+.screen .crystal-preview.quiz-projection .crystal-lineup { align-items: end; padding-bottom: 6cqh; }
+.screen .crystal-preview.quiz-projection .crystal-lineup > div { gap: 10px; align-content: end; }
+.screen .crystal-preview.quiz-projection .crystal-lineup svg {
+  width: auto;
+  height: clamp(56px, 27cqh, 210px);
+  max-height: none;
+  max-width: 100%;
+}
+
+/* ───── 復古電視：標題與代表列不要貼到兩側的紅色邊條；主持的小岩石放大 ───── */
+.screen .quiz-projection .quiz-tv-stage { padding-inline: calc(2% + clamp(8px, 1.4vw, 18px)); }
+.screen .quiz-projection .quiz-tv-host svg { width: clamp(28px, 13cqh, 100px); }
+.screen .quiz-projection .quiz-tv-rep svg { width: auto; height: clamp(22px, 9cqh, 72px); }
+.screen .quiz-projection .quiz-tv-timeup { font-size: clamp(16px, 6.5cqh, 56px); }
+
+/* ───── 揭曉計分卡：卡片夠寬時改成「左邊大吉祥物、右邊名字與分數」 ───── */
+.screen .quiz-projection .quiz-score-card { container-type: inline-size; }
+.screen .quiz-projection .quiz-score-name strong { font-size: clamp(15px, 4.4cqh, 34px); }
+.screen .quiz-projection .quiz-score-name small { font-size: clamp(11px, 2.6cqh, 20px); }
+.screen .quiz-projection .quiz-score-stamp { font-size: clamp(11px, 3cqh, 24px); }
+.screen .quiz-projection .quiz-score-value { font-size: clamp(22px, 6.4cqh, 50px); }
+.screen .quiz-projection .quiz-score-mascot { height: clamp(18px, 12cqh, 96px); }
+.screen .quiz-projection .quiz-score-card {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  column-gap: 4%;
+  padding: 8px 14px;
+}
+.screen .quiz-projection .quiz-score-card > * { grid-column: 1 / -1; }
+@container (min-width: 360px) {
+  .screen .quiz-projection .quiz-score-card > * { grid-column: 2; justify-self: start; text-align: left; }
+  .screen .quiz-projection .quiz-score-card > .quiz-score-mascot {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: auto;
+    height: clamp(40px, 20cqh, 150px);
+    aspect-ratio: 1;
+  }
+  .screen .quiz-projection .quiz-score-mascot svg { height: clamp(40px, 20cqh, 150px); width: auto; }
+  .screen .quiz-projection .quiz-score-card > .quiz-score-stamp { font-size: clamp(12px, 3.6cqh, 28px); }
+}
+
+/* ───── 排行榜：右下角「加油」的小岩石與文字放大 ───── */
+.screen .quiz-projection .arcade-screen { --row-h: clamp(23px, 11cqh, 100px); }
+.screen .quiz-projection .arcade-cabinet { padding-bottom: clamp(24px, 8cqh, 60px); }
+.screen .quiz-projection .arcade-cheer { height: clamp(20px, 7cqh, 54px); font-size: clamp(13px, 3.2cqh, 26px); }
+.screen .quiz-projection .arcade-cheer svg { width: auto; height: 100%; }
+
+/* ───── 揭曉時電視螢幕不要撐破外框：畫面較矮時，題目、答案跟著畫面高度縮小 ───── */
+.screen .quiz-tv-preview.quiz-projection[data-revealed="true"] .quiz-tv-glass {
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(5px, 2.4cqh, 22px);
+  gap: clamp(4px, 1.6cqh, 17px);
+}
+.screen .quiz-tv-preview.quiz-projection[data-revealed="true"] .quiz-tv-glass h1 { font-size: clamp(13px, 4.6cqh, 34px); }
+.screen .quiz-projection .quiz-answer { gap: clamp(2px, .8cqh, 5px); padding-block: clamp(2px, .8cqh, 7px); }
+.screen .quiz-projection .quiz-answer-label { font-size: clamp(11px, 2.4cqh, 18px); }
+/* 右側的旋鈕面板不要把電視撐高：畫面矮時旋鈕跟著縮小 */
+.screen .quiz-projection .quiz-tv-cabinet { grid-template-rows: minmax(0, 1fr); }
+.screen .quiz-projection .quiz-tv-dials { min-height: 0; overflow: hidden; gap: clamp(4px, 1.6cqh, 12px); padding-block: clamp(3px, 1.1cqh, 8px); }
+.screen .quiz-projection .quiz-tv-dials i { max-width: min(43px, 6cqh); }

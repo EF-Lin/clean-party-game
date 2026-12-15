@@ -4,7 +4,8 @@ import { arrangements, renderTheme } from "../styleguide/themeMusic.ts";
 import { playSoundTrack, useNeedsSoundUnlock } from "./sound.ts";
 
 function backgroundTrack(view: ScreenView | null) {
-  if (view?.phase === "lobby" && view.stage === "quiz") return "study";
+  // 酒精知識王從大廳到最後一題的排行榜都播同一首，切畫面時不會中斷
+  if (view?.stage === "quiz" && view.phase !== "break" && view.phase !== "final") return "study";
   if (view?.stage === "explore" && view.phase !== "lobby" && view.phase !== "break" && view.phase !== "final") {
     return "explore";
   }

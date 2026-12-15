@@ -11,27 +11,53 @@ const scenes = ["clear", "bow", "return", "gear", "trail", "explore"] as const;
 const timeline = [0, 1850, 3900, 5600, 7800, 10400];
 type Scene = typeof scenes[number];
 
-// 包身在老胡背後，包口遮住小岩石的下緣，肩帶覆在外套上。
+/**
+ * 老胡背上背包的樣子（正面站姿）：
+ * - 背包在身體「後面」：先畫背包、再把老胡疊上去，所以包身只從他右肩後面（畫面左邊）露出一截
+ * - 小岩石從包口探出頭，包蓋壓住它的下半身
+ * - 胸前兩條肩帶（沿著外套原本的陰影線）加一條胸扣帶，看得出是背在身上
+ */
 function drawProfessorWithPack() {
   const professor = characterRows("老胡", false);
-  const rows = professor.map(() => Array<string>(26).fill("."));
+  const W = 27;
+  const X = 4; // 老胡往右挪 4 格，左邊留給背包
+  const rows = professor.map(() => Array<string>(W).fill("."));
   function paint(x: number, y: number, pixels: string[]) {
     pixels.forEach((row, dy) => [...row].forEach((color, dx) => {
       if (color !== ".") rows[y + dy][x + dx] = color;
     }));
   }
-  paint(2, 10, ["..ooo..", ".ouuNo.", "ounnnNo", "ononono", "onnonNo", "onnnnNo", ".ooooo."]);
-  paint(0, 15, [
-    ".ooooooooo.",
-    "owwwwwWWWWo",
-    "owwwwwWWWWo",
-    "oWWWWwWWWWo",
-    "oWWWawWWWWo",
-    "oWWWWwWWWWo",
-    ".ooooooooo.",
+  // 1. 小岩石（在包裡，只露出頭和眼睛）
+  paint(2, 5, [
+    "..ooo..",
+    ".ouuuo.",
+    "ouonono",
+    "onnnnNo",
   ]);
-  paint(4, 0, professor);
-  paint(9, 16, [".W", ".wW", "..Ww", "...W"]);
+  // 2. 大登山包：帆布包蓋（淺褐）壓住小岩石的下半身，下面是皮革包身和兩個側袋，扣環是金色
+  paint(2, 9, [
+    "ooooooooo",
+    "otttttTTo",
+    "otttttTTo",
+    "oTTTaTTTo",
+    "ooooooooo",
+    "owwwwwwWo",
+    "owwwwwwWo",
+    "owoooowWo",
+    "owwwwwwWo",
+    "owoooowWo",
+    "owwwwwwWo",
+    "oWWWWWWWo",
+    ".ooooooo.",
+  ]);
+  // 3. 老胡疊在背包前面（背包大部分被身體擋住）
+  paint(X, 0, professor);
+  // 4. 胸前的兩條肩帶（從肩膀跨過來，沿著外套陰影線）與胸扣帶
+  for (let y = 16; y <= 21; y++) {
+    rows[y][X + 7] = "W";
+    rows[y][X + 14] = "W";
+  }
+  for (let x = 8; x <= 13; x++) rows[19][X + x] = x === 10 ? "g" : "W";
   return toSprite(rows.map(row => row.join("")));
 }
 

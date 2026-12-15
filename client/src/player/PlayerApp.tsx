@@ -408,13 +408,14 @@ function Game({ socket, view, clockOffset, online, snapshotConnection }: {
       break;
     case "break":
       body = (
-        <main className="center">
-          <h1 className="title">中場休息</h1>
+        // 中場休息：換上地質探勘配色的掌機外框
+        <HandheldStatus group={me.group} festive={false}>
+          <h2>中場休息</h2>
           <p>酒精知識王結束了！休息一下，地質探勘等等開始。</p>
           <p className="hint">接下來要用手機在地圖上作答，畫面開著、不用重新掃碼</p>
           <Standings standings={view.standings} highlight={me.group} />
           <GeoGuide view={view} phase="lobby" />
-        </main>
+        </HandheldStatus>
       );
       break;
     case "question":

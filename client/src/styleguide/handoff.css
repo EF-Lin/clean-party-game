@@ -70,7 +70,7 @@
 .handoff-heading h1 { color:#ffe08b; font-size:clamp(27px, 6vw, 67px); line-height:1.08; text-shadow:3px 4px #512a44; margin:5px 0; }
 .handoff-professor { position:absolute; bottom:16%; left:21%; width:clamp(63px, 13vw, 140px); }
 .handoff-stage svg { width:100%; height:auto; display:block; shape-rendering:crispEdges; }
-.handoff-rock { position:absolute; bottom:16%; left:59%; width:clamp(49px, 10vw, 112px); }
+.handoff-rock { position:absolute; bottom:16%; left:43%; width:clamp(49px, 10vw, 112px); }
 .handoff-stage[data-scene="bow"] .handoff-rock > svg { transform-origin:center bottom; animation:handoff-bow .94s steps(5); }
 .handoff-stage[data-scene="return"] .handoff-rock { animation:handoff-return 1.4s steps(12) both; }
 .handoff-stage[data-scene="return"] .handoff-rock svg { animation:handoff-hop .31s steps(3) 4; }
@@ -85,12 +85,12 @@
 }
 .handoff-stage[data-scene="gear"] .handoff-professor,
 .handoff-stage[data-scene="gear"] .handoff-companions { animation:handoff-title .35s steps(4) both; }
-.handoff-table { position:absolute; left:35%; bottom:19%; width:11%; height:16%; border-top:5px solid #dda66f; border-left:5px solid #783b36; border-right:5px solid #783b36; }
+.handoff-table { position:absolute; left:41%; bottom:19%; width:11%; height:16%; border-top:5px solid #dda66f; border-left:5px solid #783b36; border-right:5px solid #783b36; }
 .handoff-table i { position:absolute; bottom:100%; left:16%; width:15%; height:48%; background:linear-gradient(#fae1ba 0 13%,#862244 13% 52%,#fae1ba 52%); clip-path:polygon(0 0,100% 0,100% 54%,61% 65%,61% 84%,90% 84%,90% 100%,10% 100%,10% 84%,39% 84%,39% 65%,0 54%); }
 .handoff-table b { position:absolute; left:48%; bottom:100%; width:43%; height:32%; background:#b92842; border-bottom:3px solid #fff2cd; clip-path:polygon(32% 0,67% 0,67% 33%,86% 33%,86% 67%,100% 67%,100% 100%,0 100%,0 67%,15% 67%,15% 33%,32% 33%); }
-.handoff-companions { position:absolute; display:flex; justify-content:center; align-items:end; gap:clamp(3px, 1.2vw, 13px); bottom:9%; left:46%; right:5%; }
+.handoff-companions { position:absolute; display:flex; justify-content:center; align-items:end; gap:clamp(3px, 1.2vw, 13px); bottom:9%; left:56%; right:4%; }
 .handoff-companions > div { width:clamp(25px, 6.8vw, 74px); }
-.handoff-stage:is([data-scene="trail"],[data-scene="explore"]) .handoff-professor { left:58%; }
+.handoff-stage:is([data-scene="trail"],[data-scene="explore"]) .handoff-professor { left:58%; bottom:12%; }
 .handoff-stage:is([data-scene="trail"],[data-scene="explore"]) .handoff-companions { left:8%; right:44%; bottom:13%; }
 .handoff-stage[data-scene="trail"] .handoff-professor { animation:handoff-walk 2.55s steps(17) both; }
 .handoff-stage[data-scene="trail"] .handoff-companions > div { animation:handoff-follow .42s steps(4) 5; }
@@ -98,7 +98,7 @@
 .handoff-controls button { padding:6px 10px; background:#382940; color:#fff0cc; border:1px solid #bd8f59; }
 .handoff-controls button:disabled { opacity:.56; }
 @keyframes handoff-title { from { opacity:0; transform:translateY(-8px); } to { opacity:1; transform:none; } }
-@keyframes handoff-bow { 38%,70% { transform:scaleY(.75) skewX(-14deg); } }
+@keyframes handoff-bow { 38%,70% { transform:scale(1.08,.78); } }
 @keyframes handoff-hop { 50% { transform:translateY(-12%); } }
 @keyframes handoff-return { to { left:34%; } }
 @keyframes handoff-walk { from { transform:translateX(-36%) translateY(2px); } to { transform:none; } }
