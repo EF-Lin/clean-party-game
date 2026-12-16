@@ -57,7 +57,7 @@ client/            前端（單一 React App，依路徑切換畫面）
   src/screen/      投影畫面（含知識王投影、中場營地、片尾、音效與配樂）
   src/admin/       管理畫面
   src/components/  共用元件
-  src/geologist/   角色「老胡」：台詞、隨機出場、片尾名單
+  src/geologist/   角色「老胡」：台詞、隨機出場、片尾名單與文字（credits.local.json）
   src/theme/       樣式、design tokens、主題切換
   src/animations/  抽人動畫（晶洞）
   src/styleguide/  /styleguide 預覽頁，以及知識王投影各畫面的樣式檔

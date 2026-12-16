@@ -234,7 +234,7 @@ data/              本機資料（不 commit）：roster.csv、questions.json、
 docs/              文件
 ```
 
-片尾的工作人員名單放在 `client/src/screen/credits.local.json`（不 commit，`.gitignore` 排除了 `*.local.json`），格式見 `client/src/theme/README.md`。沒有這個檔時顯示佔位文字。
+片尾的工作人員名單與各段文字（標題、退休台詞、謝幕卡等）放在 `client/src/screen/credits.local.json`（不 commit，`.gitignore` 排除了 `*.local.json`），格式見 `client/src/theme/README.md`。沒有這個檔時名單顯示佔位、文字使用預設值。
 
 ## 11. 風格
 

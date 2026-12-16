@@ -72,7 +72,7 @@ npm run dev
 | `data/quiz.json` | 酒精知識王題庫 | 管理畫面 |
 | `data/state.json` | 遊戲進度存檔；伺服器重啟後自動接續 | 伺服器自動寫入 |
 
-片尾工作人員名單：`client/src/screen/credits.local.json`（`*.local.json` 不納入版本控制），格式見 [`client/src/theme/README.md`](client/src/theme/README.md#片尾名單)。
+片尾工作人員名單與片尾文字：`client/src/screen/credits.local.json`（`*.local.json` 不納入版本控制），格式見 [`client/src/theme/README.md`](client/src/theme/README.md#片尾名單)。
 
 ## Event
 
