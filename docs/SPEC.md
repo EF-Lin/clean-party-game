@@ -38,8 +38,8 @@
 |---|---|---|
 | `/` | 玩家手機 | 選名字 → 等待 → 作答 → 看結果 |
 | `/screen` | 投影幕 | 只顯示，不能操作。在筆電上用 `localhost` 開。動畫預設一律播放，不受 Windows「動畫效果」設定影響；網址加 `?motion=reduce` 可關掉。音效與背景配樂都是程式合成、預設開啟，畫面上不顯示提示；瀏覽器擋自動播放時，第一次點畫面或按鍵就會接上。網址加 `?sound=off` 整個關掉 |
-| `/admin` | 主持人 | 需要密碼（`.env` 的 `ADMIN_PASSWORD`）。手機或筆電都能用 |
-| `/styleguide` | 開發 | 樣式預覽頁：用假資料展示各畫面與動畫，不連伺服器。正式活動不會用到 |
+| `/admin` | 主持人 | 需要密碼（`.env` 的 `ADMIN_PASSWORD`）。**只能在跑伺服器的那台筆電上用 `localhost` 開**（見第 9 節）。版面仍支援手機與平板，緊急時可以解除限制 |
+| `/styleguide` | 開發 | 樣式預覽頁：用假資料展示各畫面與動畫，不連伺服器。正式活動不會用到。**只能在本機開** |
 
 三個畫面都可以在網址加 `?theme=geology` 或 `?theme=christmas` 強制切換主題（測試用；平常主題跟著遊戲階段自動切換，見第 11 節）。
 
@@ -188,21 +188,26 @@
 - **主方案**：伺服器跑在主持人筆電上，筆電連場地 Wi-Fi，用 Cloudflare quick tunnel（免費、免註冊）產生公開網址，玩家用 Wi-Fi 或 4G 都能連。
   - 投影畫面直接開 `http://localhost:<port>/screen`，不經過 tunnel → 外網斷了投影和主持人（在筆電上操作時）都不受影響。
   - quick tunnel 網址每次啟動都不同 → QR code 在大廳畫面即時產生。
-  - 公開網址由環境變數 `PUBLIC_URL` 告訴伺服器，**只在伺服器啟動時讀一次**。沒設定時，QR code 改用筆電的區域網路 IP（只有連同一個 Wi-Fi 的手機連得到）。
+  - `npm run event` 會先建置，再啟動伺服器並**自動開 cloudflared**：伺服器從 cloudflared 的輸出抓到網址、確認連線建立後，投影的 QR code 和管理畫面的玩家網址自動更新。cloudflared 意外結束時 2～30 秒後自動重開（網址會換新，QR code 跟著換）。
+  - tunnel 還沒好、斷線中、或電腦沒裝 cloudflared 時，QR code 改用筆電的區域網路 IP（只有連同一個 Wi-Fi 的手機連得到），管理畫面會顯示 tunnel 狀態，斷線或沒安裝時在流程分頁最上面提醒。
+  - 也可以不自動開：用環境變數 `PUBLIC_URL` 指定固定網址（例如自己的網域），這時不會開 cloudflared。
+- **外網只開放玩家畫面 `/` 和投影畫面 `/screen`**。管理畫面 `/admin`、管理 API `/api/admin/*`、樣式預覽頁 `/styleguide` 只接受來自本機、而且沒有經過轉送的連線；從手機、區網 IP 或 tunnel 連進來一律拒絕。
+  - tunnel 和開發用的 Vite 雖然也從本機轉送，但會加上 `cf-connecting-ip`、`x-forwarded-for` 等標頭，藉此分辨。正式版由伺服器擋，開發模式由 Vite 擋（同一套規則，在 `server/access.ts`）。
+  - 被拒絕時一律只顯示 `Error 403: Forbidden`（網頁和管理連線都是），故意不說明原因。
+  - 緊急時（例如要改用手機主持）在 `.env` 設定 `ADMIN_ALLOW_REMOTE=1` 再重啟伺服器即可解除（管理畫面和樣式預覽頁一起解除）。
 - **備案 1**：黑板模式（見第 5 節）。
 - **備案 2**：部署到 Render 免費方案（需手動上傳資料）。
 
 活動當天的啟動順序（Windows PowerShell；cloudflared 用 `winget install --id Cloudflare.cloudflared` 安裝一次）：
 
-1. `npm run build`，並關掉開發用的 `npm run dev`（它也佔用 3000 埠）。
-2. 開一個終端機執行 `cloudflared tunnel --url http://localhost:3000`，複製畫面上的 `https://….trycloudflare.com`。整場活動都不要關這個視窗。
-3. 另開一個終端機執行 `$env:PUBLIC_URL="<剛才的網址>"; npm run start`。
-4. 投影開 `http://localhost:3000/screen`，主持人開 `http://localhost:3000/admin`。
-5. 用一支關掉 Wi-Fi 的手機（4G）掃 QR code，確認進得去。
+1. 關掉開發用的 `npm run dev`（它也佔用 3000 埠）。
+2. 執行 `npm run event`，等終端機出現 `[tunnel] 對外網址：https://….trycloudflare.com`。整場活動都不要關這個視窗。
+3. 投影開 `http://localhost:3000/screen`，主持人開 `http://localhost:3000/admin`。
+4. 用一支關掉 Wi-Fi 的手機（4G）掃 QR code，確認進得去。
 
-注意：只重啟伺服器時網址不變（進度從 `data/state.json` 接續）；重開 cloudflared 會換網址，要用新網址重做第 3 步，玩家也要重新掃 QR code。quick tunnel 沒有穩定性保證，所以保留黑板模式當備案。筆電要接電源，並關掉睡眠。
+注意：每次重啟伺服器（或 cloudflared 自動重開）網址都會換，遊戲進度會從 `data/state.json` 接續，但已經進來的玩家要重新掃 QR code。quick tunnel 沒有穩定性保證，所以保留黑板模式當備案。筆電要接電源，並關掉睡眠。
 
-活動前：用腳本模擬 80 支手機做壓力測試（建議經過 tunnel 測一次：`npm run bots -- 80 https://….trycloudflare.com`），並在系館現場彩排一次。
+活動前：用腳本模擬 80 支手機做壓力測試（建議經過 tunnel 測一次：伺服器用 `npm run event` 啟動，另開終端機執行 `npm run bots -- 80 https://….trycloudflare.com`），並在系館現場彩排一次。
 
 ## 10. 技術架構
 
@@ -255,4 +260,5 @@ docs/              文件
 
 - 樓層圖重繪後，已存的地質探勘題目要在題目編輯器重新點正解位置
 - 片尾工作人員名單（`credits.local.json`）
+- 用真的 cloudflared 實際跑一次 `npm run event`（自動抓網址目前只用模擬的 cloudflared 測過）
 - 80 人壓力測試（含經過 Cloudflare tunnel）、系館現場彩排

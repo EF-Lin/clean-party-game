@@ -8,6 +8,7 @@
     "dev": "concurrently -n server,client -c blue,green \"tsx watch server/index.ts\" \"vite\"",
     "build": "vite build",
     "start": "tsx server/index.ts",
+    "event": "vite build && tsx server/index.ts --tunnel",
     "typecheck": "tsc --noEmit",
     "bots": "tsx scripts/bots.ts",
     "check": "tsx scripts/check-state.ts"

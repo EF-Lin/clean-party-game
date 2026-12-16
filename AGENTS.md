@@ -34,6 +34,7 @@ npm install        # 第一次，或 package.json 有變動時
 npm run dev        # 開發模式：同時啟動前端（5173）與後端（3000），存檔會自動更新
 npm run build      # 建置前端正式版到 dist/
 npm run start      # 啟動伺服器（同時提供建置好的前端）
+npm run event      # 活動當天：建置 + 啟動伺服器 + 自動開 Cloudflare tunnel（網址自動更新到 QR code）
 npm run typecheck  # 檢查 TypeScript 型別錯誤
 npm run bots -- 20 # 模擬 20 個玩家連線作答（加 --flaky 模擬網路不穩；後面可加網址測別台伺服器；測完刪掉 data/state.json）
 npm run check      # 檢查遊戲存檔是否合理（壓力測試後用）
@@ -43,10 +44,10 @@ npm run check      # 檢查遊戲存檔是否合理（壓力測試後用）
 
 - 玩家畫面 <http://localhost:5173/>
 - 投影畫面 <http://localhost:5173/screen>（加 `?sound=off` 關音效、`?motion=reduce` 關動畫、`?theme=christmas` / `?theme=geology` 強制主題）
-- 管理畫面 <http://localhost:5173/admin>（密碼在 `.env` 的 `ADMIN_PASSWORD`，沒設定時預設 `admin`）
-- 樣式預覽頁 <http://localhost:5173/styleguide>（假資料，不需要名單和題目）
+- 管理畫面 <http://localhost:5173/admin>（密碼在 `.env` 的 `ADMIN_PASSWORD`，沒設定時預設 `admin`）。**只能用 localhost 開**，用區網 IP 或手機開會看到 `Error 403: Forbidden`
+- 樣式預覽頁 <http://localhost:5173/styleguide>（假資料，不需要名單和題目；同樣只能用 localhost 開）
 
-`.env` 可以設定的項目：`ADMIN_PASSWORD`、`GAME_PORT`（預設 3000）、`PUBLIC_URL`（對外網址，例如 Cloudflare tunnel；QR code 會用它）。範本在 `.env.example`。
+`.env` 可以設定的項目：`ADMIN_PASSWORD`、`GAME_PORT`（預設 3000）、`PUBLIC_URL`（固定的對外網址；設定了就不自動開 tunnel）、`TUNNEL=1`（等同 `--tunnel`，自動開 tunnel）、`ADMIN_ALLOW_REMOTE=1`（解除管理畫面與樣式預覽頁只限本機）。範本在 `.env.example`。
 
 ## 資料夾
 
@@ -73,6 +74,8 @@ docs/              文件
 
 - `server/game.ts`：遊戲狀態機（`advance()` 決定每個階段按「下一步」之後去哪），所有管理員動作都在這裡
 - `server/index.ts`：Express、Socket.IO 連線、身分驗證、圖片上傳
+- `server/access.ts`：判斷連線是不是本機、哪些網址只給本機（管理畫面、管理 API、樣式預覽頁）
+- `server/tunnel.ts`：自動開 cloudflared、抓網址、斷線重開
 - `shared/types.ts`：前後端之間傳的所有資料型別（`PlayerView`、`ScreenView`、`AdminView`）
 - `shared/config.ts`：組別、計分常數、倒數秒數、動畫長度等可調設定
 - `client/src/connection.ts`：前端連線、重連、時鐘校正
@@ -85,8 +88,9 @@ docs/              文件
 4. **正解座標只能在「揭曉」階段送到前端；知識王的答案只能在「顯示答案」之後送出。** 不能為了方便提早送出。
 5. **網路不穩是常態。** 前端要能承受斷線重連：重連後以伺服器送來的完整狀態為準，不依賴漏掉的訊息。
 6. 送到玩家手機的玩家資料只能有姓名和組別，不能有其他個資。
-7. 遊戲狀態改變後要能從 `data/state.json` 接續；新增狀態欄位時，讀舊存檔要給預設值。
-8. 改完程式後執行 `npm run typecheck`，確認沒有型別錯誤。改到流程或計分時，同步更新 `docs/SPEC.md`。
+7. **外網只開放玩家畫面 `/` 和投影畫面 `/screen`。** 管理畫面、管理 API、樣式預覽頁只給本機：新增管理用的 HTTP 路徑要放在 `/api/admin/` 底下；新增只給本機的頁面要加進 `server/access.ts` 的 `isLocalOnlyPath()`（正式版的伺服器和開發用的 Vite 共用這個規則）；Socket 的管理連線一律經過 `adminAllowed()`。被拒絕時只回 `Error 403: Forbidden`，不說明原因。
+8. 遊戲狀態改變後要能從 `data/state.json` 接續；新增狀態欄位時，讀舊存檔要給預設值。
+9. 改完程式後執行 `npm run typecheck`，確認沒有型別錯誤。改到流程或計分時，同步更新 `docs/SPEC.md`。
 
 ## 寫程式的慣例
 

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { GROUPS, QUIZ } from "../../../shared/config.ts";
-import type { AdminView, SubmitAck } from "../../../shared/types.ts";
+import type { AdminView, SubmitAck, TunnelStatus } from "../../../shared/types.ts";
 import { FloorMap } from "../components/FloorMap.tsx";
 import { joinUrl, useCountdown, useGame } from "../connection.ts";
 import { AdminConnBar, OfflineVeil } from "./AdminConnection.tsx";
@@ -59,6 +59,15 @@ export function AdminApp() {
     </ConfirmProvider>
   );
 }
+
+/** Cloudflare tunnel 的狀態說明（沒有自動開 tunnel 時不顯示） */
+const TUNNEL_TEXT: Record<TunnelStatus, string | null> = {
+  off: null,
+  starting: "Cloudflare tunnel 啟動中…網址出來前，QR code 先用區域網路 IP（只有同一個 Wi-Fi 連得到）",
+  up: "Cloudflare tunnel 已連上，Wi-Fi 和 4G 都連得到",
+  down: "Cloudflare tunnel 斷了，正在自動重開；重開後網址會換，已經進來的玩家要重新掃 QR code",
+  missing: "這台電腦沒裝 cloudflared，只有同一個 Wi-Fi 的手機連得到（安裝：winget install --id Cloudflare.cloudflared）",
+};
 
 /** 送一個管理指令給伺服器，等它回覆；成功回傳 true */
 export type Act = (name: string, args?: Record<string, unknown>) => Promise<boolean>;
@@ -158,6 +167,10 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
             </ControlBar>
 
             <div className="admin-pane" data-pane="flow">
+              {/* tunnel 出問題時外網的玩家連不進來，放在流程分頁最上面提醒主持人 */}
+              {(state.join.tunnel === "down" || state.join.tunnel === "missing") && (
+                <p className="error" role="status">{TUNNEL_TEXT[state.join.tunnel]}</p>
+              )}
               {state.mode === "board" && (state.phase === "question" || state.phase === "locked") && (
                 <BoardInputPanel key={`${state.stage}-${state.qIndex}`} view={state} act={act} />
               )}
@@ -501,6 +514,7 @@ function AdvancedPanel({ view, act }: { view: AdminView; act: Act }) {
       <PlayedTable view={view} act={act} />
       <h4>玩家網址</h4>
       <p className="hint">{joinUrl(view.join)}</p>
+      {TUNNEL_TEXT[view.join.tunnel] && <p className="hint">{TUNNEL_TEXT[view.join.tunnel]}</p>}
       <h4>新遊戲</h4>
       <button
         className="danger"

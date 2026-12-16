@@ -7,16 +7,21 @@ import express from "express";
 import { Server, type Socket } from "socket.io";
 import { SERVER_PORT } from "../shared/config.ts";
 import type { Role } from "../shared/types.ts";
+import { ADMIN_ALLOW_REMOTE, LOCAL_ONLY_ERROR, adminAllowed, isLocalOnlyPath } from "./access.ts";
 import { Game, type ActionResult } from "./game.ts";
 import { CLIENT_DIST } from "./paths.ts";
 import { IMAGES_DIR, loadQuestions, saveImage } from "./questions.ts";
 import { loadQuiz } from "./quiz.ts";
 import { loadRoster } from "./roster.ts";
 import { flush } from "./store.ts";
+import { startTunnel } from "./tunnel.ts";
 
 // 不用通用的 PORT：開發工具常會設定它，造成前後端撞埠號
 const PORT = Number(process.env.GAME_PORT) || SERVER_PORT;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
+const PUBLIC_URL = process.env.PUBLIC_URL || null;
+/** `npm run event`（或 TUNNEL=1）：伺服器自己開 Cloudflare tunnel、自動抓網址 */
+const AUTO_TUNNEL = process.argv.includes("--tunnel") || process.env.TUNNEL === "1";
 
 const app = express();
 const server = http.createServer(app);
@@ -57,7 +62,7 @@ function broadcast() {
 const roster = loadRoster();
 const game = new Game(roster.players, loadQuestions(), loadQuiz(), scheduleBroadcast);
 game.rosterSkipped = roster.skipped;
-game.join = { publicUrl: process.env.PUBLIC_URL || null, lanIp: findLanIp() };
+game.join = { publicUrl: PUBLIC_URL, lanIp: findLanIp(), tunnel: "off" };
 
 /** 找出這台電腦在區域網路的 IPv4，給玩家用手機連 */
 function findLanIp(): string | null {
@@ -70,6 +75,16 @@ function findLanIp(): string | null {
 }
 
 // ───────── HTTP ─────────
+
+// 管理畫面、管理 API、樣式預覽頁只給本機（跑伺服器的那台電腦）用；
+// 從手機或外網只能開玩家畫面和投影畫面
+app.use((req, res, next) => {
+  if (isLocalOnlyPath(req.path) && !adminAllowed(req)) {
+    res.status(403).type("text/plain; charset=utf-8").send(LOCAL_ONLY_ERROR);
+    return;
+  }
+  next();
+});
 
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, serverTime: Date.now() });
@@ -118,6 +133,11 @@ io.on("connection", (socket) => {
   const auth = socket.handshake.auth ?? {};
   const role = auth.role as Role | undefined;
 
+  if (role === "admin" && !adminAllowed(socket.request)) {
+    socket.emit("auth:error", LOCAL_ONLY_ERROR);
+    socket.disconnect(true);
+    return;
+  }
   if (role === "admin" && auth.password !== ADMIN_PASSWORD) {
     socket.emit("auth:error", "密碼錯誤");
     socket.disconnect(true);
@@ -205,4 +225,13 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
 server.listen(PORT, () => {
   console.log(`[伺服器] http://localhost:${PORT}`);
   if (game.join.lanIp) console.log(`[伺服器] 區域網路 IP：${game.join.lanIp}`);
+  console.log(`[伺服器] 管理畫面：http://localhost:${PORT}/admin${ADMIN_ALLOW_REMOTE ? "（ADMIN_ALLOW_REMOTE=1：其他裝置也能開）" : "（只能在這台電腦開）"}`);
+  if (AUTO_TUNNEL && PUBLIC_URL) {
+    console.log(`[tunnel] 已用 PUBLIC_URL 指定網址（${PUBLIC_URL}），不自動開 tunnel`);
+  } else if (AUTO_TUNNEL) {
+    startTunnel(PORT, (tunnel, url) => {
+      game.join = { ...game.join, tunnel, publicUrl: url };
+      scheduleBroadcast();
+    });
+  }
 });

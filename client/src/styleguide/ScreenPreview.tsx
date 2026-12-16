@@ -131,7 +131,7 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
     finalScene: "standings",
     imageUrl: PHOTO,
     groups: GROUPS.map((g, i) => ({ group: g.id, joined: 8 + i, total: 12, answered: phase === "lobby" ? 0 : 3 + i })),
-    join: { publicUrl: "https://example.invalid/", lanIp: null },
+    join: { publicUrl: "https://example.invalid/", lanIp: null, tunnel: "off" },
     guesses: Array.from({ length: 24 }, (_, i) => ({
       group: GROUPS[i % GROUPS.length].id,
       point: { floor: "2F" as const, x: 0.2 + ((i * 37) % 60) / 100, y: 0.2 + ((i * 23) % 60) / 100 },

@@ -56,17 +56,15 @@ npm run check       # 檢查遊戲存檔
 
 ## 活動當天
 
-1. `npm run build`
-2. 開 tunnel，複製畫面上的 `https://….trycloudflare.com`：
+1. 關掉開發用的 `npm run dev`。
+2. 執行下面的指令。它會建置正式版、啟動伺服器，並自動開 Cloudflare tunnel、抓到網址後更新 QR code：
    ```bash
-   cloudflared tunnel --url http://localhost:3000
+   npm run event
    ```
-3. 另開一個終端機，帶著網址啟動伺服器（PowerShell）：
-   ```powershell
-   $env:PUBLIC_URL="https://….trycloudflare.com"; npm run start
-   ```
-4. 投影開 <http://localhost:3000/screen>，主持人開 <http://localhost:3000/admin>。
-5. 用一支關掉 Wi-Fi 的手機掃 QR code，確認連得進來。
+3. 投影開 <http://localhost:3000/screen>，主持人開 <http://localhost:3000/admin>。管理畫面和樣式預覽頁**只能在這台筆電上開**；從手機、其他電腦或外網只能開玩家畫面和投影畫面，其他頁面都會看到 `Error 403: Forbidden`。
+4. 用一支關掉 Wi-Fi 的手機掃 QR code，確認連得進來。
+
+cloudflared 斷掉時會自動重開，網址換新、QR code 跟著更新。沒裝 cloudflared 時，QR code 改用區域網路 IP，只有同一個 Wi-Fi 的手機連得到。
 
 細節與注意事項見 [`docs/SPEC.md` 第 9 節](docs/SPEC.md#9-部署活動當天)。
 

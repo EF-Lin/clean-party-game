@@ -193,11 +193,20 @@ export interface CommonView {
  * 玩家加入用的網址資訊。
  * publicUrl：對外網址（例如 Cloudflare tunnel），有的話優先使用。
  * lanIp：伺服器在區域網路的 IP，沒有 publicUrl 時用「這個 IP + 目前頁面的埠號」。
+ * tunnel：伺服器自動開的 Cloudflare tunnel 狀態（見 TunnelStatus）。
  */
 export interface JoinInfo {
   publicUrl: string | null;
   lanIp: string | null;
+  tunnel: TunnelStatus;
 }
+
+/**
+ * off：沒有自動開 tunnel（一般啟動，或用 PUBLIC_URL 指定了網址）；
+ * starting：cloudflared 啟動中；up：網址可以用了；down：cloudflared 結束，等一下自動重開；
+ * missing：這台電腦沒裝 cloudflared
+ */
+export type TunnelStatus = "off" | "starting" | "up" | "down" | "missing";
 
 export interface GroupProgress {
   group: GroupId;

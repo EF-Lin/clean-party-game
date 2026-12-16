@@ -124,7 +124,7 @@ export class Game {
   private lockTimer: NodeJS.Timeout | null = null;
   /** 連線中的投影畫面數 */
   private screens = 0;
-  public join: JoinInfo = { publicUrl: null, lanIp: null };
+  public join: JoinInfo = { publicUrl: null, lanIp: null, tunnel: "off" };
   public rosterSkipped: RosterSkip[] = [];
 
   constructor(
