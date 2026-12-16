@@ -5,6 +5,7 @@ import type { DrawResult, ScreenView } from "../../../shared/types.ts";
 import { Geode } from "../animations/Geode.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { SlotMachine } from "./SlotMachine.tsx";
+import { TopicCard } from "./TopicCard.tsx";
 import { CrystalDraw } from "./CrystalDraw.tsx";
 import { playSound } from "./sound.ts";
 
@@ -69,6 +70,8 @@ export function DrawShow({ view, clockOffset }: { view: ScreenView; clockOffset:
       />
     );
   } else if (quizGroups) {
+    // 新主題的第一題：先顯示主題卡，主持人按「抽組」才換成拉霸機
+    if (view.quiz?.topic?.intro) return <TopicCard topic={view.quiz.topic} />;
     return <main className="slot-screen" aria-label={`酒精知識王 第 ${view.qIndex + 1} 題抽組`}>
       <SlotMachine key={pickKey} groups={quizGroups} animate={animatePick} questionNumber={view.qIndex + 1} />
     </main>;

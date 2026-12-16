@@ -85,6 +85,10 @@
 .quiz-score-card:not([data-result="pending"]) .quiz-score-value { animation:quiz-score-rise .31s steps(5) both; }
 .quiz-score-card[data-result="correct"] .quiz-score-value { color:#ffd86b; }
 .quiz-score-card[data-result="wrong"] .quiz-score-value { color:#ff9d98; }
+/* 部分給分：薄荷綠，和答對的金色、答錯的紅色分開 */
+.quiz-score-card[data-result="partial"] { border-color:#7fc9ad; }
+.quiz-score-card[data-result="partial"] .quiz-score-stamp { color:#a8ecd2; }
+.quiz-score-card[data-result="partial"] .quiz-score-value { color:#a8ecd2; }
 .quiz-score-card[data-result="correct"][data-group="y3"] .quiz-score-mascot { animation:quiz-score-stomp .45s steps(3) 2; }
 .quiz-score-card[data-result="correct"][data-group="y5"] .quiz-score-mascot { animation:quiz-score-roll .65s steps(6); }
 .quiz-score-card[data-result="wrong"][data-group="y1"] .quiz-score-mascot { animation:quiz-score-dim .64s steps(4); }

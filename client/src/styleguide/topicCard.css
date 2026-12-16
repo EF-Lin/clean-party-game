@@ -1,0 +1,37 @@
+/* 知識王主題卡：外框沿用拉霸機（slots.css），這裡只放中間的主題名稱。顏色取自 slots.css 在 .slot-screen 上設定的變數 */
+.topic-name {
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+  padding: clamp(18px, 4vw, 44px) 12px clamp(14px, 3vw, 30px);
+  background: var(--color-ink);
+  border: 2px solid var(--color-signal);
+  text-align: center;
+}
+
+.topic-name strong {
+  font-weight: normal;
+  font-size: clamp(40px, 9vw, 108px);
+  line-height: 1.1;
+  color: var(--color-signal);
+  overflow-wrap: break-word;
+  min-width: 0;
+  max-width: 100%;
+  animation: topic-drop 0.5s steps(5) both;
+}
+
+.topic-name span {
+  font-size: clamp(16px, 2.4vw, 28px);
+  color: var(--color-paper);
+}
+
+@keyframes topic-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-0.6em);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

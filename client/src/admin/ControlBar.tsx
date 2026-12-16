@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GROUPS, TIMING, type GroupId } from "../../../shared/config.ts";
 import type { AdminView, FinalScene } from "../../../shared/types.ts";
+import { creditLabel } from "../../../shared/scoring.ts";
 import { groupColor, groupName } from "../groups.ts";
 import type { Act } from "./AdminApp.tsx";
 
@@ -339,8 +340,7 @@ function PhaseSummary({ view }: { view: AdminView }) {
           return (
             <Chip key={g} group={g} dim={!d}>
               {d ? (d.winnerName ?? "沒有組員") : "—"}
-              {j === true && "（答對）"}
-              {j === false && "（答錯）"}
+              {j !== undefined && `（${creditLabel(j)}）`}
             </Chip>
           );
         })}

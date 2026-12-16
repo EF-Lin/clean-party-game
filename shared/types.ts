@@ -49,6 +49,8 @@ export interface QuizQuestion {
   /** 選填：揭曉時的解說 */
   explanation?: string;
   timeLimit?: number;
+  /** 選填：主題（回合）；同一主題的題目連在一起出，沒填的歸在「未分類」 */
+  topic?: string;
 }
 
 /** 知識王抽組設定：從哪些組裡抽、每題抽幾組（優先抽上台次數少的組） */
@@ -67,6 +69,21 @@ export interface QuizView {
   /** 揭曉後才有 */
   answer: string | null;
   explanation: string | null;
+  /** 本題的主題；沒填主題的題目為 null */
+  topic: QuizTopicInfo | null;
+}
+
+/** 知識王本題所屬的主題（回合） */
+export interface QuizTopicInfo {
+  name: string;
+  /** 第幾個主題（從 1 開始）／本場共幾個主題（只算有名稱的） */
+  round: number;
+  rounds: number;
+  /** 這個主題的第幾題（從 1 開始）／這個主題共幾題 */
+  index: number;
+  count: number;
+  /** 這題是該主題的第一題、還沒抽組：投影顯示主題卡 */
+  intro: boolean;
 }
 
 /** 題目（完整版，只有伺服器與管理員看得到正解） */
@@ -120,8 +137,10 @@ export interface DrawResult {
   winnerDistance: number | null;
   /** 抽出的時間（伺服器時間）；手機用它算輪盤何時播完，重連後不用重等 */
   at: number;
-  /** 知識王：主持人判定答對（true）/ 答錯（false）；還沒判或不是知識王為 null。揭曉前一律 null */
+  /** 知識王：有得分（答對或部分給分）為 true / 答錯為 false；還沒判或不是知識王為 null。揭曉前一律 null */
   correct: boolean | null;
+  /** 知識王：給分比例（1 = 答對、0 = 答錯、之間 = 部分給分）；還沒判為 null。揭曉前一律 null */
+  credit: number | null;
 }
 
 /** 某組在某一題的得分（排行榜「本題 +多少」與名次變化用） */
@@ -273,13 +292,16 @@ export interface AdminView extends CommonView {
   /** 知識王題庫（含答案） */
   quizBank: QuizQuestion[];
   quizPlan: QuestionPlan;
+  /** 主持人排過的知識王主題順序（沒排過的主題接在後面，見 shared/quizTopics.ts） */
+  quizTopics: string[];
   /** 依目前設定，知識王會出幾題 */
   quizPlanCount: number;
   quizPick: QuizPick;
   /** 本場知識王題目順序 */
   quizList: string[];
   /** 知識王本題各組的判定（揭曉前也看得到） */
-  quizJudge: Partial<Record<GroupId, boolean>>;
+  /** 值是給分比例：1 = 答對、0 = 答錯、之間 = 部分給分 */
+  quizJudge: Partial<Record<GroupId, number>>;
   /** 知識王各組本場已上台次數 */
   quizAppearances: Partial<Record<GroupId, number>>;
   /** 整個題庫（含正解，只有管理員看得到） */

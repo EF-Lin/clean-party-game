@@ -99,6 +99,7 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
               winnerDistance: i === 3 ? -1 : 40,
               at: Date.now(),
               correct: null,
+              credit: null,
             };
           })
         : phase === "draw"
@@ -115,6 +116,7 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
             winnerDistance: null,
             at: i === drawn - 1 && drawn < GROUPS.length ? Date.now() : Date.now() - 60_000,
             correct: null,
+              credit: null,
           }))
         : [],
     standings: GROUPS.map((g) => ({ group: g.id, total: totals[g.id], rank: rank(g.id) })),

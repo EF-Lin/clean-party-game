@@ -16,6 +16,7 @@ import type {
   QuestionPlan,
   QuizPick,
   QuizQuestion,
+  QuizTopicInfo,
   QuizView,
   RevealInfo,
   RosterSkip,
@@ -28,6 +29,7 @@ import type {
 import { FINAL_SCENES } from "../shared/types.ts";
 import { deleteImage, normalizeQuestion, saveQuestions } from "./questions.ts";
 import { normalizeQuiz, saveQuiz } from "./quiz.ts";
+import { topicOrder, UNTITLED_TOPIC } from "../shared/quizTopics.ts";
 import { loadState, saveState } from "./store.ts";
 
 interface PlayerRec extends PublicPlayer {
@@ -97,7 +99,10 @@ interface Persisted {
   /** 知識王每題被抽中上台的組 */
   quizGroups: Record<number, GroupId[]>;
   /** 知識王每題各組的判定 */
-  quizJudge: Record<number, Partial<Record<GroupId, boolean>>>;
+  /** 知識王各題各組的給分比例（1 = 答對、0 = 答錯；舊存檔是 true / false） */
+  quizJudge: Record<number, Partial<Record<GroupId, number>>>;
+  /** 主持人排過的知識王主題順序 */
+  quizTopics: string[];
 }
 
 const DEFAULT_QUIZ_PICK: QuizPick = { groups: GROUPS.map((g) => g.id), count: QUIZ.groupsPerQuestion };
@@ -107,6 +112,17 @@ const fail = (error: string): ActionResult => ({ ok: false, error });
 const OK: ActionResult = { ok: true };
 
 const isGroup = (g: unknown): g is GroupId => GROUPS.some((x) => x.id === g);
+
+/** 舊存檔的知識王判定是 true / false，換成給分比例 */
+function normalizeJudge(raw: Record<number, Partial<Record<GroupId, number | boolean>>>) {
+  const out: Record<number, Partial<Record<GroupId, number>>> = {};
+  for (const [k, judge] of Object.entries(raw)) {
+    out[Number(k)] = Object.fromEntries(
+      Object.entries(judge).map(([g, v]) => [g, v === true ? 1 : v === false ? 0 : v]),
+    ) as Partial<Record<GroupId, number>>;
+  }
+  return out;
+}
 
 /**
  * 遊戲狀態機。伺服器是唯一權威：計分、抽籤都在這裡。
@@ -154,7 +170,8 @@ export class Game {
         quizPlan: saved.quizPlan ?? { ids: [], shuffle: false, count: null },
         quizPick: saved.quizPick ?? DEFAULT_QUIZ_PICK,
         quizGroups: saved.quizGroups ?? {},
-        quizJudge: saved.quizJudge ?? {},
+        quizJudge: normalizeJudge(saved.quizJudge ?? {}),
+        quizTopics: saved.quizTopics ?? [],
       };
       // 名單有新增的人就補進來；既有的人保留綁定狀態
       const known = new Set(saved.players.map((p) => p.id));
@@ -189,6 +206,7 @@ export class Game {
         quizPick: DEFAULT_QUIZ_PICK,
         quizGroups: {},
         quizJudge: {},
+        quizTopics: [],
       };
     }
   }
@@ -245,7 +263,7 @@ export class Game {
 
   /** 目前的階段；大廳時是接下來要開始的階段 */
   private get stage(): Stage {
-    if (this.s.phase === "lobby") return this.planIdsFor(this.quizBank, this.s.quizPlan, false).length ? "quiz" : "explore";
+    if (this.s.phase === "lobby") return this.quizPlanIds(false).length ? "quiz" : "explore";
     // 中場休息：知識王已經結束，畫面先換成地質探勘
     if (this.s.phase === "break" || this.s.qIndex < 0) return "explore";
     return this.stageOf(this.s.qIndex);
@@ -364,7 +382,11 @@ export class Game {
       const j = Math.floor(Math.random() * (i + 1));
       [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
     }
-    const chosen = shuffled.sort((a, b) => (seen[a] ?? 0) - (seen[b] ?? 0)).slice(0, count);
+    // 有參與者的組優先（沒人加入的組抽到也沒有代表），其次是上台次數少的組
+    const hasPlayers = (g: GroupId) => this.s.players.some((p) => p.group === g && !p.kicked && p.token !== null);
+    const chosen = shuffled
+      .sort((a, b) => Number(hasPlayers(b)) - Number(hasPlayers(a)) || (seen[a] ?? 0) - (seen[b] ?? 0))
+      .slice(0, count);
     // 投影依組別順序顯示
     return GROUPS.map((g) => g.id).filter((id) => chosen.includes(id));
   }
@@ -392,6 +414,8 @@ export class Game {
     const board = this.mode === "board" || this.mode === "quiz";
     let pool = this.s.players.filter((p) => p.group === group && !p.kicked && (board || answers[p.id]));
     if (this.mode === "quiz") {
+      // 知識王：只從參與者（已經用手機選了名字的人）裡抽；斷線不影響
+      pool = pool.filter((p) => p.token !== null);
       // 知識王：同一場盡量不抽到已經上過台的人；全組都上過了才重新輪
       const used = new Set<string>();
       for (const [k, list] of Object.entries(this.s.draws)) {
@@ -414,6 +438,7 @@ export class Game {
       score: winner && answers[winner.id] ? answers[winner.id].score : 0,
       at: Date.now(),
       correct: null,
+      credit: null,
     };
   }
 
@@ -508,7 +533,7 @@ export class Game {
     }
     switch (this.s.phase) {
       case "lobby": {
-        const quiz = this.planIdsFor(this.quizBank, this.s.quizPlan, true);
+        const quiz = this.quizPlanIds(true);
         const ids = this.planIds(true);
         if (quiz.length + ids.length === 0) return fail("沒有可以出的題目，請先在題庫新增題目");
         this.s.quizList = quiz;
@@ -706,19 +731,24 @@ export class Game {
     return OK;
   }
 
-  /** 知識王：判定某組答對（true）/ 答錯（false）/ 取消判定（null）。時間到之後都可以改 */
-  quizJudge(group: unknown, correct: unknown): ActionResult {
+  /**
+   * 知識王：判定某組的給分比例（1 = 答對、0 = 答錯、之間 = 部分給分）/ 取消判定（null）。時間到之後都可以改。
+   * 也接受舊的 true / false。
+   */
+  quizJudge(group: unknown, raw: unknown): ActionResult {
     if (this.mode !== "quiz") return fail("這題不是地質知識王");
     if (!["locked", "reveal", "leaderboard"].includes(this.s.phase)) return fail("時間到之後才能判定對錯");
     if (!isGroup(group)) return fail("組別錯誤");
     const d = this.drawsOf().find((x) => x.group === group);
     if (!d || !d.winnerId) return fail("這組沒有代表");
-    if (correct !== true && correct !== false && correct !== null) return fail("判定格式錯誤");
+    const credit = raw === true ? 1 : raw === false ? 0 : raw;
+    if (credit !== null && !(typeof credit === "number" && credit >= 0 && credit <= 1)) return fail("判定格式錯誤");
     const judge = (this.s.quizJudge[this.s.qIndex] ??= {});
-    if (correct === null) delete judge[group];
-    else judge[group] = correct;
-    d.correct = correct;
-    d.score = correct ? QUIZ.correctScore : 0;
+    if (credit === null) delete judge[group];
+    else judge[group] = credit;
+    d.credit = credit;
+    d.correct = credit === null ? null : credit > 0;
+    d.score = credit === null ? 0 : Math.round(QUIZ.correctScore * credit);
     this.changed();
     return OK;
   }
@@ -788,6 +818,29 @@ export class Game {
     return plan.count ? ids.slice(0, plan.count) : ids;
   }
 
+  /**
+   * 知識王：依出題設定算出題目清單，同一主題的題目連在一起、主題依主持人排的順序。
+   * 打亂只在同一主題內打亂；「只出 N 題」在排好之後取前 N 題。
+   */
+  private quizPlanIds(doShuffle: boolean): string[] {
+    const plan = this.s.quizPlan;
+    const picked = this.planIdsFor(this.quizBank, { ...plan, shuffle: false, count: null }, false);
+    const order = topicOrder(this.quizBank, this.s.quizTopics);
+    const topicOf = (id: string) => this.quizBank.find((q) => q.id === id)?.topic ?? UNTITLED_TOPIC;
+    const ids: string[] = [];
+    for (const topic of order) {
+      const group = picked.filter((id) => topicOf(id) === topic);
+      if (plan.shuffle && doShuffle) {
+        for (let i = group.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [group[i], group[j]] = [group[j], group[i]];
+        }
+      }
+      ids.push(...group);
+    }
+    return plan.count ? ids.slice(0, plan.count) : ids;
+  }
+
   private get inGame() {
     return this.s.phase !== "lobby" && this.s.phase !== "final";
   }
@@ -803,6 +856,16 @@ export class Game {
   setQuizPlan(raw: unknown): ActionResult {
     if (this.s.phase !== "lobby") return fail("出題設定只能在大廳（遊戲開始前）修改");
     this.s.quizPlan = this.parsePlan(raw, this.quizBank);
+    this.changed();
+    return OK;
+  }
+
+  /** 知識王主題順序 */
+  setQuizTopics(raw: unknown): ActionResult {
+    if (this.s.phase !== "lobby") return fail("出題設定只能在大廳（遊戲開始前）修改");
+    if (!Array.isArray(raw)) return fail("主題順序格式錯誤");
+    const topics = raw.filter((t): t is string => typeof t === "string");
+    this.s.quizTopics = [...new Set(topics)];
     this.changed();
     return OK;
   }
@@ -1026,6 +1089,25 @@ export class Game {
       imageUrl: shown && q?.image ? `/images/${encodeURIComponent(q.image)}` : null,
       answer: rev && q ? q.answer : null,
       explanation: rev && q?.explanation ? q.explanation : null,
+      topic: this.quizTopicInfo(),
+    };
+  }
+
+  /** 本題所屬的主題：第幾個主題、主題內第幾題；該主題第一題還沒抽組時，投影顯示主題卡 */
+  private quizTopicInfo(): QuizTopicInfo | null {
+    const topics = this.s.quizList.map((id) => this.quizBank.find((q) => q.id === id)?.topic ?? UNTITLED_TOPIC);
+    const k = this.s.qIndex;
+    const name = topics[k];
+    if (!name) return null;
+    const named = [...new Set(topics.filter((t) => t))];
+    const before = topics.slice(0, k).filter((t) => t === name).length;
+    return {
+      name,
+      round: named.indexOf(name) + 1,
+      rounds: named.length,
+      index: before + 1,
+      count: topics.filter((t) => t === name).length,
+      intro: this.s.phase === "draw" && (this.s.quizGroups[k] ?? []).length === 0 && topics[k - 1] !== name,
     };
   }
 
@@ -1056,6 +1138,7 @@ export class Game {
         winnerPoint: a?.point ?? null,
         winnerDistance: a ? a.distance : null,
         correct: shown ? (d.correct ?? null) : null,
+        credit: shown ? (d.credit ?? (d.correct == null ? null : d.correct ? 1 : 0)) : null,
       };
     });
   }
@@ -1092,7 +1175,7 @@ export class Game {
     const pause = this.s.phase === "break";
     const stageTotals = lobby
       ? {
-          quiz: this.planIdsFor(this.quizBank, this.s.quizPlan, false).length,
+          quiz: this.quizPlanIds(false).length,
           explore: this.planIds(false).length,
         }
       : { quiz: this.s.quizList.length, explore: this.s.playlist.length };
@@ -1172,7 +1255,8 @@ export class Game {
       quizQuestion: this.quizAt(this.s.qIndex),
       quizBank: this.quizBank,
       quizPlan: this.s.quizPlan,
-      quizPlanCount: this.planIdsFor(this.quizBank, this.s.quizPlan, false).length,
+      quizTopics: this.s.quizTopics,
+      quizPlanCount: this.quizPlanIds(false).length,
       quizPick: this.s.quizPick,
       quizList: this.s.quizList,
       quizJudge: this.s.quizJudge[this.s.qIndex] ?? {},

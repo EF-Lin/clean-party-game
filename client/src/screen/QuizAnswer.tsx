@@ -35,8 +35,13 @@ export type QuizRep = {
   mascot: Character;
   name: string;
   correct?: boolean | null;
+  /** 給分比例：1 = 答對、0 = 答錯、之間 = 部分給分 */
+  credit?: number | null;
   score?: number;
 };
+
+/** 部分給分：有得分但不是滿分 */
+const isPartial = (rep: QuizRep) => rep.credit != null && rep.credit > 0 && rep.credit < 1;
 
 export function QuizResultCards({ reps, answer, animate = true }: {
   reps: readonly QuizRep[]; answer: string; animate?: boolean;
@@ -63,11 +68,12 @@ export function QuizResultCards({ reps, answer, animate = true }: {
       const {group, name, mascot} = rep;
       const revealed = i < visible;
       const passed = rep.correct;
+      const partial = isPartial(rep);
       return <article key={group.id} className="quiz-score-card" data-group={group.id}
-        data-result={!revealed ? "pending" : passed == null ? "absent" : passed ? "correct" : "wrong"}>
+        data-result={!revealed ? "pending" : passed == null ? "absent" : partial ? "partial" : passed ? "correct" : "wrong"}>
         <div className="quiz-score-mascot">
           <PixelSprite sprite={portraits[mascot].christmas} />
-          {revealed && passed && !reduce && ([1, 2, 3] as const).map(pose => (
+          {revealed && passed && !partial && !reduce && ([1, 2, 3] as const).map(pose => (
             <span className="quiz-celebrate-frame" key={pose} style={{"--pose-delay": `${(pose-1)*125}ms`} as CSSProperties}>
               <PixelSprite sprite={frameFor(mascot, true, pose)} />
             </span>
@@ -76,7 +82,7 @@ export function QuizResultCards({ reps, answer, animate = true }: {
         </div>
         <div className="quiz-score-name"><small style={{color:group.color}}>{group.name}</small><strong>{name}</strong></div>
         <div className="quiz-score-stamp">
-          {revealed && passed == null ? <span>???</span> : revealed ? <><span>{passed ? "CORRECT!" : "WRONG!"}</span><small>{passed ? "答對" : "答錯"}</small></> : <span>？</span>}
+          {revealed && passed == null ? <span>???</span> : revealed && partial ? <><span>PARTIAL!</span><small>部分 {Math.round(rep.credit! * 100)}%</small></> : revealed ? <><span>{passed ? "CORRECT!" : "WRONG!"}</span><small>{passed ? "答對" : "答錯"}</small></> : <span>？</span>}
         </div>
         <div className="quiz-score-value">{revealed && passed == null ? "???" : revealed && rep.score != null ? `+${rep.score.toLocaleString("zh-TW")}` : "　"}</div>
       </article>;

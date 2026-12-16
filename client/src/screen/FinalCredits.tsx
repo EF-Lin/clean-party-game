@@ -1,5 +1,5 @@
 import type { FinalScene, ScreenView } from "../../../shared/types.ts";
-import { CREDIT_TEXT, CREDITS } from "../geologist/credits.ts";
+import { CREDIT_ROLL, CREDIT_TABLE } from "../geologist/credits.ts";
 import { groupColor, groupName } from "../groups.ts";
 import { ProjectedFarewell } from "./Farewell.tsx";
 
@@ -14,22 +14,22 @@ export function Credits({ view, page }: { view: ScreenView; page: CreditsPage })
       {page === "table" && <ResultsTable view={view} />}
       {page === "roll" && (
         <div className="geo-roll" style={{ "--roll": `${ROLL_MS}ms` } as React.CSSProperties}>
-          {CREDIT_TEXT.rollTitle && <h2>{CREDIT_TEXT.rollTitle}</h2>}
-          {CREDITS.map((s) => (
-            <section key={s.role}>
-              <h3>{s.role}</h3>
-              {s.names.map((name) => (
-                <p key={name}>{name}</p>
-              ))}
-            </section>
-          ))}
-          {CREDIT_TEXT.leadRole && CREDIT_TEXT.leadName && (
-            <section>
-              <h3>{CREDIT_TEXT.leadRole}</h3>
-              <p>{CREDIT_TEXT.leadName}</p>
-            </section>
+          {CREDIT_ROLL.map((block, i) =>
+            block.kind === "title" ? (
+              <h2 key={i}>{block.text}</h2>
+            ) : block.kind === "thanks" ? (
+              <p key={i} className="geo-roll-thanks">
+                {block.text}
+              </p>
+            ) : (
+              <section key={i}>
+                {block.role && <h3>{block.role}</h3>}
+                {block.names.map((name, j) => (
+                  <p key={j}>{name}</p>
+                ))}
+              </section>
+            ),
           )}
-          {CREDIT_TEXT.rollThanks && <p className="geo-roll-thanks">{CREDIT_TEXT.rollThanks}</p>}
         </div>
       )}
       {page === "farewell" && <ProjectedFarewell />}
@@ -43,7 +43,7 @@ function ResultsTable({ view }: { view: ScreenView }) {
   const rounds = [...view.history].sort((a, b) => a.key - b.key);
   return (
     <div className="geo-results">
-      {CREDIT_TEXT.tableTitle && <h2>{CREDIT_TEXT.tableTitle}</h2>}
+      {CREDIT_TABLE.title && <h2>{CREDIT_TABLE.title}</h2>}
       <table>
         <thead>
           <tr>

@@ -69,6 +69,13 @@ const TUNNEL_TEXT: Record<TunnelStatus, string | null> = {
   missing: "這台電腦沒裝 cloudflared，只有同一個 Wi-Fi 的手機連得到（安裝：winget install --id Cloudflare.cloudflared）",
 };
 
+/** 知識王的判定按鈕：答對、各種部分給分（比例）、答錯 */
+const JUDGE_OPTIONS: [number, string][] = [
+  [1, "答對"],
+  ...QUIZ.partialCredits.map((c): [number, string] => [c, `${Math.round(c * 100)}%`]),
+  [0, "答錯"],
+];
+
 /** 送一個管理指令給伺服器，等它回覆；成功回傳 true */
 export type Act = (name: string, args?: Record<string, unknown>) => Promise<boolean>;
 
@@ -80,10 +87,17 @@ const PANES: { id: Pane; label: string }[] = [
   { id: "bank", label: "題庫" },
 ];
 
+/** 筆電兩欄時右欄的分頁：玩家名單和題庫都很長，一次只顯示一個 */
+type SidePane = "players" | "bank";
+/** 題庫分頁裡的兩個題庫（所有尺寸都分頁） */
+type BankTab = "quiz" | "explore";
+
 function AdminConsole({ password, onLogout }: { password: string; onLogout: () => void }) {
   const { socket, status, state, authError, clockOffset } = useGame<AdminView>("admin", { password });
   const [error, setError] = useState<string | null>(null);
   const [pane, setPane] = useState<Pane>("flow");
+  const [side, setSide] = useState<SidePane>("players");
+  const [bankTab, setBankTab] = useState<BankTab>("quiz");
   const [lastUpdate, setLastUpdate] = useState<number | null>(null);
   const left = useCountdown(state?.deadline ?? null, clockOffset);
 
@@ -137,7 +151,7 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
       <AdminConnBar status={status} screens={state.screens} />
       <OfflineVeil status={status} lastUpdate={lastUpdate} />
       <main className="admin-main" inert={offline}>
-        <div className="admin-cols" data-active={pane}>
+        <div className="admin-cols" data-active={pane} data-side={side}>
           <div className="admin-col">
             {/* 遊戲進行中把控制列固定在上方；大廳時不固定，免得擋住題目編輯器 */}
             <ControlBar
@@ -184,19 +198,56 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
                 <QuizPickPanel view={state} act={act} />
               )}
               <GroupsPanel view={state} act={act} />
+              <AdvancedPanel view={state} act={act} />
             </div>
           </div>
 
           <div className="admin-col">
+            <nav className="tabs side-tabs" aria-label="右欄分頁">
+              {(
+                [
+                  ["players", `玩家（${state.players.length}）`],
+                  ["bank", "題庫"],
+                ] as const
+              ).map(([id, label]) => (
+                <button
+                  key={id}
+                  className={side === id ? "active" : ""}
+                  aria-current={side === id ? "page" : undefined}
+                  onClick={() => setSide(id)}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
             <div className="admin-pane" data-pane="players">
               <PlayersPanel view={state} act={act} clockOffset={clockOffset} />
             </div>
             <div className="admin-pane" data-pane="bank">
-              <QuizBank view={state} act={act} password={password} />
-              <QuestionBank view={state} act={act} password={password} />
-            </div>
-            <div className="admin-pane" data-pane="flow">
-              <AdvancedPanel view={state} act={act} />
+              <nav className="tabs bank-tabs" aria-label="題庫分頁">
+                {(
+                  [
+                    ["quiz", `知識王（${state.quizBank.length}）`],
+                    ["explore", `地質探勘（${state.bank.length}）`],
+                  ] as const
+                ).map(([id, label]) => (
+                  <button
+                    key={id}
+                    className={bankTab === id ? "active" : ""}
+                    aria-current={bankTab === id ? "page" : undefined}
+                    onClick={() => setBankTab(id)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </nav>
+              {/* 用 hidden 藏起來而不是不畫：切換分頁時，編輯到一半的題目不會不見 */}
+              <div className="bank-pane" hidden={bankTab !== "quiz"}>
+                <QuizBank view={state} act={act} password={password} />
+              </div>
+              <div className="bank-pane" hidden={bankTab !== "explore"}>
+                <QuestionBank view={state} act={act} password={password} />
+              </div>
             </div>
           </div>
         </div>
@@ -287,21 +338,18 @@ function QuizPanel({ view, act }: { view: AdminView; act: Act }) {
                   <td>{d ? (d.winnerName ?? "（沒有組員）") : "—"}</td>
                   <td>
                     {canJudge && d?.winnerId && (
-                      <div className="row start">
-                        <button
-                          className={j === true ? "small" : "secondary small"}
-                          aria-pressed={j === true}
-                          onClick={() => act("quizJudge", { group: gid, correct: j === true ? null : true })}
-                        >
-                          答對
-                        </button>
-                        <button
-                          className={j === false ? "small" : "secondary small"}
-                          aria-pressed={j === false}
-                          onClick={() => act("quizJudge", { group: gid, correct: j === false ? null : false })}
-                        >
-                          答錯
-                        </button>
+                      <div className="row start" role="group" aria-label={`${g.name} 的判定`}>
+                        {JUDGE_OPTIONS.map(([credit, label]) => (
+                          <button
+                            key={credit}
+                            className={j === credit ? "small" : "secondary small"}
+                            aria-pressed={j === credit}
+                            title={`+${Math.round(QUIZ.correctScore * credit).toLocaleString()} 分`}
+                            onClick={() => act("quizJudge", { group: gid, credit: j === credit ? null : credit })}
+                          >
+                            {label}
+                          </button>
+                        ))}
                       </div>
                     )}
                     {view.phase === "draw" && d && d.candidates.length > 0 && (
@@ -326,7 +374,12 @@ function QuizPanel({ view, act }: { view: AdminView; act: Act }) {
           </tbody>
         </table>
       )}
-      {canJudge && <p className="hint">答對 +{QUIZ.correctScore.toLocaleString()} 分；再按一次可以取消判定。</p>}
+      {canJudge && (
+        <p className="hint">
+          答對 +{QUIZ.correctScore.toLocaleString()} 分；部分給分依比例
+          （{QUIZ.partialCredits.map((c) => `${Math.round(c * 100)}% = ${Math.round(QUIZ.correctScore * c).toLocaleString()}`).join("、")}）；再按一次可以取消判定。
+        </p>
+      )}
 
       <div className="row start">
         {view.phase === "draw" && groups.length > 0 && (

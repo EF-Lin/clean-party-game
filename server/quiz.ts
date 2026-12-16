@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { TIMING } from "../shared/config.ts";
+import { TOPIC_MAX_LENGTH } from "../shared/quizTopics.ts";
 import type { QuizQuestion } from "../shared/types.ts";
 import { DATA_DIR } from "./paths.ts";
 import { newId } from "./questions.ts";
@@ -21,6 +22,7 @@ export function normalizeQuiz(raw: unknown): QuizQuestion | string {
   const timeLimit = typeof q.timeLimit === "number" ? Math.round(q.timeLimit) : TIMING.defaultTimeLimit;
   if (timeLimit < 5 || timeLimit > 300) return "倒數秒數要在 5～300 秒之間";
   const explanation = typeof q.explanation === "string" ? q.explanation.trim() : "";
+  const topic = typeof q.topic === "string" ? q.topic.trim().slice(0, TOPIC_MAX_LENGTH) : "";
   return {
     id: typeof q.id === "string" && q.id ? q.id : newId("k"),
     text: text.slice(0, 300),
@@ -28,6 +30,7 @@ export function normalizeQuiz(raw: unknown): QuizQuestion | string {
     answer: answer.slice(0, 120),
     ...(explanation ? { explanation: explanation.slice(0, 300) } : {}),
     timeLimit,
+    ...(topic ? { topic } : {}),
   };
 }
 

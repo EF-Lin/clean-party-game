@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import type { AdminView, QuestionPlan } from "../../../shared/types.ts";
+import { sortByTopic, topicLabel } from "../../../shared/quizTopics.ts";
 import type { Act } from "./AdminApp.tsx";
 
 /** 題庫列表上的一題（地質探勘、知識王共用） */
@@ -16,6 +17,13 @@ const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
 export const newQuestionId = (prefix: string) =>
   `${prefix}_${Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, "0")).join("")}`;
 
+/** 知識王的主題分組：每題的主題、主題順序、調整順序 */
+export interface BankTopics {
+  of: (id: string) => string;
+  order: string[];
+  onReorder: (order: string[]) => void;
+}
+
 /**
  * 題庫 + 出題設定合在一起：
  * - 大廳：勾選「出這題」= 本場會出；取消 = 隱藏（題目還在題庫，只是不出）；▲▼ 調整出題順序。
@@ -23,6 +31,9 @@ export const newQuestionId = (prefix: string) =>
  *
  * 伺服器的出題設定 plan.ids 空陣列代表「整個題庫依題庫順序」，
  * 這裡把它當成「全部都出」顯示；一旦隱藏或排序過，就改存完整的 id 清單。
+ *
+ * 有 topics（知識王）時，題目依主題分組顯示、出題，每組前面有主題標題列，可以調整主題順序；
+ * 題目的 ▲▼ 只在同一主題內移動。
  */
 export function BankPanel({
   view,
@@ -32,6 +43,7 @@ export function BankPanel({
   onAdd,
   onEdit,
   onDelete,
+  topics,
 }: {
   view: AdminView;
   act: Act;
@@ -40,6 +52,7 @@ export function BankPanel({
   onAdd: () => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
+  topics?: BankTopics;
 }) {
   const quiz = stage === "quiz";
   const plan = quiz ? view.quizPlan : view.plan;
@@ -48,13 +61,25 @@ export function BankPanel({
   const lobby = view.phase === "lobby";
   const inGame = !lobby && view.phase !== "final";
   const [expanded, setExpanded] = useState(lobby || items.length === 0);
+  /** 收起來的主題（只影響這台電腦的顯示） */
+  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleFold = (topic: string) =>
+    setFolded((old) => {
+      const next = new Set(old);
+      if (!next.delete(topic)) next.add(topic);
+      return next;
+    });
 
   const setPlan = (patch: Partial<QuestionPlan>) =>
     act(quiz ? "setQuizPlan" : "setPlan", { plan: { ...plan, ...patch } });
 
   const byId = new Map(items.map((q) => [q.id, q]));
   const custom = plan.ids.length > 0;
-  const shownIds = custom ? plan.ids.filter((id) => byId.has(id)) : items.map((q) => q.id);
+  const planIds = custom ? plan.ids.filter((id) => byId.has(id)) : items.map((q) => q.id);
+  // 知識王：依主題分組（和伺服器排出題順序的規則一樣）
+  const shownIds = topics ? sortByTopic(planIds, topics.of, topics.order) : planIds;
+  // 有任何一題填了主題才分組顯示
+  const grouped = !!topics && items.some((q) => topics.of(q.id) !== "");
   // 「不出的題目」只在大廳另外列；遊戲中它們已經排在本場清單後面
   const hiddenIds = lobby && custom ? items.filter((q) => !plan.ids.includes(q.id)).map((q) => q.id) : [];
 
@@ -63,6 +88,7 @@ export function BankPanel({
     const i = ids.indexOf(id);
     const j = i + delta;
     if (j < 0 || j >= ids.length) return;
+    if (topics && topics.of(ids[i]) !== topics.of(ids[j])) return;
     [ids[i], ids[j]] = [ids[j], ids[i]];
     setPlan({ ids });
   }
@@ -88,6 +114,71 @@ export function BankPanel({
 
   // 遊戲中 / 總結算：本場的題目依順序在前，其他排後面
   const listIds = lobby ? shownIds : [...playlist.filter((id) => byId.has(id)), ...items.map((q) => q.id).filter((id) => !playlist.includes(id))];
+
+  /** 這題在本主題的頭尾：▲▼ 不能跨主題 */
+  const sameTopic = (a: string | undefined, b: string | undefined) =>
+    !!a && !!b && (!topics || topics.of(a) === topics.of(b));
+
+  function moveTopic(topic: string, delta: -1 | 1) {
+    if (!topics) return;
+    const order = [...topics.order];
+    const i = order.indexOf(topic);
+    const j = i + delta;
+    if (i < 0 || j < 0 || j >= order.length) return;
+    [order[i], order[j]] = [order[j], order[i]];
+    topics.onReorder(order);
+  }
+
+  /** 主題標題列：放在每個主題的第一題前面 */
+  function topicHead(topic: string, ids: string[]): ReactNode {
+    if (!topics) return null;
+    const i = topics.order.indexOf(topic);
+    const n = ids.filter((id) => topics.of(id) === topic).length;
+    const isFolded = folded.has(topic);
+    return (
+      <li key={`topic-${topic}`} className="bank-topic">
+        <button
+          type="button"
+          className="bank-topic-toggle"
+          aria-expanded={!isFolded}
+          onClick={() => toggleFold(topic)}
+        >
+          <span aria-hidden="true">{isFolded ? "▸" : "▾"}</span>
+          <strong>{topicLabel(topic)}</strong>
+        </button>
+        <span className="hint">{n} 題</span>
+        {lobby && (
+          <div className="bank-actions">
+            <button className="secondary small" aria-label="主題往前移" disabled={i <= 0} onClick={() => moveTopic(topic, -1)}>
+              ▲
+            </button>
+            <button
+              className="secondary small"
+              aria-label="主題往後移"
+              disabled={i < 0 || i === topics.order.length - 1}
+              onClick={() => moveTopic(topic, 1)}
+            >
+              ▼
+            </button>
+          </div>
+        )}
+      </li>
+    );
+  }
+
+  /** 列出題目；分組時在主題改變的地方插入主題標題列 */
+  function rows(ids: string[], hidden: boolean): ReactNode[] {
+    const out: ReactNode[] = [];
+    ids.forEach((id, i) => {
+      if (grouped && !hidden && (i === 0 || topics!.of(ids[i - 1]) !== topics!.of(id))) {
+        out.push(topicHead(topics!.of(id), ids));
+      }
+      // 收起來的主題只留標題列
+      if (grouped && !hidden && folded.has(topics!.of(id))) return;
+      out.push(row(id, i, hidden));
+    });
+    return out;
+  }
 
   function row(id: string, i: number, hidden: boolean): ReactNode {
     const q = byId.get(id)!;
@@ -122,13 +213,18 @@ export function BankPanel({
           )}
           {lobby && !hidden && !plan.shuffle && (
             <>
-              <button className="secondary small" aria-label="往前移" disabled={i === 0} onClick={() => move(id, -1)}>
+              <button
+                className="secondary small"
+                aria-label="往前移"
+                disabled={!sameTopic(shownIds[i - 1], id)}
+                onClick={() => move(id, -1)}
+              >
                 ▲
               </button>
               <button
                 className="secondary small"
                 aria-label="往後移"
-                disabled={i === shownIds.length - 1}
+                disabled={!sameTopic(shownIds[i + 1], id)}
                 onClick={() => move(id, 1)}
               >
                 ▼
@@ -186,9 +282,11 @@ export function BankPanel({
           </div>
           {editingCount && <p className="hint">打完題數後按 Enter 或點別的地方，才會送出。</p>}
           <p className="hint">
-            {plan.shuffle
-              ? `開始時從要出的 ${shownIds.length} 題隨機${plan.count ? `抽 ${plan.count} 題` : "排順序"}。`
-              : `依下面的順序出題${plan.count ? `，只出前 ${plan.count} 題` : ""}。`}
+            {grouped
+              ? `依主題順序出題，同一主題的題目連在一起${plan.shuffle ? "，主題內隨機排順序" : ""}${plan.count ? `，只出前 ${plan.count} 題` : ""}。`
+              : plan.shuffle
+                ? `開始時從要出的 ${shownIds.length} 題隨機${plan.count ? `抽 ${plan.count} 題` : "排順序"}。`
+                : `依下面的順序出題${plan.count ? `，只出前 ${plan.count} 題` : ""}。`}
             取消「出這題」= 隱藏，題目還留在題庫裡。
           </p>
         </>
@@ -197,7 +295,7 @@ export function BankPanel({
       {expanded && (
         <>
           <ul className="bank-list">
-            {listIds.map((id, i) => row(id, i, false))}
+            {rows(listIds, false)}
             {items.length === 0 && <li className="hint">題庫是空的，按「＋ 新增題目」開始出題</li>}
           </ul>
           {hiddenIds.length > 0 && (
@@ -208,7 +306,7 @@ export function BankPanel({
                   全部都出
                 </button>
               </div>
-              <ul className="bank-list">{hiddenIds.map((id, i) => row(id, i, true))}</ul>
+              <ul className="bank-list">{rows(hiddenIds, true)}</ul>
             </>
           )}
         </>

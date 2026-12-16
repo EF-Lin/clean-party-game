@@ -36,3 +36,10 @@ export function isValidPoint(p: unknown, floors: readonly string[]): p is MapPoi
     x >= 0 && x <= 1 && y >= 0 && y <= 1
   );
 }
+
+/** 知識王給分比例的文字：1 → 答對、0 → 答錯、之間 → 部分給分 50% */
+export function creditLabel(credit: number): string {
+  if (credit >= 1) return "答對";
+  if (credit <= 0) return "答錯";
+  return `部分給分 ${Math.round(credit * 100)}%`;
+}

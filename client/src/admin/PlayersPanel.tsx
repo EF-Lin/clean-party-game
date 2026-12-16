@@ -111,26 +111,29 @@ export function PlayersPanel({ view, act, clockOffset }: { view: AdminView; act:
         ))}
       </div>
       <p className="hint">點一下玩家可以剔除、解除綁定、改組</p>
-      <table>
-        <tbody>
-          {list.map((p) => (
-            <PlayerRow
-              key={p.id}
-              p={p}
-              now={now}
-              open={open === p.id}
-              onToggle={() => setOpen(open === p.id ? null : p.id)}
-              act={act}
-              offerUndo={offerUndo}
-            />
-          ))}
-          {list.length === 0 && (
-            <tr>
-              <td className="hint">沒有符合的玩家</td>
-            </tr>
-          )}
-        </tbody>
-      </table>
+      {/* 筆電時名單在框內捲動，新增玩家的欄位一直看得到 */}
+      <div className="player-list">
+        <table>
+          <tbody>
+            {list.map((p) => (
+              <PlayerRow
+                key={p.id}
+                p={p}
+                now={now}
+                open={open === p.id}
+                onToggle={() => setOpen(open === p.id ? null : p.id)}
+                act={act}
+                offerUndo={offerUndo}
+              />
+            ))}
+            {list.length === 0 && (
+              <tr>
+                <td className="hint">沒有符合的玩家</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
 
       <form
         className="row add-player"

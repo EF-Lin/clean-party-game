@@ -20,6 +20,7 @@ import { ScreenPreview } from "./ScreenPreview.tsx";
 import { CharacterGallery } from "./CharacterGallery.tsx";
 import { StudyPreview } from "./StudyPreview.tsx";
 import { SlotPreview } from "./SlotPreview.tsx";
+import { TopicCardPreview } from "./TopicCardPreview.tsx";
 import { CrystalPreview } from "./CrystalPreview.tsx";
 import { TvQuestionPreview } from "./TvQuestionPreview.tsx";
 import { ArcadeStandingsPreview } from "./ArcadeStandingsPreview.tsx";
@@ -105,6 +106,7 @@ export function StyleguideApp() {
   const preview = new URLSearchParams(window.location.search).get("preview");
   if (preview === "study") return <StudyPreview />;
   if (preview === "slots") return <SlotPreview />;
+  if (preview === "topic-card") return <TopicCardPreview />;
   if (preview === "crystal") return <CrystalPreview />;
   if (preview === "tv-question") return <TvQuestionPreview />;
   if (preview === "arcade-standings") return <ArcadeStandingsPreview />;
@@ -130,6 +132,7 @@ function StyleguidePage() {
         </p>
         <ThemeTabs />
         <a className="sg-link" href="/styleguide?preview=study">▶ 酒精知識王・聖誕研究室</a>
+        <p><a className="sg-link" href="/styleguide?preview=topic-card">▶ 酒精知識王・主題卡</a></p>
         <p><a className="sg-link" href="/styleguide?preview=slots">▶ 酒精知識王・聖誕拉霸機</a></p>
         <p><a className="sg-link" href="/styleguide?preview=crystal">▶ 酒精知識王・水晶球抽代表</a></p>
         <p><a className="sg-link" href="/styleguide?preview=tv-question">▶ 酒精知識王・復古電視出題</a></p>

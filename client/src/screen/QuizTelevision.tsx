@@ -11,15 +11,15 @@ import "../styleguide/tvQuestion.css";
 
 const lights = 15;
 
-export function TvStage({ number, total, text, picture, reps, left, seconds, ended, revealed, board, results }: {
-  number: number; total: number; text: string; picture?: ReactNode; reps: readonly QuizRep[];
+export function TvStage({ number, total, topic, text, picture, reps, left, seconds, ended, revealed, board, results }: {
+  number: number; total: number; topic?: string; text: string; picture?: ReactNode; reps: readonly QuizRep[];
   left: number | null; seconds: number; ended: boolean; revealed: boolean; board?: ReactNode; results?: ReactNode;
 }) {
   const urgent = !ended && !revealed && left !== null && left > 0 && left <= 5;
   const lit = ended || revealed ? 0 : left === null ? lights : Math.ceil(left / Math.max(1, seconds) * lights);
   return <section className="quiz-tv-stage" aria-label="酒精知識王出題">
       <header className="quiz-tv-header">
-        <p>酒精知識王 <small>第 {number} / {total} 題</small></p>
+        <p>酒精知識王 <small>{topic && <>{topic}　</>}第 {number} / {total} 題</small></p>
         <div className="quiz-tv-clock" role={revealed ? undefined : "timer"} aria-label={revealed ? undefined : ended ? "剩餘 0 秒" : left === null ? "尚未開始倒數" : `剩餘 ${left} 秒`}>
           {revealed ? "揭曉" : ended ? "00" : left === null ? "準備" : String(left).padStart(2, "0")}
         </div>
@@ -76,13 +76,15 @@ export function QuizTelevision({ view, clockOffset }: { view: ScreenView; clockO
       mascot: groupMascots[id],
       name: draw?.winnerName ?? "（沒有成員）",
       correct: revealed ? draw?.correct : null,
+      credit: revealed ? draw?.credit : null,
       score: revealed ? draw?.score : undefined,
     };
   });
   const answer = revealed ? quiz?.answer : null;
   const animate = !initialReveal.current;
   return <main className="quiz-tv-preview quiz-projection" data-urgent={urgent} data-ended={ended} data-revealed={revealed}>
-    <TvStage number={view.qIndex + 1} total={view.qTotal} text={quiz?.text ?? "等待題目…"}
+    <TvStage number={view.qIndex + 1} total={view.qTotal}
+      topic={quiz?.topic ? `${quiz.topic.name} ${quiz.topic.index}/${quiz.topic.count}` : undefined} text={quiz?.text ?? "等待題目…"}
       picture={quiz?.imageUrl ? <div className="quiz-tv-picture"><img src={quiz.imageUrl} alt="題目附圖" /></div> : undefined}
       reps={reps} left={left} seconds={view.timeLimit} ended={ended} revealed={revealed}
       board={answer ? <AnswerBoard answer={answer} explanation={quiz?.explanation ?? ""} animate={animate} /> : null}

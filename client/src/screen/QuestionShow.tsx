@@ -71,7 +71,7 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
                     </span>
                     <span className="rep">
                       {d?.winnerName ?? "—"}
-                      {revealed && d?.correct === true && <b className="quiz-mark ok">答對</b>}
+                      {revealed && d?.correct === true && <b className="quiz-mark ok">{d.credit != null && d.credit < 1 ? `部分 ${Math.round(d.credit * 100)}%` : "答對"}</b>}
                       {revealed && d?.correct === false && <b className="quiz-mark ng">答錯</b>}
                     </span>
                   </li>

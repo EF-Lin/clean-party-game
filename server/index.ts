@@ -196,9 +196,10 @@ io.on("connection", (socket) => {
       saveQuestion: (a) => game.saveQuestion(a.question),
       deleteQuestion: (a) => game.deleteQuestion(a.id),
       setQuizPlan: (a) => game.setQuizPlan(a.plan),
+      setQuizTopics: (a) => game.setQuizTopics(a.topics),
       setQuizPick: (a) => game.setQuizPick(a.pick),
       quizRepick: () => game.quizRepick(),
-      quizJudge: (a) => game.quizJudge(a.group, a.correct),
+      quizJudge: (a) => game.quizJudge(a.group, "credit" in a ? a.credit : a.correct),
       saveQuiz: (a) => game.saveQuiz(a.question),
       deleteQuiz: (a) => game.deleteQuiz(a.id),
     };

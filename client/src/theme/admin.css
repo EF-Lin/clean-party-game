@@ -203,6 +203,47 @@
     "order actions";
 }
 
+/* 知識王的主題標題列：每個主題的第一題前面 */
+.bank-list li.bank-topic {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: none;
+  margin-top: var(--s-2);
+  padding: var(--s-1) var(--s-2);
+  background: var(--color-panel-hi);
+  border-bottom: 0;
+}
+
+.bank-topic strong {
+  color: var(--color-signal);
+}
+
+/* 主題標題列的收合按鈕：看起來像標題文字，整塊都能點 */
+.bank-topic-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  justify-self: start;
+  padding: var(--s-1) 0;
+  --btn-bg: transparent;
+  --btn-bg-hover: transparent;
+  --btn-fg: var(--color-paper);
+  box-shadow: none;
+  text-align: left;
+}
+
+.bank-topic-toggle:active:not(:disabled) {
+  translate: none;
+  box-shadow: none;
+}
+
+.bank-topic-toggle:hover strong {
+  text-decoration: underline;
+}
+
+.bank-topic .bank-actions {
+  grid-area: auto;
+}
+
 .bank-list li.dim {
   color: var(--color-paper-dim);
 }
@@ -237,6 +278,12 @@
 .editor .field {
   display: flex;
   flex-direction: column;
+  gap: var(--s-2);
+}
+
+/* 知識王編輯器：點已有的主題直接填入 */
+.editor .topic-picks {
+  justify-content: flex-start;
   gap: var(--s-2);
 }
 
@@ -286,6 +333,43 @@
   .admin-tabs {
     display: none;
   }
+
+  /* 筆電：玩家名單在框內捲動 */
+  .player-list {
+    max-height: 60dvh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  /* 筆電：右欄用「玩家／題庫」分頁，一次只顯示一個 */
+  .admin-cols[data-side="players"] .admin-pane[data-pane="bank"],
+  .admin-cols[data-side="bank"] .admin-pane[data-pane="players"] {
+    display: none;
+  }
+}
+
+/* 右欄分頁只在筆電兩欄時出現（手機、直放平板用上面的「流程／玩家／題庫」） */
+@container admin (width < 60rem) {
+  .side-tabs {
+    display: none;
+  }
+}
+
+.side-tabs button,
+.bank-tabs button {
+  flex: 1;
+}
+
+/* 題庫分頁裡的一個題庫（另一個用 hidden 藏起來，保留編輯中的內容） */
+.bank-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-6);
+  min-width: 0;
+}
+
+.bank-pane[hidden] {
+  display: none;
 }
 
 /* 控制列第一行：狀態文字可以換行，「登出」固定在右上角不被擠下去 */

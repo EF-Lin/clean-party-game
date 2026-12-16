@@ -37,6 +37,11 @@ export const SCORING = {
 export const QUIZ = {
   /** 答對得分（答錯、放棄 0 分） */
   correctScore: 3000,
+  /**
+   * 部分給分的選項（答對分數的比例）。主持人判定時可選，得分 = 答對分數 × 比例（四捨五入）。
+   * 存的是比例不是分數，之後改 correctScore 也會跟著變。
+   */
+  partialCredits: [0.75, 0.5, 0.25],
   /** 每題預設抽幾組上台 */
   groupsPerQuestion: 2,
 };

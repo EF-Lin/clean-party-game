@@ -32,6 +32,7 @@
 | 畫面 | 程式 | 樣式 | 預覽 |
 |---|---|---|---|
 | 知識王大廳（聖誕研究室） | `../screen/StudyRoom.tsx` | `../styleguide/study.css` | `?preview=study` |
+| 新主題的主題卡（沿用拉霸機外框） | `../screen/TopicCard.tsx` | `../styleguide/topicCard.css` | `?preview=topic-card` |
 | 抽組：拉霸機 | `../screen/SlotMachine.tsx` | `../styleguide/slots.css` | `?preview=slots` |
 | 抽代表：水晶球 | `../screen/CrystalDraw.tsx` | `../styleguide/crystal.css` | `?preview=crystal` |
 | 出題與倒數：復古電視 | `../screen/QuizTelevision.tsx` | `../styleguide/tvQuestion.css` | `?preview=tv-question` |
@@ -69,7 +70,7 @@
 | 投影上的老胡、地層柱、「地殼抬升！」（只在地質主題出現） | `../geologist/GeoLayer.tsx`、`themes.css` 的「GeoLayer」段落 | 預覽：<http://localhost:5173/styleguide?preview=screen> |
 | 投影的頭燈電量、野帳本、標本箱、HP 條（只在地質主題） | `themes.css` 的「地質主題：投影畫面的 RPG 外觀」 | 用 `:root[data-theme="geology"]` 開頭 |
 | 關卡開場卡、岩層轉場、野外營地、標本箱寶箱、海灘球徽章、片尾（只在地質主題） | `../geologist/GeoLayer.tsx`、`themes.css` 的「第 4 階段補完」段落 | 預覽頁右上角的「片尾1～3」可以直接看片尾 |
-| 片尾工作人員名單、片尾各段文字（含退休台詞） | `../screen/credits.local.json`（自己建，不會上傳） | 格式見下面「片尾名單」；預設文字在 `../geologist/credits.ts` 的 `DEFAULT_CREDIT_TEXT` |
+| 片尾工作人員名單、片尾各段文字（含退休台詞） | `../screen/credits.local.json`（自己建，不會上傳） | 格式見下面「片尾名單」；預設內容在 `../geologist/credits.ts` |
 | 手機的老胡、稱號、傾斜儀、裝備欄（只在地質主題） | `../geologist/PlayerGeo.tsx`、`themes.css` 的「手機」段落 | 預覽：<http://localhost:5173/styleguide?preview=player> |
 | 對話框、赤平投影載入動畫的外觀 | `components.css` | 「對話框」「赤平投影」段落 |
 | 抽人動畫「老胡敲晶洞」的外觀 | `../animations/geode.css` | 開頭的「可調外觀」段落 |
@@ -106,40 +107,45 @@
 
 總結算的名次全部揭曉後，主持人每按一次「下一步」，投影播片尾的下一段：探勘紀錄（各組每題得分）→ 工作人員名單（捲完停在夜空）→ 老胡的退休動畫（有配樂）。每一段都停著等主持人，不會自動換頁。
 
-名單與片尾文字放在 `client/src/screen/credits.local.json`（`*.local.json` 不納入版本控制）。檔案不存在時，名單顯示佔位、文字使用預設值。
+片尾的內容放在 `client/src/screen/credits.local.json`（`*.local.json` 不納入版本控制），依播放順序分成三段。檔案不存在或省略某一段時，該段使用預設內容（`../geologist/credits.ts`）。
 
 ```json
 {
-  "sections": [
+  "table": { "title": "探勘紀錄" },
+  "roll": [
+    { "title": "地質探勘" },
     { "role": "主持", "names": ["王小明"] },
-    { "role": "出題", "names": ["陳怡君", "林志豪"] }
+    { "role": "出題", "names": ["陳怡君", "林志豪"] },
+    { "role": "主角", "names": ["老胡"] },
+    { "thanks": "感謝大家一起探勘！" }
   ],
-  "text": {
-    "tableTitle": "探勘紀錄",
-    "rollTitle": "地質探勘",
-    "leadRole": "主角",
-    "leadName": "老胡",
-    "rollThanks": "感謝大家一起探勘！",
-    "farewellTitle": "老胡的退休片尾",
-    "retirementLine": "下課啦。石頭可以帶走，作業就免了！",
-    "farewellHeading": "辛苦了，老胡！",
-    "farewellMessage": "謝謝大家陪我們走完這一程。"
+  "farewell": {
+    "title": "老胡的退休片尾",
+    "line": "下課啦。石頭可以帶走，作業就免了！",
+    "heading": "辛苦了，老胡！",
+    "message": "謝謝大家陪我們走完這一程。"
   }
 }
 ```
 
-| 欄位 | 位置 |
-|---|---|
-| `sections` | 製作名單：依序捲動的職稱與名字 |
-| `text.tableTitle` | 結算表標題 |
-| `text.rollTitle` | 製作名單開頭標題 |
-| `text.leadRole`、`text.leadName` | 製作名單最後一段（預設「主角／老胡」）；任一為空字串時不顯示 |
-| `text.rollThanks` | 製作名單最後的感謝詞 |
-| `text.farewellTitle` | 退休動畫開頭標題 |
-| `text.retirementLine` | 老胡的退休台詞（自動加上「」） |
-| `text.farewellHeading`、`text.farewellMessage` | 退休動畫最後的謝幕卡 |
+| 段落 | 欄位 | 位置 |
+|---|---|---|
+| `table` | `title` | 結算表標題 |
+| `roll` | 區塊陣列 | 製作名單，由上而下依序捲動 |
+| `farewell` | `title` | 退休動畫開頭標題 |
+| | `line` | 老胡的退休台詞（自動加上「」） |
+| | `heading`、`message` | 退休動畫最後的謝幕卡 |
 
-- 每個欄位都可省略：`text` 中省略的項目使用上面的預設值，寫成 `""` 則不顯示。不認得的欄位與非字串的值會被忽略。
+`roll` 的每一項是下列區塊之一，可任意排序、重複或刪除：
+
+| 區塊 | 顯示為 |
+|---|---|
+| `{ "title": "…" }` | 大標題 |
+| `{ "role": "…", "names": ["…"] }` | 職稱與名字（`role` 為 `""` 時只顯示名字） |
+| `{ "thanks": "…" }` | 感謝詞（強調色） |
+
+- `table`、`farewell` 中省略的欄位使用預設值，寫成 `""` 則不顯示。不認得的欄位與非字串的值會被忽略。
+- `roll` 中格式不對的項目會被略過；整段沒有可用的項目時使用預設名單。
 - 內容在建置時打包進前端：開發模式存檔即更新；正式版需重新建置（`npm run event` 每次啟動都會建置）。
 - 打包後會隨前端一起下載到所有裝置（包含經由 tunnel 連線的玩家），不要放不能公開的內容。
 - 預覽：`/styleguide?preview=screen` 右上角的「片尾1～3」。

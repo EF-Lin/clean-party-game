@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { names, portraits } from "../components/characterArt.ts";
 import { PixelSprite } from "../components/PixelSprite.tsx";
-import { CREDIT_TEXT } from "../geologist/credits.ts";
+import { CREDIT_FAREWELL } from "../geologist/credits.ts";
 import { motionMode } from "../theme/motion.ts";
 import { FarewellScenery } from "../styleguide/FarewellScenery.tsx";
 import { arrangements, renderTheme } from "../styleguide/themeMusic.ts";
@@ -85,8 +85,8 @@ export function FarewellScene({ scene }: { scene: Scene }) {
       style={{"--walk-duration": `${walkMs}ms`} as CSSProperties}>
       <FarewellScenery />
       {(scene === "ready" || scene === "goodbye") && <header className="farewell-title">
-        {CREDIT_TEXT.farewellTitle && <h1>{CREDIT_TEXT.farewellTitle}</h1>}
-        {scene === "goodbye" && CREDIT_TEXT.retirementLine && <p>「{CREDIT_TEXT.retirementLine}」</p>}
+        {CREDIT_FAREWELL.title && <h1>{CREDIT_FAREWELL.title}</h1>}
+        {scene === "goodbye" && CREDIT_FAREWELL.line && <p>「{CREDIT_FAREWELL.line}」</p>}
       </header>}
       {scene !== "credits" && <div className="farewell-cast" aria-label="老胡領著六位夥伴走向夜色">
         {names.map((who, index) => <div key={who} className="farewell-character"
@@ -95,8 +95,8 @@ export function FarewellScene({ scene }: { scene: Scene }) {
         </div>)}
       </div>}
       {scene === "credits" && <div className="farewell-card" role="status">
-        {CREDIT_TEXT.farewellHeading && <h2>{CREDIT_TEXT.farewellHeading}</h2>}
-        {CREDIT_TEXT.farewellMessage && <p>{CREDIT_TEXT.farewellMessage}</p>}
+        {CREDIT_FAREWELL.heading && <h2>{CREDIT_FAREWELL.heading}</h2>}
+        {CREDIT_FAREWELL.message && <p>{CREDIT_FAREWELL.message}</p>}
       </div>}
   </section>;
 }

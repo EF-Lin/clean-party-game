@@ -866,7 +866,9 @@ function QuizStatus({ view, clockOffset, groups }: { view: PlayerView; clockOffs
       )}
       {view.phase === "reveal" && view.quiz?.answer && <p>答案：{view.quiz.answer}</p>}
       {outcome != null && mine && (
-        <p className="handheld-outcome" data-correct={outcome}>{outcome ? `答對！+${mine.score.toLocaleString()} 分` : "答錯了"}</p>
+        <p className="handheld-outcome" data-correct={outcome}>
+          {!outcome ? "答錯了" : mine.credit != null && mine.credit < 1 ? `部分給分！+${mine.score.toLocaleString()} 分` : `答對！+${mine.score.toLocaleString()} 分`}
+        </p>
       )}
     </HandheldStatus>
   );

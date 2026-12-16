@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { TIMING } from "../../../shared/config.ts";
 import type { AdminView, QuizQuestion } from "../../../shared/types.ts";
+import { TOPIC_MAX_LENGTH, topicOrder } from "../../../shared/quizTopics.ts";
 import type { Act } from "./AdminApp.tsx";
 import { useConfirm } from "./ConfirmDialog.tsx";
 import { BankPanel, newQuestionId } from "./BankPanel.tsx";
@@ -13,11 +14,14 @@ const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
 export function QuizBank({ view, act, password }: { view: AdminView; act: Act; password: string }) {
   const [editing, setEditing] = useState<Partial<QuizQuestion> | null>(null);
   const confirm = useConfirm();
+  const order = topicOrder(view.quizBank, view.quizTopics);
+  const named = order.filter((t) => t !== "");
 
   if (editing) {
     return (
       <QuizEditor
         initial={editing}
+        topics={named}
         password={password}
         onCancel={() => setEditing(null)}
         onSave={async (q) => {
@@ -45,6 +49,11 @@ export function QuizBank({ view, act, password }: { view: AdminView; act: Act; p
         title: q.text,
         sub: `答案：${q.answer}（${q.timeLimit ?? TIMING.defaultTimeLimit} 秒）`,
       }))}
+      topics={{
+        of: (id) => view.quizBank.find((q) => q.id === id)?.topic ?? "",
+        order,
+        onReorder: (topics) => act("setQuizTopics", { topics }),
+      }}
       onAdd={() => setEditing({})}
       onEdit={(id) => setEditing(view.quizBank.find((q) => q.id === id) ?? null)}
       onDelete={async (id) => {
@@ -65,11 +74,14 @@ export function QuizBank({ view, act, password }: { view: AdminView; act: Act; p
 /** 新增 / 修改一題知識王題目 */
 function QuizEditor({
   initial,
+  topics,
   password,
   onSave,
   onCancel,
 }: {
   initial: Partial<QuizQuestion>;
+  /** 題庫裡已有的主題，輸入時可以直接選 */
+  topics: string[];
   password: string;
   onSave: (q: Partial<QuizQuestion>) => Promise<void>;
   onCancel: () => void;
@@ -169,8 +181,42 @@ function QuizEditor({
         />
       </label>
 
+      <div className="field">
+        <label htmlFor="quiz-topic">5. 主題（選填）</label>
+        <input
+          id="quiz-topic"
+          value={q.topic ?? ""}
+          maxLength={TOPIC_MAX_LENGTH}
+          placeholder="例如：啤酒；同一主題的題目會連在一起出"
+          onChange={(e) => setQ({ ...q, topic: e.target.value })}
+        />
+        {topics.length > 0 ? (
+          <div className="row topic-picks" role="group" aria-label="選擇已有的主題">
+            <span className="hint">已有：</span>
+            {topics.map((t) => (
+              <button
+                key={t}
+                type="button"
+                className={`small ${q.topic?.trim() === t ? "" : "secondary"}`}
+                aria-pressed={q.topic?.trim() === t}
+                onClick={() => setQ({ ...q, topic: t })}
+              >
+                {t}
+              </button>
+            ))}
+            {q.topic?.trim() && (
+              <button type="button" className="secondary small" onClick={() => setQ({ ...q, topic: "" })}>
+                不分類
+              </button>
+            )}
+          </div>
+        ) : (
+          <span className="hint">還沒有主題；不填的題目歸在「未分類」</span>
+        )}
+      </div>
+
       <label className="field">
-        <span>5. 解說（選填，揭曉時顯示）</span>
+        <span>6. 解說（選填，揭曉時顯示）</span>
         <textarea
           value={q.explanation ?? ""}
           maxLength={300}
