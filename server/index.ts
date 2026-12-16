@@ -225,7 +225,7 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
 server.listen(PORT, () => {
   console.log(`[伺服器] http://localhost:${PORT}`);
   if (game.join.lanIp) console.log(`[伺服器] 區域網路 IP：${game.join.lanIp}`);
-  console.log(`[伺服器] 管理畫面：http://localhost:${PORT}/admin${ADMIN_ALLOW_REMOTE ? "（ADMIN_ALLOW_REMOTE=1：其他裝置也能開）" : "（只能在這台電腦開）"}`);
+  console.log(`[伺服器] 管理畫面：http://localhost:${PORT}/admin${ADMIN_ALLOW_REMOTE ? "（ADMIN_ALLOW_REMOTE=1：其他裝置也能開）" : ""}`);
   if (AUTO_TUNNEL && PUBLIC_URL) {
     console.log(`[tunnel] 已用 PUBLIC_URL 指定網址（${PUBLIC_URL}），不自動開 tunnel`);
   } else if (AUTO_TUNNEL) {
