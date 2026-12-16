@@ -52,6 +52,14 @@
   --color-strata-4: #7a4e3c; /* 黑雲母風化 */
   --color-strata-5: #c9b8a0; /* 花崗岩 */
 
+  /* 冰封暫停（components/freeze）：冰霜、冰塊面板 */
+  --color-ice-hi: #e8f4f6; /* 冰霜最亮處、冰塊上的字（同像素圖的 q） */
+  --color-ice: #9fd4e0; /* 冰霜本體（同像素圖的 c） */
+  --color-ice-mid: #5f9fc4; /* 冰塊面板的亮邊、進度條 */
+  --color-ice-lo: #24557a; /* 冰塊面板底色 */
+  --color-ice-deep: #0d2235; /* 冰塊面板的外框、深處 */
+  --color-ice-veil: rgb(150 205 235 / 0.28); /* 蓋在整個畫面上的冷色薄霧 */
+
   /* 投影大廳的框線與 QR 底（聖誕主題裡是針織紋的顏色，地質主題用岩層的顏色） */
   --color-knit-red: var(--color-strata-4);
   --color-knit-trim: var(--color-strata-3);

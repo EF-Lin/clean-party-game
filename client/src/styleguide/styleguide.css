@@ -161,3 +161,67 @@
     max-width: none;
   }
 }
+
+/* ───── 冰封暫停預覽（FreezePreview.tsx） ───── */
+.freeze-preview-controls {
+  position: fixed;
+  top: 8px;
+  left: 8px;
+  z-index: 2147483600; /* 比冰封還上層，冰封時也按得到 */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.freeze-preview-controls :is(a, button) {
+  padding: 4px 10px;
+  background: var(--color-panel);
+  color: var(--color-paper);
+  border: 1px solid var(--color-panel-hi);
+  font: inherit;
+}
+
+.freeze-demo {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1em;
+  height: 100%;
+}
+
+.freeze-demo-label {
+  font-size: 1.5em;
+}
+
+.freeze-demo-bar {
+  width: 12em;
+  height: 0.6em;
+  background: var(--color-ink);
+}
+
+.freeze-demo-bar span {
+  display: block;
+  height: 100%;
+  background: var(--color-signal);
+  transform-origin: left;
+  animation: freeze-demo-count 6s linear infinite;
+}
+
+@keyframes freeze-demo-count {
+  to {
+    scale: 0 1;
+  }
+}
+
+/* 手機框：transform 讓裡面 position: fixed 的冰封只蓋住這個框 */
+.freeze-demo-phone {
+  width: 375px;
+  height: 740px;
+  margin: 48px auto 16px;
+  transform: translateZ(0);
+  overflow: hidden;
+  background: var(--color-night);
+  outline: 4px solid var(--color-ink);
+}

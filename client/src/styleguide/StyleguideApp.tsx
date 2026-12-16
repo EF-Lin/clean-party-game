@@ -29,6 +29,7 @@ import { HandoffPreview } from "./HandoffPreview.tsx";
 import { MusicPreview } from "./MusicPreview.tsx";
 import { FeedbackPreview } from "./FeedbackPreview.tsx";
 import { FarewellPreview } from "./FarewellPreview.tsx";
+import { FreezePreview } from "./FreezePreview.tsx";
 
 /**
  * 樣式預覽頁 /styleguide：用假資料一次列出所有共用的樣式，改樣式時對照。
@@ -115,6 +116,7 @@ export function StyleguideApp() {
   if (preview === "music") return <MusicPreview />;
   if (preview === "feedback") return <FeedbackPreview />;
   if (preview === "farewell") return <FarewellPreview />;
+  if (preview === "freeze") return <FreezePreview />;
   if (preview === "characters") return <CharacterGallery />;
   if (preview === "screen") return <ScreenPreview />;
   // /styleguide?preview=player：手機畫面的假資料預覽
@@ -142,6 +144,7 @@ function StyleguidePage() {
         <p><a className="sg-link" href="/styleguide?preview=music">▶ 老胡的主題旋律</a></p>
         <p><a className="sg-link" href="/styleguide?preview=feedback">▶ 遊戲音效與手機震動</a></p>
         <p><a className="sg-link" href="/styleguide?preview=farewell">▶ 老胡的退休片尾</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=freeze">▶ 冰封暫停・投影與手機</a></p>
         <a className="sg-link" href="/styleguide?preview=characters">▶ 角色圖鑑・老胡與吉祥物</a>
         <p>
           <a className="sg-link" href="/styleguide?preview=screen">

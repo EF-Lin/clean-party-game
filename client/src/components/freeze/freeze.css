@@ -1,0 +1,318 @@
+/*
+ * 冰封暫停（FreezeOverlay.tsx）：蓋在投影或手機的任何畫面上面。
+ * 顏色只用 tokens.css 的 --color-ice-*；字級：投影跟著畫面寬度縮放（1280×720 為基準），手機用 --fs-*。
+ *
+ * 單位：
+ * - --u：16:9 畫面寬度的 1%（投影），比 16:9 寬或窄時以能完整放進畫面的 16:9 為準
+ * - --fp：冰霜像素的一格大小
+ * - --depth：冰霜從邊緣往內長多深
+ */
+
+.freeze {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000; /* 最上層：蓋過任何畫面（包含對話框、連線狀態列） */
+  container: freeze / size;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  pointer-events: auto; /* 擋住底下所有點擊 */
+  touch-action: none;
+  user-select: none;
+  font-family: var(--font-body);
+  color: var(--color-ice-hi);
+  text-align: center;
+}
+
+.freeze-screen {
+  --u: min(1cqw, 1.7778cqh);
+  --fp: calc(0.5 * var(--u));
+  --depth: calc(11 * var(--u));
+  font-size: calc(2.2 * var(--u));
+}
+
+.freeze-phone {
+  --fp: 4px;
+  --depth: 56px;
+  font-size: var(--fs-body);
+}
+
+/* ───── 冷色薄霧：整個畫面變冷、變模糊 ───── */
+.freeze-veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse at center, transparent 30%, var(--color-ice-veil) 100%),
+    var(--color-ice-veil);
+  backdrop-filter: blur(2px) saturate(0.5);
+  animation: freeze-fade 1.2s steps(6) both;
+}
+
+/* ───── 冰霜：四條冰帶，從各自的邊緣往內長 ───── */
+.freeze-frost {
+  position: absolute;
+  inset: 0;
+}
+
+.freeze-edge {
+  position: absolute;
+  display: block;
+  height: var(--depth);
+  transform-origin: 0 0;
+  background:
+    var(--frost-fringe) repeat-x 0 100% / calc(16 * var(--fp)) calc(6 * var(--fp)),
+    linear-gradient(var(--color-ice-hi), var(--color-ice) 70%) 0 0 / 100% calc(100% - 6 * var(--fp) + 1px) no-repeat;
+  image-rendering: pixelated;
+  opacity: 0.94;
+  animation: freeze-grow 6s steps(14) both;
+}
+
+/* 四條都是「上緣貼著畫面邊、鋸齒朝內」，用旋轉擺到四邊 */
+.freeze-edge-top {
+  top: 0;
+  left: 0;
+  width: 100cqw;
+}
+
+.freeze-edge-right {
+  top: 0;
+  left: 100%;
+  width: 100cqh;
+  rotate: 90deg;
+  background-position-x: calc(5 * var(--fp)), 0;
+  animation-delay: 0.4s;
+}
+
+.freeze-edge-bottom {
+  top: 100%;
+  left: 100%;
+  width: 100cqw;
+  rotate: 180deg;
+  background-position-x: calc(9 * var(--fp)), 0;
+  animation-delay: 0.2s;
+}
+
+.freeze-edge-left {
+  top: 100%;
+  left: 0;
+  width: 100cqh;
+  rotate: -90deg;
+  background-position-x: calc(3 * var(--fp)), 0;
+  animation-delay: 0.6s;
+}
+
+/* ───── 中間的字與卡片 ───── */
+.freeze-body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 1em;
+  max-width: 100%;
+  padding: var(--depth) 1em;
+}
+
+.freeze-title {
+  margin: 0;
+  padding: 0.2em 0.7em 0.25em;
+  font-size: 3em;
+  font-weight: normal;
+  line-height: 1.15;
+  color: var(--color-ice-hi);
+  background: var(--color-ice-lo);
+  box-shadow:
+    inset 0 calc(var(--fp)) 0 var(--color-ice-mid),
+    0 0 0 var(--fp) var(--color-ice-deep),
+    calc(2 * var(--fp)) calc(2 * var(--fp)) 0 var(--fp) rgb(0 0 0 / 0.35);
+  text-shadow: 0 calc(0.06em) 0 var(--color-ice-deep);
+  animation: freeze-slam 0.5s steps(4) 0.3s both;
+}
+
+.freeze-title span {
+  white-space: nowrap;
+}
+
+.freeze-dot {
+  color: var(--color-ice);
+}
+
+.freeze-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.9em;
+  width: 30em;
+  max-width: 100%;
+  padding: 0.8em 1.1em;
+  text-align: left;
+  background: color-mix(in srgb, var(--color-ice-deep) 88%, transparent);
+  box-shadow:
+    0 0 0 var(--fp) var(--color-ice-mid),
+    0 0 0 calc(2 * var(--fp)) var(--color-ice-deep);
+  animation: freeze-card-in 0.4s steps(4) both;
+}
+
+.freeze-card-icon {
+  width: 4.2em;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+.freeze-card-text h2 {
+  margin: 0 0 0.15em;
+  font-size: 1.6em;
+  font-weight: normal;
+  line-height: 1.2;
+  color: var(--color-ice);
+}
+
+.freeze-card-text p {
+  margin: 0;
+  min-height: 2.8em; /* 一行、兩行的卡片高度一樣，換卡時不會跳 */
+  line-height: 1.4;
+  color: var(--color-ice-hi);
+}
+
+/* 進度：每張卡一個小方塊，下面一條 8 秒跑完的進度條 */
+.freeze-progress {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35em;
+  width: 30em;
+  max-width: 100%;
+}
+
+.freeze-progress i {
+  width: 0.45em;
+  height: 0.45em;
+  background: var(--color-ice-lo);
+}
+
+.freeze-progress i.on {
+  background: var(--color-ice-hi);
+}
+
+.freeze-progress b {
+  flex-basis: 100%;
+  height: calc(var(--fp));
+  margin-top: 0.2em;
+  background: var(--color-ice-mid);
+  transform-origin: left;
+  animation: freeze-progress linear both;
+}
+
+/* ───── 手機 ───── */
+.freeze-phone .freeze-body {
+  gap: var(--s-3);
+  padding: var(--depth) var(--s-4);
+}
+
+.freeze-phone .freeze-title {
+  font-size: var(--fs-huge);
+}
+
+.freeze-sub,
+.freeze-hint {
+  margin: 0;
+  font-size: var(--fs-small);
+  color: var(--color-ice-hi);
+  text-shadow: 0 1px 0 var(--color-ice-deep);
+}
+
+.freeze-hint {
+  color: var(--color-ice);
+}
+
+.freeze-card-button {
+  display: block;
+  width: min(100%, 22rem);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.freeze-card-button:active {
+  translate: 0 var(--fp);
+}
+
+.freeze-phone .freeze-card {
+  width: 100%;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+}
+
+.freeze-phone .freeze-card-icon {
+  width: 48px;
+}
+
+.freeze-phone .freeze-card-text h2 {
+  font-size: var(--fs-big);
+}
+
+.freeze-phone .freeze-card-text p {
+  font-size: var(--fs-body);
+  min-height: 0;
+}
+
+/* ───── 動畫 ───── */
+@keyframes freeze-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes freeze-grow {
+  from {
+    height: 0;
+  }
+}
+
+@keyframes freeze-slam {
+  from {
+    opacity: 0;
+    scale: 1.4;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.95;
+  }
+}
+
+@keyframes freeze-card-in {
+  from {
+    opacity: 0;
+    translate: 0 0.5em;
+  }
+}
+
+@keyframes freeze-progress {
+  from {
+    scale: 0 1;
+  }
+}
+
+/* 減少動態效果：冰霜直接長滿、卡片直接出現，進度條拿掉（還是照樣每 8 秒換卡） */
+:root[data-motion="reduce"] .freeze,
+:root[data-motion="reduce"] .freeze *,
+:root[data-motion="reduce"] .freeze *::before,
+:root[data-motion="reduce"] .freeze *::after {
+  animation: none !important;
+}
+
+:root[data-motion="reduce"] .freeze-progress b {
+  display: none;
+}
+
+/*
+ * 冰封時讓底下的畫面一起凍住：外層容器加 data-frozen 屬性，
+ * 裡面所有 CSS 動畫停在當下那一格；冰封（.freeze）本身的動畫照常播放。
+ */
+[data-frozen] :not(.freeze, .freeze *),
+[data-frozen] :not(.freeze *)::before,
+[data-frozen] :not(.freeze *)::after {
+  animation-play-state: paused !important;
+}
