@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "type": "module",
   "description": "系館猜猜樂：掃除晚會用的系館地點猜謎遊戲",
+  "license": "GPL-3.0-or-later",
   "scripts": {
     "dev": "concurrently -n server,client -c blue,green \"tsx watch server/index.ts\" \"vite\"",
     "build": "vite build",

@@ -1,107 +1,114 @@
-# AGENTS.md — 系館猜猜樂
+# AGENTS.md — clean-party-game
 
-這份文件寫給在這個專案裡工作的 AI 程式助理。給人看的入門說明在 [`README.md`](README.md)。
+AI 程式助理的專案說明。安裝、指令與部署的完整說明見 [`README.md`](README.md)。
 
-專案的語言是**繁體中文**：回答、程式註解、commit 訊息、文件，一律用繁體中文（程式碼的變數名稱維持英文）。
+語言：回覆、程式註解、commit 訊息、文件一律使用繁體中文；識別字（變數、函式、型別）使用英文。
 
-## 這是什麼
+## 專案概要
 
-掃除晚會用的派對遊戲，分兩個階段，分數累計在同一個排行榜：
+掃除晚會用的即時多人派對遊戲，兩階段共用同一份排行榜：
 
-1. **酒精知識王**（程式代號 `quiz`，聖誕風格）：抽組、抽代表上台回答知識題，主持人判對錯。
-2. **地質探勘**（程式代號 `explore`，地質風格）：投影顯示系館裡的照片，玩家用手機在系館平面圖上猜地點，以組別計分，每題從各組隨機抽一人的分數當全組分數。
+| 階段 | 程式代號 | 主題 | 玩法 |
+|---|---|---|---|
+| 酒精知識王 | `quiz` | `christmas` | 抽組、抽代表上台作答，主持人判定對錯 |
+| 地質探勘 | `explore` | `geology` | 玩家在樓層平面圖標記照片拍攝位置；每題各組隨機抽一名作答者，其得分即為該組得分 |
 
-兩階段中間有中場休息，最後是總結算和片尾，全部由主持人在管理畫面按「下一步」推進。
+流程：大廳 → 知識王 → 中場休息（`break`）→ 地質探勘 → 總結算（`final`）→ 片尾，全部由管理畫面的 `advance` 推進。
 
-## 先讀哪些文件
+## 參考文件
 
 | 文件 | 內容 |
 |---|---|
-| [`docs/SPEC.md`](docs/SPEC.md) | 完整需求：流程、計分、管理功能、資料格式、斷線處理、部署。**動手前先讀**，需求有變動就同步更新 |
-| [`client/src/theme/README.md`](client/src/theme/README.md) | 樣式系統：兩套主題、配色與字級、各畫面的程式與樣式檔對照、預覽頁 |
-| [`README.md`](README.md) | 安裝、開發、活動當天的啟動步驟 |
+| [`docs/SPEC.md`](docs/SPEC.md) | 需求規格：流程、計分、管理功能、資料格式、斷線處理、部署。修改前先讀；需求變動時同步更新 |
+| [`client/src/theme/README.md`](client/src/theme/README.md) | 樣式系統：主題、design tokens、各畫面的元件與樣式檔對照、預覽頁 |
+| [`README.md`](README.md) | 安裝、環境變數、路徑與存取範圍、指令、活動當天的部署步驟 |
 
 ## 技術
 
-- TypeScript + React 19（Vite）前端；Node.js 20 以上 + Express + Socket.IO 後端
-- 同一個 `package.json`，套件管理用 npm
-- 後端直接用 `tsx` 執行 TypeScript，不需要另外編譯
+- 前端：TypeScript、React 19、Vite
+- 後端：Node.js 20 以上、Express 5、Socket.IO 4，以 `tsx` 直接執行 TypeScript（無編譯步驟）
+- 單一 `package.json`，套件管理使用 npm
 
-## 常用指令
+## 指令
 
 ```bash
-npm install        # 第一次，或 package.json 有變動時
-npm run dev        # 開發模式：同時啟動前端（5173）與後端（3000），存檔會自動更新
-npm run build      # 建置前端正式版到 dist/
-npm run start      # 啟動伺服器（同時提供建置好的前端）
-npm run event      # 活動當天：建置 + 啟動伺服器 + 自動開 Cloudflare tunnel（網址自動更新到 QR code）
-npm run typecheck  # 檢查 TypeScript 型別錯誤
-npm run bots -- 20 # 模擬 20 個玩家連線作答（加 --flaky 模擬網路不穩；後面可加網址測別台伺服器；測完刪掉 data/state.json）
-npm run check      # 檢查遊戲存檔是否合理（壓力測試後用）
+npm install
+npm run dev        # Vite（5173）＋ 伺服器（3000），檔案變更時自動重新載入
+npm run build      # 建置前端至 dist/client/
+npm run start      # 啟動伺服器並提供建置後的前端
+npm run event      # 建置 → 啟動伺服器 → 自動啟動 Cloudflare tunnel
+npm run typecheck  # TypeScript 型別檢查
+npm run bots -- 20 [網址] [--flaky]  # 模擬玩家；會佔用名單並寫入 data/state.json
+npm run check      # 檢查存檔一致性
 ```
 
-開發模式下打開：
+開發用網址（`localhost:5173`）：`/` 玩家、`/screen` 投影、`/admin` 管理、`/styleguide` 樣式預覽。`/admin` 與 `/styleguide` 僅限本機（見規則 7）。
 
-- 玩家畫面 <http://localhost:5173/>
-- 投影畫面 <http://localhost:5173/screen>（加 `?sound=off` 關音效、`?motion=reduce` 關動畫、`?theme=christmas` / `?theme=geology` 強制主題）
-- 管理畫面 <http://localhost:5173/admin>（密碼在 `.env` 的 `ADMIN_PASSWORD`，沒設定時預設 `admin`）。**只能用 localhost 開**，用區網 IP 或手機開會看到 `Error 403: Forbidden`
-- 樣式預覽頁 <http://localhost:5173/styleguide>（假資料，不需要名單和題目；同樣只能用 localhost 開）
+網址參數：`?motion=reduce|full` 強制動畫開關、`?theme=christmas|geology` 強制主題（所有畫面）；`?sound=off` 關閉投影的音效與配樂。
 
-`.env` 可以設定的項目：`ADMIN_PASSWORD`、`GAME_PORT`（預設 3000）、`PUBLIC_URL`（固定的對外網址；設定了就不自動開 tunnel）、`TUNNEL=1`（等同 `--tunnel`，自動開 tunnel）、`ADMIN_ALLOW_REMOTE=1`（解除管理畫面與樣式預覽頁只限本機）。範本在 `.env.example`。
+環境變數見 `.env.example`：`ADMIN_PASSWORD`、`GAME_PORT`、`PUBLIC_URL`、`TUNNEL`、`ADMIN_ALLOW_REMOTE`。
 
-## 資料夾
+## 目錄結構
 
 ```
-client/            前端（四個網址共用一個 React App，依網址切換）
+client/            前端（單一 React App，依路徑切換畫面）
   public/          樓層平面圖（maps/）、字型（fonts/）、投影插圖（screen/）
-  src/player/      玩家（手機）畫面
+  src/player/      玩家畫面
   src/screen/      投影畫面（含知識王投影、中場營地、片尾、音效與配樂）
   src/admin/       管理畫面
   src/components/  共用元件
-  src/geologist/   老胡（角色）的台詞、出場、片尾名單
-  src/theme/       像素風樣式、字型、顏色、兩套主題
+  src/geologist/   角色「老胡」：台詞、隨機出場、片尾名單
+  src/theme/       樣式、design tokens、主題切換
   src/animations/  抽人動畫（晶洞）
   src/styleguide/  /styleguide 預覽頁，以及知識王投影各畫面的樣式檔
-server/            後端：遊戲邏輯、連線、存檔        ← 核心
+server/            遊戲邏輯、連線、存檔        ← 核心
 shared/            前後端共用的型別、設定、計分公式  ← 核心
 scripts/           測試腳本（機器人玩家、存檔檢查）
-data/              本機資料（名單、兩份題庫、照片、存檔）—— 不 commit
-asset/             原始參考照片 —— 不 commit
-docs/              文件
+data/              名單、題庫、照片、存檔（不納入版本控制）
+asset/             原始參考照片（不納入版本控制）
+docs/              規格文件
 ```
 
-重要的檔案：
+主要檔案：
 
-- `server/game.ts`：遊戲狀態機（`advance()` 決定每個階段按「下一步」之後去哪），所有管理員動作都在這裡
-- `server/index.ts`：Express、Socket.IO 連線、身分驗證、圖片上傳
-- `server/access.ts`：判斷連線是不是本機、哪些網址只給本機（管理畫面、管理 API、樣式預覽頁）
-- `server/tunnel.ts`：自動開 cloudflared、抓網址、斷線重開
-- `shared/types.ts`：前後端之間傳的所有資料型別（`PlayerView`、`ScreenView`、`AdminView`）
-- `shared/config.ts`：組別、計分常數、倒數秒數、動畫長度等可調設定
-- `client/src/connection.ts`：前端連線、重連、時鐘校正
+| 檔案 | 職責 |
+|---|---|
+| `server/game.ts` | 遊戲狀態機；`advance()` 定義各階段的下一步，所有管理員動作都在這裡 |
+| `server/index.ts` | Express 路由、Socket.IO 連線與身分驗證、圖片上傳 |
+| `server/access.ts` | 本機判定（`isLocalRequest`）與僅本機路徑（`isLocalOnlyPath`） |
+| `server/tunnel.ts` | 啟動 cloudflared、解析對外網址、異常結束時重啟 |
+| `shared/types.ts` | 前後端傳輸的資料型別（`PlayerView`、`ScreenView`、`AdminView`） |
+| `shared/config.ts` | 組別、計分常數、倒數秒數、動畫長度 |
+| `client/src/connection.ts` | Socket 連線、重連、伺服器時鐘校正 |
 
-## 一定要遵守的規則
+## 規則
 
-1. **`data/` 和 `asset/` 永遠不能 commit。** 裡面有報名者的個資（email、學號）和題目答案，而這個 repo 是**公開的**。`.gitignore` 已經排除它們，不要修改這兩行，也不要用 `git add -f`。
-2. **`.env` 和 `*.local.json` 不能 commit**（`.env` 有管理員密碼；`*.local.json` 例如 `client/src/screen/credits.local.json` 有工作人員的真實姓名）。
-3. **伺服器是唯一權威。** 遊戲狀態、計分、抽籤都在 `server/` 進行。前端只顯示伺服器送來的資料，不能自己算分或抽籤。
-4. **正解座標只能在「揭曉」階段送到前端；知識王的答案只能在「顯示答案」之後送出。** 不能為了方便提早送出。
-5. **網路不穩是常態。** 前端要能承受斷線重連：重連後以伺服器送來的完整狀態為準，不依賴漏掉的訊息。
-6. 送到玩家手機的玩家資料只能有姓名和組別，不能有其他個資。
-7. **外網只開放玩家畫面 `/` 和投影畫面 `/screen`。** 管理畫面、管理 API、樣式預覽頁只給本機：新增管理用的 HTTP 路徑要放在 `/api/admin/` 底下；新增只給本機的頁面要加進 `server/access.ts` 的 `isLocalOnlyPath()`（正式版的伺服器和開發用的 Vite 共用這個規則）；Socket 的管理連線一律經過 `adminAllowed()`。被拒絕時只回 `Error 403: Forbidden`，不說明原因。
-8. 遊戲狀態改變後要能從 `data/state.json` 接續；新增狀態欄位時，讀舊存檔要給預設值。
-9. 改完程式後執行 `npm run typecheck`，確認沒有型別錯誤。改到流程或計分時，同步更新 `docs/SPEC.md`。
+1. **`data/`、`asset/` 不可 commit。** 內含報名者個資與題目答案，且本 repo 公開。不可修改 `.gitignore` 中這兩行，不可使用 `git add -f`。
+2. **`.env`、`*.local.json` 不可 commit。** 前者含管理員密碼，後者（如 `client/src/screen/credits.local.json`）含工作人員姓名。
+3. **伺服器是唯一權威。** 遊戲狀態、計分、抽籤只在 `server/` 執行；前端不可自行計分或抽籤。
+4. **答案延後送出。** 地質探勘的正解座標只在 `reveal` 階段送出；知識王的答案只在「顯示答案」後送出。
+5. **假設網路不穩。** 每次狀態變更都推送完整快照；前端重連後以快照為準，不依賴先前的事件。
+6. **玩家個資最小化。** 送到玩家裝置的玩家資料只含姓名與組別。
+7. **外部只開放 `/` 與 `/screen`。** `/admin`、`/api/admin/*`、`/styleguide` 僅限本機：
+   - 新增管理用 HTTP 路徑放在 `/api/admin/` 之下；新增僅本機頁面加進 `isLocalOnlyPath()`（正式版伺服器與開發用 Vite 共用）。
+   - 管理員 Socket 連線必須經過 `adminAllowed()`。
+   - 拒絕時只回應 `Error 403: Forbidden`，不說明原因。
+8. **存檔向下相容。** 狀態寫入 `data/state.json`，重啟後接續；新增狀態欄位時，讀取舊存檔要給預設值。
+9. **驗證。** 修改後執行 `npm run typecheck`；變更流程或計分時同步更新 `docs/SPEC.md`。
 
-## 寫程式的慣例
+## 實作慣例
 
-- **樣式**：顏色、字級只在 `client/src/theme/tokens.css` 定義，其他地方用 `var(--color-…)`、`var(--fs-…)`。組別顏色是遊戲資料，在 `shared/config.ts`。
-- **動畫**：投影一律播放動畫，`?motion=reduce` 時要能關掉；玩家和管理畫面跟著系統的「減少動態效果」設定。
-- **畫面**：玩家畫面以**手機直式**為主，投影以**大螢幕橫式**（1280×720 為基準，1920 寬要能放大）為主，管理畫面手機和筆電都要能用。投影在遠處也要看得清楚：字要夠大、對比要夠強。
-- **新畫面或動畫**：先在 `/styleguide` 做一個用假資料的預覽，方便不開遊戲就能檢查。
-- **管理員動作**：會改變狀態的按鈕要帶「目前進度」（`expect`），避免網路重送造成連跳兩步；破壞性的動作要有確認對話框。
+- **樣式**：顏色與字級只在 `client/src/theme/tokens.css` 定義，其他檔案以 `var(--color-…)`、`var(--fs-…)` 引用。組別顏色屬於遊戲資料，定義在 `shared/config.ts`。
+- **動畫**：投影預設一律播放，`?motion=reduce` 時必須能停用；玩家與管理畫面依系統的 `prefers-reduced-motion`。
+- **版面**：
+  - 玩家畫面以手機直式為主。
+  - 投影以 1280×720 為基準，1920 寬時等比放大，字級與對比需足以遠距閱讀。
+  - 管理畫面以筆電為主，版面仍需支援手機（`ADMIN_ALLOW_REMOTE=1` 時使用）。
+- **預覽**：新畫面或新動畫先在 `/styleguide` 以假資料建立預覽，再接上遊戲。
+- **管理員動作**：改變狀態的動作需附帶目前進度（`expect`），防止網路重送造成重複推進；破壞性動作需經確認對話框。
 
 ## Git
 
-- commit 訊息用繁體中文，寫清楚改了什麼。
-- 只 `git add` 這次真正修改的檔案；commit 前用 `git status` 確認沒有 `data/`、`asset/`、`.env`、`*.local.json`。
-- 不要 `git push --force`、`git reset --hard`、修改已推送的歷史。
+- commit 訊息使用繁體中文，描述變更內容。
+- 只 `git add` 本次修改的檔案；commit 前以 `git status` 確認不含 `data/`、`asset/`、`.env`、`*.local.json`。
+- 禁止 `git push --force`、`git reset --hard`，以及改寫已推送的歷史。
