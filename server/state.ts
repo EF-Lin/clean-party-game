@@ -106,6 +106,8 @@ export interface Persisted {
   attempt: number;
   /** 地質探勘：揭曉後主持人已經按過「顯示本題最佳」 */
   bestShown: boolean;
+  /** 中場休息結束、停在地質探勘大廳（phase 仍是 break），等主持人開始第一題 */
+  exploreLobby: boolean;
 }
 
 /** 退回上一步時要還原的欄位（題目順序、玩家、出題設定、手動加減分不在裡面） */
@@ -127,6 +129,7 @@ export const UNDO_FIELDS = [
   "omitted",
   "attempt",
   "bestShown",
+  "exploreLobby",
 ] as const satisfies readonly (keyof Persisted)[];
 /** 最多記住幾步 */
 export const UNDO_LIMIT = 30;
@@ -196,6 +199,7 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       frozen: saved.frozen ?? null,
       attempt: saved.attempt ?? 0,
       bestShown: saved.bestShown ?? false,
+      exploreLobby: saved.exploreLobby ?? false,
     };
     // 名單有新增的人就補進來；既有的人保留綁定狀態
     const known = new Set(saved.players.map((p) => p.id));
@@ -242,6 +246,7 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       frozen: null,
       attempt: 0,
       bestShown: false,
+      exploreLobby: false,
     },
   };
 }

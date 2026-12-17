@@ -64,6 +64,7 @@ function fakeView(step: Step, outcome: (typeof OUTCOMES)[number]): PlayerView {
     finalRevealed: 0,
     finalScene: "standings",
     interlude: null,
+    exploreLobby: false,
     frozen: false,
     attempt: 0,
     roster: null,

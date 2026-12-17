@@ -142,7 +142,7 @@ function nextLabel(v: AdminView): string | null {
     case "leaderboard":
       return nextQuestionLabel(v);
     case "break":
-      return nextQuestionLabel(v);
+      return v.exploreLobbyNext ? "進入地質探勘大廳" : nextQuestionLabel(v);
     case "final": {
       const f = nextFinal(v);
       if (f) return `揭曉下一名（第 ${f.rank} 名${f.tied > 1 ? `，${f.tied} 組並列` : ""}）`;
@@ -190,6 +190,7 @@ function nextHint(v: AdminView): string | null {
       return q ? `下一題：${q.answerName}（${q.floor}）` : null;
     }
     case "break":
+      if (v.exploreLobby) return "投影顯示地質探勘大廳和 QR code。準備好再按，按下後進入第一題的待機畫面";
       return "休息時間：投影顯示營地和 QR code，還沒加入的人可以先掃碼。準備好再按";
     case "final": {
       const f = nextFinal(v);
@@ -305,6 +306,7 @@ export function ControlBar({
   if (quiz && view.phase === "question") status = "作答中";
   if (!quiz && !board && view.phase === "question" && view.deadline === null && !view.interlude) status = "待機";
   if (quiz && view.phase === "locked") status = "時間到";
+  if (view.exploreLobby) status = "地質探勘大廳";
   if (view.frozen) status = "冰封中";
 
   return (
@@ -415,7 +417,7 @@ function PhaseSummary({ view }: { view: AdminView }) {
     );
   }
 
-  if (view.phase === "lobby") {
+  if (view.phase === "lobby" || view.exploreLobby) {
     const joined = view.groups.reduce((n, g) => n + g.joined, 0);
     const total = view.groups.reduce((n, g) => n + g.total, 0);
     return (

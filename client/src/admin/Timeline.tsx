@@ -94,7 +94,7 @@ export function Timeline({ view, act }: { view: AdminView; act: Act }) {
   const breakCard = (pos: number) => (
     <li
       key="break"
-      className={`timeline-break${breakDone ? " done" : ""}${view.phase === "break" ? " current" : ""}`}
+      className={`timeline-break${breakDone ? " done" : ""}${view.phase === "break" && !view.exploreLobby ? " current" : ""}`}
       draggable={breakMovable}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = "move";
@@ -104,7 +104,7 @@ export function Timeline({ view, act }: { view: AdminView; act: Act }) {
       aria-label={`中場休息，排在第 ${pos + 1} 個位置之前`}
     >
       <span className="timeline-break-title">中場</span>
-      <span className="timeline-break-note">{view.phase === "break" ? "進行中" : breakDone ? "播過" : "拖到要休息的地方"}</span>
+      <span className="timeline-break-note">{view.phase === "break" && !view.exploreLobby ? "進行中" : breakDone ? "播過" : "拖到要休息的地方"}</span>
       <span className="timeline-step-buttons">
         <button
           className="small secondary"

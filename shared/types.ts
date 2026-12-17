@@ -16,7 +16,7 @@ export type Phase =
   | "reveal" // 揭曉正解
   | "draw" // 一組一組抽人
   | "leaderboard" // 排行榜
-  | "break" // 中場休息：知識王結束、地質探勘還沒開始（主持人按了才開始）
+  | "break" // 中場休息：知識王結束、地質探勘還沒開始（主持人按了才開始；地質探勘大廳也在這個階段，見 exploreLobby）
   | "final"; // 總結算
 
 /**
@@ -238,6 +238,8 @@ export interface CommonView {
   phase: Phase;
   /** 正在插播的畫面（投影顯示它，底下的遊戲停住）；沒有插播為 null */
   interlude: Interlude | null;
+  /** 中場休息結束、停在地質探勘大廳（phase 仍是 break）；投影和手機顯示大廳 */
+  exploreLobby: boolean;
   /** 冰封暫停中：投影和手機蓋上冰封畫面，倒數停住（deadline 為 null），不能作答 */
   frozen: boolean;
   /** 這一題這次開始倒數的時間；手機用它（不是 deadline）辨認同一次作答，冰封、插播後點過的圖釘還在 */
@@ -360,6 +362,8 @@ export interface AdminView extends CommonView {
   best: RevealInfo["best"];
   /** 已經在投影公布本題最佳 */
   bestShown: boolean;
+  /** 中場休息中，按「下一步」會先進地質探勘大廳 */
+  exploreLobbyNext: boolean;
   /** 知識王目前這題（含答案） */
   quizQuestion: QuizQuestion | null;
   /** 知識王題庫（含答案） */

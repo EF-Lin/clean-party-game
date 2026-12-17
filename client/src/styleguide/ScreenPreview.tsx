@@ -136,6 +136,7 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
     finalRevealed: phase === "final" ? finalRevealed : 0,
     finalScene: "standings",
     interlude: null,
+    exploreLobby: false,
     frozen: false,
     attempt: 0,
     imageUrl: PHOTO,

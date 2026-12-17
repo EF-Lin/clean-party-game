@@ -361,6 +361,17 @@ export class Game {
     return null;
   }
 
+  /** 中場休息的下一步是不是地質探勘大廳：接著要出探勘的題目，而且探勘還沒開始過 */
+  private get exploreLobbyNext(): boolean {
+    if (this.s.phase !== "break" || this.s.exploreLobby) return false;
+    const next = this.nextKey();
+    return (
+      next !== null &&
+      this.stageOf(next) === "explore" &&
+      !Object.keys(this.s.draws).some((k) => this.stageOf(Number(k)) === "explore")
+    );
+  }
+
   /**
    * 前往下一題；中間排了中場就先進中場；沒有下一題就到總結算。
    * 下一題是「目前這題之後第一個還沒出過的」：重玩前面的題目後，會回到原本進行到的地方。
@@ -371,6 +382,7 @@ export class Game {
     const { breakAt } = this.s;
     if (breakAt !== null && !this.s.breakDone && this.s.qIndex < breakAt && target >= breakAt) {
       this.s.phase = "break";
+      this.s.exploreLobby = false;
       this.s.breakDone = true;
       this.s.deadline = null;
       this.scheduleLock();
@@ -627,7 +639,9 @@ export class Game {
         this.gotoNext();
         break;
       case "break":
-        this.gotoNext();
+        // 探勘第一題之前先停在地質探勘大廳，再按一次才開始
+        if (this.exploreLobbyNext) this.s.exploreLobby = true;
+        else this.gotoNext();
         break;
       case "final": {
         // 由最後一名往第一名，一次揭曉一個名次（並列的同時揭曉）
@@ -1133,6 +1147,7 @@ export class Game {
       frozen: null,
       attempt: 0,
       bestShown: false,
+      exploreLobby: false,
     } satisfies Partial<Persisted>);
     this.undoStack = [];
     this.scheduleLock();
@@ -1567,6 +1582,7 @@ export class Game {
       serverNow: Date.now(),
       phase: this.s.phase,
       interlude: this.s.interlude?.kind ?? null,
+      exploreLobby: pause && this.s.exploreLobby,
       frozen: this.s.frozen !== null,
       attempt: this.s.attempt,
       stage,
@@ -1643,6 +1659,7 @@ export class Game {
       question: this.question,
       best: this.revealed() ? this.best() : [],
       bestShown: this.s.bestShown,
+      exploreLobbyNext: this.exploreLobbyNext,
       quizQuestion: this.quizAt(this.s.qIndex),
       quizBank: this.quizBank,
       quizPlan: this.s.quizPlan,
