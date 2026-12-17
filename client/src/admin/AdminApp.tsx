@@ -137,6 +137,12 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
       <OfflineVeil status={status} lastUpdate={lastUpdate} />
       <main className="admin-main" inert={offline}>
         <div className="admin-cols" data-active={pane} data-side={side}>
+          {/* 時間軸（遊戲開始後才有）：筆電時橫跨兩欄放在最上面；手機屬於「流程」分頁，排在控制列下面 */}
+          {state.phase !== "lobby" && (
+            <div className="admin-pane admin-timeline" data-pane="flow">
+              <Timeline view={state} act={act} />
+            </div>
+          )}
           <div className="admin-col">
             {/* 遊戲進行中把控制列固定在上方；大廳時不固定，免得擋住題目編輯器 */}
             <ControlBar
@@ -170,7 +176,6 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
               {(state.join.tunnel === "down" || state.join.tunnel === "missing") && (
                 <p className="error" role="status">{TUNNEL_TEXT[state.join.tunnel]}</p>
               )}
-              <Timeline view={state} act={act} />
               {state.mode === "board" && (state.phase === "question" || state.phase === "locked") && (
                 <BoardInputPanel key={`${state.stage}-${state.qIndex}`} view={state} act={act} />
               )}

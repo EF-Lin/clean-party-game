@@ -38,6 +38,18 @@
     gap: var(--s-6);
     min-width: 0;
   }
+
+  /* 時間軸橫跨兩欄，放在最上面 */
+  .admin-timeline {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 手機、直放平板：時間軸在 HTML 裡排在控制列前面，這裡把控制列移回最上面 */
+@container admin (width < 60rem) {
+  .admin-cols .control {
+    order: -1;
+  }
 }
 
 /* 黑板模式的組別分頁：名字前一個組別色像素方塊 */
