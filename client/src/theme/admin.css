@@ -279,6 +279,12 @@
   min-width: 0;
 }
 
+.bank-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-1);
+}
+
 .bank-actions {
   grid-area: actions;
   display: flex;
@@ -291,6 +297,19 @@
   display: flex;
   flex-direction: column;
   gap: var(--s-2);
+}
+
+/* 一組勾選框（例如「這題不抽的組」）：去掉 fieldset 的預設外框，標題和其他欄位一樣 */
+.editor fieldset.field {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+.editor fieldset.field > legend {
+  padding: 0;
+  margin-block-end: var(--s-2);
 }
 
 /* 知識王編輯器：點已有的主題直接填入 */
@@ -845,6 +864,16 @@
 }
 
 .timeline-card[data-status="current"] .timeline-topic {
+  color: inherit;
+}
+
+/* 測試題、不抽的組：題目下面一行小字 */
+.timeline-flags {
+  display: block;
+  color: var(--color-signal);
+}
+
+.timeline-card[data-status="current"] .timeline-flags {
   color: inherit;
 }
 

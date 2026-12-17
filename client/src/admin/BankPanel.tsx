@@ -10,6 +10,21 @@ export interface BankItem {
   image?: string;
   title: string;
   sub: string;
+  /** 題目後面的小標籤（測試題、排除的組） */
+  tags?: string[];
+}
+
+/** 題目編輯器：測試題（流程照常，但不計分） */
+export function PracticeField({ checked, onChange }: { checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="field">
+      <label className="check">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        測試題（不計分）
+      </label>
+      <span className="hint">流程照常（抽組、抽人、作答、揭曉），但分數不加進總分，也不算上台次數。遊戲中也可以改，總分會馬上重算。</span>
+    </div>
+  );
 }
 
 const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
@@ -28,7 +43,7 @@ export interface BankTopics {
 /**
  * 題庫 + 出題設定合在一起：
  * - 大廳：勾選「出這題」= 本場會出；取消 = 隱藏（題目還在題庫，只是不出）；▲▼ 調整出題順序。
- * - 遊戲中、總結算：依本場出題順序列出，不能改設定。
+ * - 遊戲中、總結算：依本場出題順序列出，不能改出題設定，但可以編輯、刪除題目（出過的題目不能刪）。
  *
  * 伺服器的出題設定 plan.ids 空陣列代表「整個題庫依題庫順序」，
  * 這裡把它當成「全部都出」顯示；一旦隱藏或排序過，就改存完整的 id 清單。
@@ -60,7 +75,6 @@ export function BankPanel({
   const planCount = quiz ? view.quizPlanCount : view.planCount;
   const playlist = quiz ? view.quizList : view.playlist;
   const lobby = view.phase === "lobby";
-  const inGame = !lobby && view.phase !== "final";
   const [expanded, setExpanded] = useState(lobby || items.length === 0);
   /** 收起來的主題（只影響這台電腦的顯示） */
   const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
@@ -185,7 +199,7 @@ export function BankPanel({
   function row(id: string, i: number, hidden: boolean): ReactNode {
     const q = byId.get(id)!;
     const order = lobby ? (hidden ? null : i + 1) : playlist.indexOf(id) + 1 || null;
-    const locked = inGame && playlist.includes(id);
+    const inList = !lobby && playlist.includes(id);
     const lastShown = !hidden && shownIds.length === 1;
     return (
       <li key={id} className={`${hidden || (!lobby && !order) ? "dim" : ""} ${q.image ? "" : "no-img"}`}>
@@ -195,9 +209,18 @@ export function BankPanel({
           <strong>
             <MathText text={q.title} />
           </strong>
+          {q.tags && q.tags.length > 0 && (
+            <span className="bank-tags">
+              {q.tags.map((t) => (
+                <span key={t} className="tag">
+                  {t}
+                </span>
+              ))}
+            </span>
+          )}
           <span className="hint">
             <MathText text={q.sub} />
-            {locked && "，本場使用中"}
+            {inList && "，本場使用中"}
             {!lobby && !order && "，本場不出"}
           </span>
         </div>
@@ -235,10 +258,10 @@ export function BankPanel({
               </button>
             </>
           )}
-          <button className="secondary small" disabled={locked} onClick={() => onEdit(id)}>
+          <button className="secondary small" onClick={() => onEdit(id)}>
             編輯
           </button>
-          <button className="danger small" disabled={locked} onClick={() => onDelete(id)}>
+          <button className="danger small" onClick={() => onDelete(id)}>
             刪除
           </button>
         </div>

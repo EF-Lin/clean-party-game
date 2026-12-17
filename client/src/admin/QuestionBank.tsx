@@ -4,7 +4,7 @@ import type { AdminView, Question } from "../../../shared/types.ts";
 import { FloorMap } from "../components/FloorMap.tsx";
 import type { Act } from "./AdminApp.tsx";
 import { useConfirm } from "./ConfirmDialog.tsx";
-import { BankPanel, newQuestionId } from "./BankPanel.tsx";
+import { BankPanel, PracticeField, newQuestionId } from "./BankPanel.tsx";
 import { isDirty, useUnsavedGuard } from "./useUnsaved.tsx";
 
 const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
@@ -44,6 +44,7 @@ export function QuestionBank({ view, act, password }: { view: AdminView; act: Ac
         image: q.image,
         title: q.answerName,
         sub: `${q.floor} · ${q.timeLimit ?? TIMING.defaultTimeLimit} 秒`,
+        tags: q.practice ? ["測試題"] : [],
       }))}
       onAdd={() => setEditing({})}
       onEdit={(id) => setEditing(view.bank.find((q) => q.id === id) ?? null)}
@@ -52,7 +53,7 @@ export function QuestionBank({ view, act, password }: { view: AdminView; act: Ac
         if (!q) return;
         const ok = await confirm({
           title: `刪除「${q.answerName}」？`,
-          body: <p>題目和照片會一起刪除，不能復原。只是這場不想出的話，取消勾選「出這題」就好。</p>,
+          body: <p>題目和照片會一起刪除，不能復原。{view.phase === "lobby" ? "只是這場不想出的話，取消勾選「出這題」就好。" : "只是這場不想出的話，在時間軸上隱藏或移除就好。"}</p>,
           ok: "刪除",
           danger: true,
         });
@@ -185,6 +186,8 @@ function QuestionEditor({
           onChange={(e) => setQ({ ...q, note: e.target.value })}
         />
       </label>
+
+      <PracticeField checked={!!q.practice} onChange={(practice) => setQ({ ...q, practice })} />
 
       {error && <p className="error">{error}</p>}
       {tried && missing.length > 0 && <p className="error">還沒填：{missing.join("、")}</p>}

@@ -32,6 +32,7 @@ export function normalizeQuestion(raw: unknown): Question | string {
     answerName: answerName.slice(0, 60),
     timeLimit,
     ...(note ? { note: note.slice(0, 300) } : {}),
+    ...(q.practice === true ? { practice: true } : {}),
   };
 }
 

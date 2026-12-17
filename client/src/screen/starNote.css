@@ -63,3 +63,17 @@
     transform: translateY(1em) rotate(-4deg);
   }
 }
+
+/* 手機版（PlayerCredits.tsx）：投影版以投影字級為準，手機縮回內文大小、撐滿寬度。
+ * QR code 兩側要留空給右上角的紅星，星星壓到定位角會掃不到。 */
+.player-star .star-note {
+  width: 100%;
+  font-size: var(--fs-body);
+}
+.player-star .star-note-qr {
+  width: min(100% - 5em, 13em);
+}
+.player-star .star-note-star {
+  right: 0;
+  font-size: 1.8em;
+}

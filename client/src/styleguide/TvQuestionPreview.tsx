@@ -4,10 +4,12 @@ import { playSound } from "../screen/sound.ts";
 import { DemoResults, demoReps } from "./QuizRevealPreview.tsx";
 import { TvStage } from "../screen/QuizTelevision.tsx";
 import { AnswerBoard } from "../screen/QuizAnswer.tsx";
+import S from "../content/screen.json";
 
 const questions = [
   { text: "下圖中透明、呈六角柱狀的礦物是什麼？", picture: true, seconds: 15, answer: "石英", explanation: "石英晶體常呈六角柱狀，透明無色的石英也稱水晶。" },
   { text: "岩漿在地表冷卻凝固後，形成的岩石屬於哪一大類？", picture: false, seconds: 10, answer: "火成岩", explanation: "岩漿冷卻會形成火成岩。在地表快速冷卻形成的類型也叫噴出岩。" },
+  { text: "下圖的礦物遇到稀鹽酸會冒泡，它是什麼？", picture: true, explanationPicture: true, seconds: 15, answer: "方解石", explanation: "方解石是碳酸鈣，遇酸會產生二氧化碳氣泡。" },
 ];
 
 export function TvQuestionPreview() {
@@ -22,6 +24,9 @@ export function TvQuestionPreview() {
   const revealed = reveal !== 0;
   const reps = showAll ? demoReps : [demoReps[0], demoReps[2]];
   const urgent = left !== null && left >= 1 && left <= 5;
+  const [practice, setPractice] = useState(false);
+  // 揭曉後有解說圖片時換成解說圖片（實際畫面是 /images/ 的照片，這裡用像素圖示代替）
+  const explaining = revealed && "explanationPicture" in question;
 
   useEffect(() => {
     if (deadline === null) return;
@@ -48,9 +53,12 @@ export function TvQuestionPreview() {
   }
 
   return <main className="quiz-tv-preview" data-urgent={urgent} data-ended={ended && !revealed} data-revealed={revealed}>
+    {practice && <p className="practice-badge">{S.practice}</p>}
     <nav><a href="/styleguide?preview=crystal">‹ 水晶球抽代表</a>　<a href="/styleguide?preview=arcade-standings">復古街機排行榜 ›</a></nav>
     <TvStage number={questionIndex + 1} total={questions.length} text={question.text}
-      picture={question.picture ? <div className="quiz-tv-picture" role="img" aria-label="六角柱狀晶體示意圖"><span className="quiz-tv-rock" /><PixelIcon name="quartz" /></div> : undefined}
+      picture={explaining
+        ? <div key="explanation" className="quiz-tv-picture" role="img" aria-label="解說圖片示意：酸液與方解石"><span className="quiz-tv-rock" /><PixelIcon name="acid" /></div>
+        : question.picture ? <div className="quiz-tv-picture" role="img" aria-label="晶體示意圖"><span className="quiz-tv-rock" /><PixelIcon name={questionIndex === 2 ? "calcite" : "quartz"} /></div> : undefined}
       reps={reps} left={left} seconds={question.seconds} ended={ended} revealed={revealed}
       board={revealed ? <AnswerBoard key={reveal} answer={question.answer} explanation={question.explanation} /> : null}
       results={revealed ? <DemoResults key={reveal} reps={reps} questionIndex={questionIndex} answer={question.answer} /> : null} />
@@ -59,7 +67,8 @@ export function TvQuestionPreview() {
         reset();
         setQuestionIndex(Number(event.target.value));
         playSound("tvPower");
-      }}><option value="0">附圖題</option><option value="1">純文字題</option></select></label>
+      }}><option value="0">附圖題</option><option value="1">純文字題</option><option value="2">附解說圖題</option></select></label>
+      <label><input type="checkbox" checked={practice} onChange={event => setPractice(event.target.checked)} /> 測試題標籤</label>
       <label>示範組別 <select value={showAll ? "all" : "two"} disabled={deadline !== null} onChange={event => {
         reset();
         setShowAll(event.target.value === "all");

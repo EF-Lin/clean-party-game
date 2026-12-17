@@ -3,7 +3,7 @@
  * 新增狀態欄位時：在 Persisted 加欄位，並在 loadPersisted 的兩個分支（接續舊存檔、開新的一場）都給值；
  * 新遊戲要清掉的欄位，另外加到 game.ts 的 resetGame()。
  */
-import { GROUPS, QUIZ, type GroupId } from "../shared/config.ts";
+import { GROUPS, QUIZ, TIMING, type GroupId } from "../shared/config.ts";
 import type { MapPoint } from "../shared/scoring.ts";
 import type {
   DrawResult,
@@ -78,6 +78,8 @@ export interface Persisted {
   finalRevealed: number;
   /** 總結算的片尾播到哪一段 */
   finalScene: FinalScene;
+  /** 片尾 Star 停幾秒後自動回到排行榜（0 = 一直停著；新遊戲不會清掉） */
+  starSeconds: number;
   /** 知識王出題設定（新遊戲不會清掉） */
   quizPlan: QuestionPlan;
   /** 知識王抽組設定（新遊戲不會清掉） */
@@ -129,6 +131,11 @@ export const UNDO_LIMIT = 30;
 const DEFAULT_QUIZ_PICK: QuizPick = { groups: GROUPS.map((g) => g.id), count: QUIZ.groupsPerQuestion };
 
 /** 舊存檔的片尾段落：已刪除的 table（結算表）接到它的下一段 roll；不認得的值回到名次揭曉 */
+/** 片尾 Star 的停留秒數：0–600 的整數，其他值用預設 */
+export function normalizeStarSeconds(raw: unknown): number {
+  return typeof raw === "number" && Number.isInteger(raw) && raw >= 0 && raw <= 600 ? raw : TIMING.starSeconds;
+}
+
 function normalizeFinalScene(raw: unknown): FinalScene {
   if (raw === "table") return "roll";
   return (FINAL_SCENES as readonly unknown[]).includes(raw) ? (raw as FinalScene) : "standings";
@@ -165,6 +172,7 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       unbound: saved.unbound ?? [],
       finalRevealed: saved.finalRevealed ?? 0,
       finalScene: normalizeFinalScene(saved.finalScene),
+      starSeconds: normalizeStarSeconds(saved.starSeconds),
       quizList: saved.quizList ?? [],
       quizPlan: saved.quizPlan ?? { ids: [], shuffle: false, count: null },
       quizPick: saved.quizPick ?? DEFAULT_QUIZ_PICK,
@@ -215,6 +223,7 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       unbound: [],
       finalRevealed: 0,
       finalScene: "standings",
+      starSeconds: TIMING.starSeconds,
       quizList: [],
       quizPlan: { ids: [], shuffle: false, count: null },
       quizPick: DEFAULT_QUIZ_PICK,

@@ -22,6 +22,16 @@
   z-index: 1;
 }
 
+/* 測試題：頂列下方一條提示 */
+.practice-strip {
+  margin: 0;
+  padding: var(--s-1) var(--s-4);
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+  font-size: var(--fs-small);
+  text-align: center;
+}
+
 /* 頂列在 320px 也排成一行：組別、題號不換行，名字太長就用「…」 */
 .me-bar > span {
   white-space: nowrap;
@@ -432,6 +442,49 @@
 .final-wait {
   color: var(--color-signal);
   animation: blink 1.2s steps(2) infinite;
+}
+
+/* 片尾跟著投影換段（PlayerCredits.tsx）：製作名單直接列出來，專案 QR code 用投影的同一頁筆記本 */
+.player-credits {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-5);
+  padding: var(--s-6) var(--s-4);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.player-roll h2 {
+  margin: 0;
+  font-weight: normal;
+  font-size: var(--fs-heading);
+  color: var(--color-signal);
+}
+
+.player-roll h3 {
+  margin: 0 0 var(--s-1);
+  font-weight: normal;
+  font-size: var(--fs-small);
+  color: var(--color-paper-dim);
+}
+
+.player-roll p {
+  margin: 0;
+  font-size: var(--fs-big);
+}
+
+.player-roll .geo-roll-thanks {
+  color: var(--color-signal);
+}
+
+/* 手機版筆記本的尺寸寫在 starNote.css（那個檔案不在 layer 裡，寫在這裡會被蓋掉） */
+.star-note-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: var(--s-2);
+  text-decoration: none;
 }
 
 /* ───────── 橫拿手機作答：地圖在左、倒數／樓層／送出在右 ───────── */

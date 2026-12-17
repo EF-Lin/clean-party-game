@@ -1652,3 +1652,20 @@
     scale: 1 0;
   }
 }
+
+/* 測試題：畫面上方正中間的小標籤，疊在畫面上不推擠版面；冰封畫面會蓋過它 */
+.practice-badge {
+  position: fixed;
+  top: var(--s-2);
+  left: 50%;
+  translate: -50% 0;
+  z-index: 5;
+  margin: 0;
+  padding: var(--s-1) var(--s-4);
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+  box-shadow: var(--edge);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+  pointer-events: none;
+}

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { GROUPS } from "../../../shared/config.ts";
 import type { AdminView, Interlude, Stage, TimelineItem } from "../../../shared/types.ts";
 import { MathText } from "../components/MathText.tsx";
 import type { Act } from "./AdminApp.tsx";
@@ -19,7 +20,7 @@ const STATUS_LABEL: Record<TimelineItem["status"], string> = {
   voided: "作廢",
   upcoming: "",
   skipped: "跳過",
-  omitted: "不出",
+  omitted: "隱藏",
 };
 
 const STAGE_LABEL: Record<Stage, string> = { quiz: "酒精知識王", explore: "地質探勘" };
@@ -31,7 +32,7 @@ const movable = (it: TimelineItem) => it.status === "upcoming" || it.status === 
  * 時間軸：兩個階段的每一題排成一排，中場是可以拖的一張卡。
  * - 筆電：橫向捲動，拖拉卡片調整還沒出的題目順序（只能在同一階段裡），中場卡拖到哪一題前面就排在那裡。
  * - 手機：直的清單，用 ▲▼ 排順序。
- * 點一張卡會在下方出現它能做的事（跳到這裡、重玩、不出、中場排在這題前）。
+ * 點一張卡會在下方出現它能做的事（跳到這裡、重玩、隱藏、移除、中場排在這題前）。
  */
 export function Timeline({ view, act }: { view: AdminView; act: Act }) {
   const confirm = useConfirm();
@@ -180,6 +181,13 @@ export function Timeline({ view, act }: { view: AdminView; act: Act }) {
           <span className="timeline-title">
             {it.topic && <span className="timeline-topic">{it.topic}</span>}
             <MathText text={it.title} />
+            {(it.practice || it.exclude) && (
+              <span className="timeline-flags">
+                {it.practice && "測試題"}
+                {it.practice && it.exclude && "・"}
+                {it.exclude && `不抽 ${GROUPS.filter((g) => it.exclude!.includes(g.id)).map((g) => g.name).join("、")}`}
+              </span>
+            )}
           </span>
         </button>
         {canDrag && (
@@ -274,7 +282,31 @@ export function Timeline({ view, act }: { view: AdminView; act: Act }) {
               className="secondary"
               onClick={() => void act("setOmitted", { key: sel.pos, on: sel.status !== "omitted" })}
             >
-              {sel.status === "omitted" ? "恢復出這題" : "這場不出"}
+              {sel.status === "omitted" ? "恢復出這題" : "隱藏（跳過）"}
+            </button>
+          )}
+          {movable(sel) && (
+            <button
+              className="danger"
+              onClick={async () => {
+                const ok = await confirm({
+                  title: `移除${STAGE_LABEL[sel.stage]}第 ${sel.number} 題？`,
+                  body: (
+                    <>
+                      <p>這題會從本場的題目移除，後面的題號往前補；出題設定也會改成不出這題。</p>
+                      <p className="hint">題目還留在題庫裡。只是先跳過、之後可能再出的話，用「隱藏」就好。退回上一步的紀錄會清掉。</p>
+                    </>
+                  ),
+                  ok: "移除",
+                  danger: true,
+                });
+                if (ok) {
+                  setSelected(null);
+                  void act("removeFromGame", { key: sel.pos });
+                }
+              }}
+            >
+              移除
             </button>
           )}
           {movable(sel) && breakMovable && (

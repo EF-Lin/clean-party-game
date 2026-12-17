@@ -20,8 +20,10 @@ textarea {
  * 狀態：滑鼠移上去變亮一階；按下去往右下移一格、影子消失、暗邊換到上緣；
  *       停用、處理中（aria-busy）的樣子在 states.css，一定會蓋過各畫面的樣式。
  * 種類：預設（黃）、.secondary（藍灰）、.danger（紅）；大小：.small、.big
+ * 長得像按鈕的連結用 a.button-link（例如片尾手機版的專案連結）。
  */
-button {
+button,
+a.button-link {
   --btn-bg: var(--color-signal);
   --btn-bg-hover: var(--color-signal-hi);
   --btn-fg: var(--color-on-signal);
@@ -44,12 +46,14 @@ button {
 }
 
 @media (hover: hover) {
-  button:hover:not(:disabled) {
+  button:hover:not(:disabled),
+  a.button-link:hover {
     background: var(--btn-bg-hover);
   }
 }
 
-button:active:not(:disabled) {
+button:active:not(:disabled),
+a.button-link:active {
   translate: var(--px) var(--px);
   box-shadow:
     var(--edge),

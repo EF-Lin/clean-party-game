@@ -27,6 +27,9 @@ import { FreezeOverlay } from "../components/freeze/FreezeOverlay.tsx";
 import S from "../content/screen.json";
 import { fill, Rich } from "../content/text.tsx";
 
+/** 顯示「測試題」標籤的階段 */
+const PRACTICE_PHASES: readonly ScreenView["phase"][] = ["draw", "question", "locked", "reveal", "leaderboard"];
+
 /** 投影畫面：只顯示，不能操作 */
 export function ScreenApp() {
   const { status, state: raw, clockOffset, snapshotConnection } = useGame<ScreenView>("screen");
@@ -84,6 +87,8 @@ export function ScreenApp() {
       {body}
       {/* 地質主題的 RPG 元素（老胡、轉場、營地等）；知識王階段不畫 */}
       <GeoLayer view={state} />
+      {/* 測試題：畫面上方的小標籤（插播時 withInterlude 已把階段換掉，不會顯示） */}
+      {state?.practice && PRACTICE_PHASES.includes(state.phase) && <p className="practice-badge">{S.practice}</p>}
       {/* 階段交接與知識王換畫面的緞帶 */}
       <StageTransition view={state} connection={snapshotConnection} />
       {/* 冰封畫面蓋在老胡和轉場上面；斷線提示仍在最上層 */}

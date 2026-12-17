@@ -1,6 +1,7 @@
 /**
  * 管理畫面：本題（正解地圖、黑板模式輸入）、本題抽籤結果（重抽）、已出過的題目、進階操作。
  */
+import { useState } from "react";
 import { GROUPS } from "../../../shared/config.ts";
 import type { AdminView, TunnelStatus } from "../../../shared/types.ts";
 import { joinUrl } from "../connection.ts";
@@ -160,6 +161,36 @@ function PlayedTable({ view, act }: { view: AdminView; act: Act }) {
 
 // ───────── 進階：不常用或危險的操作（預設摺起來） ─────────
 
+/** 片尾 Star 停幾秒後回到排行榜；輸入完（離開欄位或按 Enter）才送出 */
+function StarSeconds({ view, act }: { view: AdminView; act: Act }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => {
+    if (draft === null) return;
+    const sec = Number(draft);
+    if (draft !== "" && Number.isInteger(sec) && sec !== view.starSeconds) act("setStarSeconds", { sec });
+    setDraft(null);
+  };
+  return (
+    <>
+      <label className="check">
+        專案 QR code（Star）停
+        <input
+          type="number"
+          min={0}
+          max={600}
+          className="narrow"
+          value={draft ?? view.starSeconds}
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => e.key === "Enter" && commit()}
+        />
+        秒後回到排行榜
+      </label>
+      <p className="hint">投影和手機一起切回；填 0 就一直停著。正在播 Star 時修改，會從現在重新計時。</p>
+    </>
+  );
+}
+
 export function AdvancedPanel({ view, act }: { view: AdminView; act: Act }) {
   const confirm = useConfirm();
   const voided = view.played.filter((p) => p.voided).length;
@@ -168,7 +199,7 @@ export function AdvancedPanel({ view, act }: { view: AdminView; act: Act }) {
       <summary>
         <h3>進階</h3>
         <span className="hint">
-          已出過的題目（{view.played.length} 題{voided > 0 ? `，作廢 ${voided} 題` : ""}）、玩家網址、新遊戲
+          已出過的題目（{view.played.length} 題{voided > 0 ? `，作廢 ${voided} 題` : ""}）、玩家網址、片尾、新遊戲
         </span>
       </summary>
       <h4>已出過的題目</h4>
@@ -176,6 +207,8 @@ export function AdvancedPanel({ view, act }: { view: AdminView; act: Act }) {
       <h4>玩家網址</h4>
       <p className="hint">{joinUrl(view.join)}</p>
       {TUNNEL_TEXT[view.join.tunnel] && <p className="hint">{TUNNEL_TEXT[view.join.tunnel]}</p>}
+      <h4>片尾</h4>
+      <StarSeconds view={view} act={act} />
       <h4>新遊戲</h4>
       <button
         className="danger"

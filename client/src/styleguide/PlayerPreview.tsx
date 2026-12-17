@@ -8,6 +8,7 @@ import { Stereonet } from "../components/Stereonet.tsx";
 import { Clinometer, FieldTitle, GeoGuide, Gear } from "../geologist/PlayerGeo.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
+import { PlayerRoll, PlayerStar } from "../player/PlayerCredits.tsx";
 
 /**
  * 手機畫面預覽（/styleguide?preview=player）：用假資料把玩家畫面的幾個階段排出來，
@@ -15,7 +16,7 @@ import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
  * 玩家畫面的元件沒有對外公開，這裡照 PlayerApp.tsx 的排版（同樣的 class）簡化重畫，
  * 真正的樣子以手機打開 / 為準。
  */
-type Step = "lobby" | "sent" | "reveal" | "draw" | "leaderboard" | "final";
+type Step = "lobby" | "sent" | "reveal" | "draw" | "leaderboard" | "final" | "roll" | "star";
 const STEPS: { id: Step; name: string }[] = [
   { id: "lobby", name: "大廳" },
   { id: "sent", name: "已送出" },
@@ -23,6 +24,8 @@ const STEPS: { id: Step; name: string }[] = [
   { id: "draw", name: "抽籤中" },
   { id: "leaderboard", name: "排行榜" },
   { id: "final", name: "總結算" },
+  { id: "roll", name: "片尾：製作名單" },
+  { id: "star", name: "片尾：Star" },
 ];
 
 /** 揭曉時要預覽的幾種結果 */
@@ -39,7 +42,7 @@ const OUTCOMES = [
 const ANSWER: MapPoint = { floor: "2F", x: 0.55, y: 0.45 };
 
 function fakeView(step: Step, outcome: (typeof OUTCOMES)[number]): PlayerView {
-  const phase = step === "sent" ? "question" : step;
+  const phase = step === "sent" ? "question" : step === "roll" || step === "star" ? "final" : step;
   const guess: MapPoint | null = outcome.floor ? { floor: outcome.floor, x: 0.48, y: 0.5 } : null;
   return {
     serverNow: Date.now(),
@@ -52,6 +55,7 @@ function fakeView(step: Step, outcome: (typeof OUTCOMES)[number]): PlayerView {
     qTotal: 10,
     deadline: null,
     timeLimit: 30,
+    practice: false,
     reveal: step === "reveal" ? { answer: ANSWER, answerName: "二樓地質陳列室", best: [] } : null,
     draws: [],
     standings: GROUPS.map((g, i) => ({ group: g.id, total: 12000 - i * 1500, rank: i + 1 })),
@@ -156,6 +160,13 @@ export function PlayerPreview() {
         </main>
       );
       break;
+    // 片尾這兩段直接用玩家畫面的元件
+    case "roll":
+      body = <PlayerRoll />;
+      break;
+    case "star":
+      body = <PlayerStar />;
+      break;
   }
 
   return (
@@ -164,7 +175,7 @@ export function PlayerPreview() {
         <header className="me-bar">
           <span>{me.name}</span>
           <span style={{ color: groupColor(me.group) }}>{groupName(me.group)}</span>
-          {view.qIndex >= 0 && step !== "final" && (
+          {view.qIndex >= 0 && !["final", "roll", "star"].includes(step) && (
             <span>
               第 {view.qIndex + 1}/{view.qTotal} 題
             </span>

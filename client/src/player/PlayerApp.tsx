@@ -20,6 +20,7 @@ import P from "../content/player.json";
 import { fill, Rich } from "../content/text.tsx";
 import { FreezeOverlay } from "../components/freeze/FreezeOverlay.tsx";
 import { MathText } from "../components/MathText.tsx";
+import { PlayerRoll, PlayerStar } from "./PlayerCredits.tsx";
 
 /**
  * 抽籤結果在「抽出時間 + 抽籤動畫長度 + 這段緩衝」之後才在手機公布。
@@ -33,6 +34,8 @@ const NUDGE_SECONDS = 10;
 const WARN_SECONDS = 5;
 /** 放過一次圖釘就記住，之後的題目把操作說明縮短 */
 const MAP_HINT_KEY = "map-hint-seen";
+/** 顯示「測試題」提示的階段 */
+const PRACTICE_PHASES: readonly PlayerView["phase"][] = ["draw", "question", "locked", "reveal", "leaderboard"];
 
 /** 玩家（手機）畫面 */
 export function PlayerApp() {
@@ -370,6 +373,7 @@ function Game({ socket, view, clockOffset, online, snapshotConnection }: {
     ? mine?.seq ?? null : null;
   usePlayerFeedback(view, online, snapshotConnection, groups.includes(me.group), pickedSeq);
   const header = (
+    <>
     <header className="me-bar">
       <span>{me.name}</span>
       <span style={{ color: groupColor(me.group) }}>{groupName(me.group)}</span>
@@ -383,6 +387,9 @@ function Game({ socket, view, clockOffset, online, snapshotConnection }: {
       )}
       <Gear view={view} />
     </header>
+    {/* 測試題：頂列下方一條提示（伺服器只在出題到排行榜之間送 practice） */}
+    {view.practice && PRACTICE_PHASES.includes(view.phase) && <p className="practice-strip">{P.practice}</p>}
+    </>
   );
 
   let body: React.ReactNode;
@@ -473,7 +480,15 @@ function Game({ socket, view, clockOffset, online, snapshotConnection }: {
       );
       break;
     case "final":
-      body = <FinalResult view={view} />;
+      // 片尾跟著投影換段；退休動畫那一段手機仍顯示最終結果
+      body =
+        view.finalScene === "roll" ? (
+          <PlayerRoll />
+        ) : view.finalScene === "star" ? (
+          <PlayerStar />
+        ) : (
+          <FinalResult view={view} />
+        );
       break;
   }
 

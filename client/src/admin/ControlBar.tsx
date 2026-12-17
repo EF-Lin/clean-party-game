@@ -192,7 +192,11 @@ function nextHint(v: AdminView): string | null {
       return "休息時間：投影顯示營地和 QR code，還沒加入的人可以先掃碼。準備好再按";
     case "final": {
       const f = nextFinal(v);
-      return f ? `還剩 ${f.left} 組沒揭曉` : FINAL_HINT[v.finalScene];
+      if (f) return `還剩 ${f.left} 組沒揭曉`;
+      if (v.finalScene === "star" && v.starSeconds > 0) {
+        return `片尾播完了；${v.starSeconds} 秒後投影和手機自動回到排行榜（秒數在「進階」改）`;
+      }
+      return FINAL_HINT[v.finalScene];
     }
   }
 }

@@ -7,8 +7,9 @@ import "./starNote.css";
 /**
  * 片尾最後一段：野外筆記本的一頁，用鉛筆畫上專案 repo 的 QR code，請大家給個 Star。
  * 文字與網址在 credits.local.json 的 star 段設定（見 ../geologist/credits.ts）；url 留空就不畫 QR code。
+ * linkText：手機版用，網址底下多一個可以直接點開的連結（自己的手機掃不到自己螢幕上的 QR code）。
  */
-export function StarNote() {
+export function StarNote({ linkText }: { linkText?: string } = {}) {
   const { title, url, note } = CREDIT_STAR;
   return (
     <section className="field-notebook star-note" aria-label={title || "專案 QR code"}>
@@ -20,6 +21,11 @@ export function StarNote() {
       <div className="star-note-body">
         {url && <PencilQr url={url} />}
         {url && <p className="star-note-url">{url.replace(/^https?:\/\//, "")}</p>}
+        {url && linkText && (
+          <a className="button-link star-note-link" href={url} target="_blank" rel="noopener noreferrer">
+            {linkText}
+          </a>
+        )}
         <span className="star-note-star" aria-hidden="true">★</span>
       </div>
     </section>

@@ -63,6 +63,8 @@ export class Game {
   /** token → 最後一次離線的時間 */
   private lastSeen = new Map<string, number>();
   private lockTimer: NodeJS.Timeout | null = null;
+  /** 片尾 Star 停滿秒數後回到排行榜的計時（伺服器重開後從頭計） */
+  private starTimer: NodeJS.Timeout | null = null;
   /** 退回上一步用的快照（只放記憶體：伺服器重開後就不能退回重開前的步驟） */
   private undoStack: string[] = [];
   /** 連線中的投影畫面數 */
@@ -81,6 +83,7 @@ export class Game {
     const { state, resumed } = loadPersisted(roster);
     this.s = state;
     if (resumed) this.scheduleLock();
+    this.scheduleStarReturn();
   }
 
   // ───────── 內部工具 ─────────
@@ -93,7 +96,50 @@ export class Game {
   /** 流程推進（主持人按鈕的防重送依據） */
   private stepped() {
     this.s.rev++;
+    this.scheduleStarReturn();
     this.changed();
+  }
+
+  /** 投影現在是否停在片尾 Star（片尾播到這段，或插播 Star） */
+  private get showingStar() {
+    const it = this.s.interlude;
+    if (it) return it.kind === "star";
+    return this.s.phase === "final" && this.s.finalScene === "star";
+  }
+
+  /**
+   * Star 出現時開始計時，停滿主持人設定的秒數後回到排行榜：
+   * 片尾的 Star 退回名次表（再按下一步會重播製作名單），插播的 Star 結束插播。
+   * 已經在計時就不重新起算；離開 Star 就取消。
+   */
+  private scheduleStarReturn(restart = false) {
+    if (!this.showingStar || this.s.starSeconds <= 0) {
+      if (this.starTimer) clearTimeout(this.starTimer);
+      this.starTimer = null;
+      return;
+    }
+    if (this.starTimer && !restart) return;
+    if (this.starTimer) clearTimeout(this.starTimer);
+    this.starTimer = setTimeout(() => {
+      this.starTimer = null;
+      // 冰封中不自動換頁，解除冰封後留給主持人操作
+      if (!this.showingStar || this.frozen) return;
+      if (this.s.interlude) this.leaveInterlude();
+      else this.s.finalScene = "standings";
+      this.stepped();
+    }, this.s.starSeconds * 1000);
+  }
+
+  /** 主持人：片尾 Star 停幾秒後回到排行榜（0 = 一直停著） */
+  setStarSeconds(sec: unknown): ActionResult {
+    if (typeof sec !== "number" || !Number.isInteger(sec) || sec < 0 || sec > 600) {
+      return fail("秒數要是 0 到 600 的整數");
+    }
+    this.s.starSeconds = sec;
+    // 正在播 Star：從現在起重新計
+    this.scheduleStarReturn(true);
+    this.changed();
+    return OK;
   }
 
   /** 兩個階段合起來的總題數 */
@@ -127,6 +173,16 @@ export class Game {
     if (key < 0 || this.stageOf(key) !== "quiz") return null;
     const id = this.s.quizList[key];
     return id ? (this.quizBank.find((q) => q.id === id) ?? null) : null;
+  }
+
+  /** 某個題目編號是不是測試題（題庫隨時可改，所以每次都從題庫查） */
+  private isPractice(key: number): boolean {
+    return !!(this.quizAt(key) ?? this.questionAt(key))?.practice;
+  }
+
+  /** 這題不計分：作廢或測試題 */
+  private noScore(key: number): boolean {
+    return this.s.voided.includes(key) || this.isPractice(key);
   }
 
   private get timeLimit(): number {
@@ -250,14 +306,21 @@ export class Game {
     for (const [k, groups] of Object.entries(this.s.quizGroups)) {
       // 出過的題目（題目順序可以跳，所以不看編號大小）；目前這題看參數
       if (Number(k) === this.s.qIndex && !includeCurrent) continue;
+      // 測試題不算上台次數
+      if (this.isPractice(Number(k))) continue;
       for (const g of groups) out[g] = (out[g] ?? 0) + 1;
     }
     return out;
   }
 
-  /** 知識王：依抽組設定抽出這題上台的組（上台次數少的優先，同次數隨機） */
+  /**
+   * 知識王：依抽組設定抽出這題上台的組（上台次數少的優先，同次數隨機）。
+   * 這題有排除的組時，從抽組設定的組別扣掉再抽；扣完沒有組可抽時，改從所有沒被排除的組抽。
+   */
   private pickQuizGroups(): GroupId[] {
-    const eligible = this.s.quizPick.groups.filter(isGroup);
+    const exclude = this.quizAt(this.s.qIndex)?.exclude ?? [];
+    let eligible = this.s.quizPick.groups.filter(isGroup).filter((g) => !exclude.includes(g));
+    if (eligible.length === 0) eligible = GROUPS.map((g) => g.id as GroupId).filter((g) => !exclude.includes(g));
     const count = Math.max(1, Math.min(this.s.quizPick.count, eligible.length));
     const seen = this.quizAppearances();
     const shuffled = [...eligible];
@@ -338,7 +401,7 @@ export class Game {
       // 知識王：同一場盡量不抽到已經上過台的人；全組都上過了才重新輪
       const used = new Set<string>();
       for (const [k, list] of Object.entries(this.s.draws)) {
-        if (Number(k) !== this.s.qIndex && this.s.modes[Number(k)] === "quiz") {
+        if (Number(k) !== this.s.qIndex && this.s.modes[Number(k)] === "quiz" && !this.isPractice(Number(k))) {
           for (const d of list) if (d.winnerId) used.add(d.winnerId);
         }
       }
@@ -631,6 +694,68 @@ export class Game {
     ]);
     this.changed();
     return OK;
+  }
+
+  /**
+   * 時間軸：把還沒出過的題目從本場移除，出題設定也改成不出這題（題庫裡還在）。
+   * 和「隱藏」不同：隱藏只是這場先跳過，之後還能恢復。
+   */
+  removeFromGame(key: unknown): ActionResult {
+    if (this.s.phase === "lobby") return fail("遊戲開始後才能在時間軸上移除題目");
+    if (typeof key !== "number" || !Number.isInteger(key) || key < 0 || key >= this.totalCount) {
+      return fail("找不到這一題");
+    }
+    const id = this.idAt(key)!;
+    const blocked = this.dropFromGame(id);
+    if (blocked) return fail(blocked);
+    this.stepped();
+    return OK;
+  }
+
+  /**
+   * 把某題從本場的題目清單拿掉，並在出題設定裡改成不出；不在本場的題目只改出題設定。
+   * 出過的題目（有分數紀錄）不能拿掉，回傳原因；成功回傳 null（呼叫的人負責通知畫面）。
+   */
+  private dropFromGame(id: string): string | null {
+    const quiz = this.quizBank.some((q) => q.id === id);
+    const plan = quiz ? this.s.quizPlan : this.s.plan;
+    const bank: { id: string }[] = quiz ? this.quizBank : this.bank;
+    if (this.s.phase !== "lobby") {
+      const list = quiz ? this.s.quizList : this.s.playlist;
+      const i = list.indexOf(id);
+      if (i >= 0) {
+        const key = quiz ? i : this.s.quizList.length + i;
+        if (this.begun(key)) return "這題已經出過了（有分數紀錄），不能移除；不想算分可以改成測試題或作廢";
+        list.splice(i, 1);
+        this.shiftKeys(key);
+      }
+    }
+    this.s.omitted = this.s.omitted.filter((x) => x !== id);
+    // 出題設定：空陣列 = 整個題庫都出，要改成「除了這題以外全部」
+    const custom = plan.ids.some((x) => bank.some((q) => q.id === x));
+    plan.ids = (custom ? plan.ids : bank.map((q) => q.id)).filter((x) => x !== id);
+    return null;
+  }
+
+  /** 拿掉題目編號 key 之後，後面的題目編號全部往前移一號（各種用編號當 key 的紀錄都要跟著改） */
+  private shiftKeys(key: number) {
+    const shift = (k: number) => (k > key ? k - 1 : k);
+    const remap = <T>(rec: Record<number, T>): Record<number, T> =>
+      Object.fromEntries(Object.entries(rec).map(([k, v]) => [shift(Number(k)), v]));
+    this.s.answers = remap(this.s.answers);
+    this.s.draws = remap(this.s.draws);
+    this.s.board = remap(this.s.board);
+    this.s.modes = remap(this.s.modes);
+    this.s.quizGroups = remap(this.s.quizGroups);
+    this.s.quizJudge = remap(this.s.quizJudge);
+    this.s.quizNominees = remap(this.s.quizNominees);
+    this.s.voided = this.s.voided.map(shift);
+    this.s.qIndex = shift(this.s.qIndex);
+    if (this.s.breakAt !== null) this.s.breakAt = shift(this.s.breakAt);
+    // 退回上一步的快照是舊編號，不能再用
+    this.undoStack = [];
+    // 自動鎖定的計時記著舊的題目編號
+    this.scheduleLock();
   }
 
   /** 這場不出某一題（還沒出過的題目）；再呼叫一次 on=false 恢復 */
@@ -1057,10 +1182,6 @@ export class Game {
     return plan.count ? ids.slice(0, plan.count) : ids;
   }
 
-  private get inGame() {
-    return this.s.phase !== "lobby" && this.s.phase !== "final";
-  }
-
   setPlan(raw: unknown): ActionResult {
     if (this.s.phase !== "lobby") return fail("出題設定只能在大廳（遊戲開始前）修改");
     this.s.plan = this.parsePlan(raw, this.bank);
@@ -1096,16 +1217,17 @@ export class Game {
 
   /** 照片還有沒有被任何一題用到（兩個題庫都要看） */
   private imageInUse(image: string) {
-    return this.bank.some((x) => x.image === image) || this.quizBank.some((x) => x.image === image);
+    return (
+      this.bank.some((x) => x.image === image) ||
+      this.quizBank.some((x) => x.image === image || x.explanationImage === image)
+    );
   }
 
   /** 新增或修改一題 */
   saveQuestion(raw: unknown): ActionResult {
     const q = normalizeQuestion(raw);
     if (typeof q === "string") return fail(q);
-    if (this.inGame && this.s.playlist.includes(q.id)) {
-      return fail("這題在本場遊戲中，遊戲進行時不能修改");
-    }
+    // 遊戲中也可以改（包括正在出的題目）：畫面會馬上換成新內容
     const i = this.bank.findIndex((x) => x.id === q.id);
     if (i >= 0) {
       const oldImage = this.bank[i].image;
@@ -1122,9 +1244,8 @@ export class Game {
   deleteQuestion(id: unknown): ActionResult {
     const i = this.bank.findIndex((x) => x.id === id);
     if (i < 0) return fail("找不到這一題");
-    if (this.s.playlist.includes(this.bank[i].id) && this.s.phase !== "lobby") {
-      return fail("這題已經在本場遊戲中使用，請先開新遊戲再刪除");
-    }
+    const blocked = this.dropFromGame(this.bank[i].id);
+    if (blocked) return fail(blocked);
     const [removed] = this.bank.splice(i, 1);
     if (!this.imageInUse(removed.image)) deleteImage(removed.image);
     this.s.plan.ids = this.s.plan.ids.filter((x) => x !== removed.id);
@@ -1137,14 +1258,14 @@ export class Game {
   saveQuiz(raw: unknown): ActionResult {
     const q = normalizeQuiz(raw);
     if (typeof q === "string") return fail(q);
-    if (this.inGame && this.s.quizList.includes(q.id)) {
-      return fail("這題在本場遊戲中，遊戲進行時不能修改");
-    }
+    // 遊戲中也可以改（包括正在出的題目）：畫面會馬上換成新內容
     const i = this.quizBank.findIndex((x) => x.id === q.id);
     if (i >= 0) {
-      const oldImage = this.quizBank[i].image;
+      const old = this.quizBank[i];
       this.quizBank[i] = q;
-      if (oldImage && oldImage !== q.image && !this.imageInUse(oldImage)) deleteImage(oldImage);
+      for (const img of [old.image, old.explanationImage]) {
+        if (img && !this.imageInUse(img)) deleteImage(img);
+      }
     } else {
       this.quizBank.push(q);
     }
@@ -1156,11 +1277,12 @@ export class Game {
   deleteQuiz(id: unknown): ActionResult {
     const i = this.quizBank.findIndex((x) => x.id === id);
     if (i < 0) return fail("找不到這一題");
-    if (this.s.quizList.includes(this.quizBank[i].id) && this.s.phase !== "lobby") {
-      return fail("這題已經在本場遊戲中使用，請先開新遊戲再刪除");
-    }
+    const blocked = this.dropFromGame(this.quizBank[i].id);
+    if (blocked) return fail(blocked);
     const [removed] = this.quizBank.splice(i, 1);
-    if (removed.image && !this.imageInUse(removed.image)) deleteImage(removed.image);
+    for (const img of [removed.image, removed.explanationImage]) {
+      if (img && !this.imageInUse(img)) deleteImage(img);
+    }
     this.s.quizPlan.ids = this.s.quizPlan.ids.filter((x) => x !== removed.id);
     saveQuiz(this.quizBank);
     this.changed();
@@ -1244,7 +1366,7 @@ export class Game {
     const totals = GROUPS.map((g) => {
       let total = this.s.adjustments[g.id] ?? 0;
       for (const [qi, list] of Object.entries(this.s.draws)) {
-        if (this.s.voided.includes(Number(qi)) || Number(qi) === exclude) continue;
+        if (this.noScore(Number(qi)) || Number(qi) === exclude) continue;
         // 目前這題揭曉前不算分，免得抽人時分數提早送出
         if (Number(qi) === this.s.qIndex && !this.scoresOpen()) continue;
         for (const d of list) if (d.group === g.id) total += d.score;
@@ -1262,7 +1384,7 @@ export class Game {
     const out: Partial<Record<GroupId, number>> = {};
     const hidden = qIndex === this.s.qIndex && !this.scoresOpen();
     for (const d of this.s.draws[qIndex] ?? []) {
-      out[d.group] = this.s.voided.includes(qIndex) || hidden ? 0 : d.score;
+      out[d.group] = this.noScore(qIndex) || hidden ? 0 : d.score;
     }
     return out;
   }
@@ -1305,6 +1427,7 @@ export class Game {
       imageUrl: shown && q?.image ? `/images/${encodeURIComponent(q.image)}` : null,
       answer: rev && q ? q.answer : null,
       explanation: rev && q?.explanation ? q.explanation : null,
+      explanationImageUrl: rev && q?.explanationImage ? `/images/${encodeURIComponent(q.explanationImage)}` : null,
       topic: this.quizTopicInfo(),
     };
   }
@@ -1347,6 +1470,8 @@ export class Game {
           number: this.relIndex(k) + 1,
           title: title.length > 40 ? `${title.slice(0, 40)}…` : title,
           ...(quiz?.topic ? { topic: quiz.topic } : {}),
+          ...(this.isPractice(k) ? { practice: true } : {}),
+          ...(quiz?.exclude?.length ? { exclude: quiz.exclude } : {}),
           status,
         });
       }
@@ -1447,6 +1572,7 @@ export class Game {
       quiz: this.quizView(),
       deadline: this.s.deadline,
       timeLimit: this.timeLimit,
+      practice: !lobby && !pause && this.s.phase !== "final" && this.s.qIndex >= 0 && this.isPractice(this.s.qIndex),
       // 正解只在揭曉後送出
       reveal: showAnswer
         ? {
@@ -1531,6 +1657,7 @@ export class Game {
       rosterSkipped: this.rosterSkipped,
       adjustments: this.s.adjustments,
       boardMode: this.s.boardMode,
+      starSeconds: this.s.starSeconds,
       boardEntries: this.s.board[this.s.qIndex] ?? {},
       played: Object.keys(this.s.draws)
         .map(Number)

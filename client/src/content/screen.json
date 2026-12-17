@@ -3,6 +3,7 @@
     "quiz": "酒精知識王",
     "explore": "地質探勘"
   },
+  "practice": "測試題・不計分",
   "boot": {
     "connecting": "正在連線到遊戲伺服器…",
     "reconnecting": "重新連線中",
@@ -101,6 +102,7 @@
     "repsLabel": "本題上台代表",
     "waiting": "等待題目…",
     "pictureAlt": "題目附圖",
+    "explanationPictureAlt": "解說圖片",
     "answerLabel": "正確答案：{answer}",
     "answer": "正確答案",
     "resultsLabel": "本題各組結果",

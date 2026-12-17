@@ -13,26 +13,31 @@ export function Credits({ page }: { page: CreditsPage }) {
     <div className={`geo-credits geo-credits-${page}`}>
       {page === "roll" && (
         <div className="geo-roll" style={{ "--roll": `${ROLL_MS}ms` } as React.CSSProperties}>
-          {CREDIT_ROLL.map((block, i) =>
-            block.kind === "title" ? (
-              <h2 key={i}>{block.text}</h2>
-            ) : block.kind === "thanks" ? (
-              <p key={i} className="geo-roll-thanks">
-                {block.text}
-              </p>
-            ) : (
-              <section key={i}>
-                {block.role && <h3>{block.role}</h3>}
-                {block.names.map((name, j) => (
-                  <p key={j}>{name}</p>
-                ))}
-              </section>
-            ),
-          )}
+          <CreditRoll />
         </div>
       )}
       {page === "farewell" && <ProjectedFarewell />}
       {page === "star" && <StarNote />}
     </div>
+  );
+}
+
+/** 製作名單的各個區塊（投影捲動、手機靜態列出共用） */
+export function CreditRoll() {
+  return CREDIT_ROLL.map((block, i) =>
+    block.kind === "title" ? (
+      <h2 key={i}>{block.text}</h2>
+    ) : block.kind === "thanks" ? (
+      <p key={i} className="geo-roll-thanks">
+        {block.text}
+      </p>
+    ) : (
+      <section key={i}>
+        {block.role && <h3>{block.role}</h3>}
+        {block.names.map((name, j) => (
+          <p key={j}>{name}</p>
+        ))}
+      </section>
+    ),
   );
 }

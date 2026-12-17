@@ -53,6 +53,10 @@ export interface TimelineItem {
   title: string;
   /** 知識王的主題 */
   topic?: string;
+  /** 測試題（不計分） */
+  practice?: boolean;
+  /** 知識王：這題不抽的組 */
+  exclude?: GroupId[];
   status: TimelineStatus;
 }
 
@@ -96,6 +100,12 @@ export interface QuizQuestion {
   timeLimit?: number;
   /** 選填：主題（回合）；同一主題的題目連在一起出，沒填的歸在「未分類」 */
   topic?: string;
+  /** 選填：揭曉時和解說一起顯示的圖片（data/images/ 底下的檔名） */
+  explanationImage?: string;
+  /** 選填：這題不抽的組（從抽組設定的組別扣掉這些再抽） */
+  exclude?: GroupId[];
+  /** 選填：測試題（流程照常，但不計分、不算上台次數） */
+  practice?: boolean;
 }
 
 /** 知識王抽組設定：從哪些組裡抽、每題抽幾組（優先抽上台次數少的組） */
@@ -114,6 +124,8 @@ export interface QuizView {
   /** 揭曉後才有 */
   answer: string | null;
   explanation: string | null;
+  /** 解說圖片：揭曉後才有 */
+  explanationImageUrl: string | null;
   /** 本題的主題；沒填主題的題目為 null */
   topic: QuizTopicInfo | null;
 }
@@ -142,6 +154,8 @@ export interface Question {
   answerName: string;
   timeLimit?: number;
   note?: string;
+  /** 選填：測試題（流程照常，但不計分） */
+  practice?: boolean;
 }
 
 /**
@@ -243,6 +257,8 @@ export interface CommonView {
   /** 作答截止時間（伺服器時間，毫秒） */
   deadline: number | null;
   timeLimit: number;
+  /** 目前這題是測試題（不計分） */
+  practice: boolean;
   /** 揭曉後才有 */
   reveal: RevealInfo | null;
   /** 已經公布的抽籤結果（依抽出順序） */
@@ -371,6 +387,8 @@ export interface AdminView extends CommonView {
   adjustments: Partial<Record<GroupId, number>>;
   /** 接下來開始的題目是否用黑板模式 */
   boardMode: boolean;
+  /** 片尾 Star 停幾秒後回到排行榜（0 = 一直停著） */
+  starSeconds: number;
   /** 黑板模式：主持人已輸入的各組答案（null = 放棄） */
   boardEntries: Partial<Record<GroupId, MapPoint | null>>;
   bankSize: number;

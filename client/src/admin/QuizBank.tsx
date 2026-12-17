@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { TIMING } from "../../../shared/config.ts";
-import type { AdminView, QuizQuestion } from "../../../shared/types.ts";
+import { GROUPS, TIMING, type GroupId } from "../../../shared/config.ts";
+import type { AdminView, QuizPick, QuizQuestion } from "../../../shared/types.ts";
 import { TOPIC_MAX_LENGTH, topicOrder } from "../../../shared/quizTopics.ts";
 import type { Act } from "./AdminApp.tsx";
 import { useConfirm } from "./ConfirmDialog.tsx";
-import { BankPanel, newQuestionId } from "./BankPanel.tsx";
+import { BankPanel, PracticeField, newQuestionId } from "./BankPanel.tsx";
 import { shrinkImage } from "./QuestionBank.tsx";
 import { isDirty, useUnsavedGuard } from "./useUnsaved.tsx";
 import { MathText, hasMath } from "../components/MathText.tsx";
@@ -33,6 +33,7 @@ export function QuizBank({ view, act, password }: { view: AdminView; act: Act; p
       <QuizEditor
         initial={editing}
         topics={named}
+        pick={view.quizPick}
         password={password}
         onCancel={() => setEditing(null)}
         onSave={async (q) => {
@@ -59,6 +60,10 @@ export function QuizBank({ view, act, password }: { view: AdminView; act: Act; p
         image: q.image,
         title: q.text,
         sub: `答案：${q.answer}（${q.timeLimit ?? TIMING.defaultTimeLimit} 秒）`,
+        tags: [
+          ...(q.practice ? ["測試題"] : []),
+          ...(q.exclude?.length ? [`不抽 ${groupNames(q.exclude)}`] : []),
+        ],
       }))}
       topics={{
         of: (id) => view.quizBank.find((q) => q.id === id)?.topic ?? "",
@@ -72,7 +77,7 @@ export function QuizBank({ view, act, password }: { view: AdminView; act: Act; p
         if (!q) return;
         const ok = await confirm({
           title: "刪除這題？",
-          body: <p>「{q.text}」會被刪除，不能復原。只是這場不想出的話，取消勾選「出這題」就好。</p>,
+          body: <p>「{q.text}」會被刪除，不能復原。{view.phase === "lobby" ? "只是這場不想出的話，取消勾選「出這題」就好。" : "只是這場不想出的話，在時間軸上隱藏或移除就好。"}</p>,
           ok: "刪除",
           danger: true,
         });
@@ -82,10 +87,16 @@ export function QuizBank({ view, act, password }: { view: AdminView; act: Act; p
   );
 }
 
+const groupNames = (ids: readonly GroupId[]) =>
+  GROUPS.filter((g) => ids.includes(g.id))
+    .map((g) => g.name)
+    .join("、");
+
 /** 新增 / 修改一題知識王題目 */
 function QuizEditor({
   initial,
   topics,
+  pick,
   password,
   onSave,
   onCancel,
@@ -93,6 +104,8 @@ function QuizEditor({
   initial: Partial<QuizQuestion>;
   /** 題庫裡已有的主題，輸入時可以直接選 */
   topics: string[];
+  /** 目前的抽組設定：算這題排除後還能抽幾組 */
+  pick: QuizPick;
   password: string;
   onSave: (q: Partial<QuizQuestion>) => Promise<void>;
   onCancel: () => void;
@@ -116,7 +129,12 @@ function QuizEditor({
     ref.current?.scrollIntoView({ block: "start" });
   }, []);
 
-  async function upload(file: File) {
+  const exclude = q.exclude ?? [];
+  // 和伺服器抽組一致：抽組設定的組扣掉排除的組；扣完沒有組時改從所有沒排除的組抽
+  const fromPick = pick.groups.filter((g) => !exclude.includes(g));
+  const eligible = fromPick.length > 0 ? fromPick : GROUPS.map((g) => g.id).filter((g) => !exclude.includes(g));
+
+  async function upload(file: File, field: "image" | "explanationImage") {
     setUploading(true);
     setError(null);
     try {
@@ -128,7 +146,7 @@ function QuizEditor({
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error);
-      setQ((old) => ({ ...old, image: data.image }));
+      setQ((old) => ({ ...old, [field]: data.image }));
     } catch (err) {
       setError(`上傳失敗：${(err as Error).message}`);
     }
@@ -160,7 +178,7 @@ function QuizEditor({
           disabled={uploading}
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) upload(f);
+            if (f) upload(f, "image");
             e.target.value = "";
           }}
         />
@@ -238,6 +256,56 @@ function QuizEditor({
         />
         <MathPreview text={q.explanation} />
       </label>
+
+      <label className="field">
+        <span>7. 解說圖片（選填，揭曉時取代題目圖片）</span>
+        {q.explanationImage && <img className="editor-photo" src={imageUrl(q.explanationImage)} alt="解說圖片" />}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={uploading}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) upload(f, "explanationImage");
+            e.target.value = "";
+          }}
+        />
+        {q.explanationImage && (
+          <button className="secondary small" onClick={() => setQ({ ...q, explanationImage: undefined })}>
+            不用解說圖片
+          </button>
+        )}
+      </label>
+
+      <fieldset className="field">
+        <legend>8. 這題不抽的組（選填）</legend>
+        <div className="row start">
+          {GROUPS.map((g) => (
+            <label key={g.id} className="check">
+              <input
+                type="checkbox"
+                checked={exclude.includes(g.id)}
+                disabled={!exclude.includes(g.id) && exclude.length >= GROUPS.length - 1}
+                onChange={(e) =>
+                  setQ({
+                    ...q,
+                    exclude: e.target.checked ? [...exclude, g.id] : exclude.filter((x) => x !== g.id),
+                  })
+                }
+              />
+              <span style={{ color: g.color }}>{g.name}</span>
+            </label>
+          ))}
+        </div>
+        <span className="hint">
+          {exclude.length === 0
+            ? "不勾 = 依抽組設定抽。"
+            : `從 ${groupNames(eligible)} 裡抽，上台次數少的組優先。`}
+          {eligible.length < pick.count && ` 抽組設定是每題 ${pick.count} 組，這題最多只能抽 ${eligible.length} 組。`}
+        </span>
+      </fieldset>
+
+      <PracticeField checked={!!q.practice} onChange={(practice) => setQ({ ...q, practice })} />
 
       {error && <p className="error">{error}</p>}
       {tried && missing.length > 0 && <p className="error">還沒填：{missing.join("、")}</p>}

@@ -85,10 +85,13 @@ export function QuizTelevision({ view, clockOffset }: { view: ScreenView; clockO
   });
   const answer = revealed ? quiz?.answer : null;
   const animate = !initialReveal.current;
+  // 揭曉後有解說圖片就換成解說圖片（伺服器只在揭曉後送出）
+  const explanationPicture = revealed ? (quiz?.explanationImageUrl ?? null) : null;
+  const pictureUrl = explanationPicture ?? quiz?.imageUrl ?? null;
   return <main className="quiz-tv-preview quiz-projection" data-urgent={urgent} data-ended={ended} data-revealed={revealed}>
     <TvStage number={view.qIndex + 1} total={view.qTotal}
       topic={quiz?.topic ? `${quiz.topic.name} ${quiz.topic.index}/${quiz.topic.count}` : undefined} text={quiz?.text ?? S.tv.waiting}
-      picture={quiz?.imageUrl ? <div className="quiz-tv-picture"><img src={quiz.imageUrl} alt={S.tv.pictureAlt} /></div> : undefined}
+      picture={pictureUrl ? <div className="quiz-tv-picture"><img key={pictureUrl} src={pictureUrl} alt={explanationPicture ? S.tv.explanationPictureAlt : S.tv.pictureAlt} /></div> : undefined}
       reps={reps} left={left} seconds={view.timeLimit} ended={ended} revealed={revealed}
       board={answer ? <AnswerBoard answer={answer} explanation={quiz?.explanation ?? ""} animate={animate} /> : null}
       results={revealed ? <QuizResultCards reps={reps} answer={answer ?? ""} animate={animate} /> : null} />

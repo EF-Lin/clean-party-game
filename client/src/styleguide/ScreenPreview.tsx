@@ -70,6 +70,7 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
     qTotal: 10,
     deadline: phase === "question" ? Date.now() + 29_500 : null,
     timeLimit: 30,
+    practice: false,
     reveal:
       phase === "reveal"
         ? {

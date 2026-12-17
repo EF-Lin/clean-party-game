@@ -109,7 +109,7 @@
 
 ## 片尾名單
 
-總結算的名次全部揭曉後，主持人每按一次「下一步」，投影播片尾的下一段：工作人員名單（捲完停在夜空）→ 老胡的退休動畫（有配樂）→ 專案 QR code（野外筆記本風格，`../screen/StarNote.tsx`）。每一段都停著等主持人，不會自動換頁。
+總結算的名次全部揭曉後，主持人每按一次「下一步」，投影播片尾的下一段：工作人員名單（捲完停在夜空）→ 老胡的退休動畫（有配樂）→ 專案 QR code（野外筆記本風格，`../screen/StarNote.tsx`）。每一段都停著等主持人，不會自動換頁。手機版在 `../player/PlayerCredits.tsx`：製作名單共用 `FinalCredits.tsx` 的 `CreditRoll`（靜態列出），Star 共用 `StarNote`（多一個連結按鈕，尺寸覆寫寫在 `starNote.css`，因為 `player.css` 在 `@layer player` 裡會被蓋掉）。
 
 片尾的內容放在 `client/src/content/credits.local.json`（`*.local.json` 不納入版本控制；可從 `credits.json` 複製），依播放順序分成三段。檔案不存在或省略某一段時，該段使用預設內容（`../content/credits.json`）。
 
