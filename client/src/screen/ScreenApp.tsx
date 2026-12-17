@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { GROUPS } from "../../../shared/config.ts";
 import { FieldMascot } from "../components/FieldMascot.tsx";
 import type { GroupProgress, ScreenView } from "../../../shared/types.ts";
 import { joinUrl, useGame } from "../connection.ts";
+import { withInterlude } from "../interlude.ts";
 import { GeoLayer } from "../geologist/GeoLayer.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { DrawShow } from "./DrawShow.tsx";
@@ -21,10 +22,16 @@ import { playSound } from "./sound.ts";
 import { useStageTheme } from "../theme/theme.ts";
 import "./quizProjection.css";
 import { BreakCamp } from "./BreakCamp.tsx";
+import { ExploreStandby } from "./ExploreStandby.tsx";
+import { FreezeOverlay } from "../components/freeze/FreezeOverlay.tsx";
+import S from "../content/screen.json";
+import { fill, Rich } from "../content/text.tsx";
 
 /** 投影畫面：只顯示，不能操作 */
 export function ScreenApp() {
-  const { status, state, clockOffset, snapshotConnection } = useGame<ScreenView>("screen");
+  const { status, state: raw, clockOffset, snapshotConnection } = useGame<ScreenView>("screen");
+  // 插播時照插播的那一段來畫（見 interlude.ts）
+  const state = useMemo(() => raw && withInterlude(raw), [raw]);
   useStageTheme(state?.stage);
   useStageMusic(state);
   const previous = useRef<{ phase: ScreenView["phase"]; connection: number } | null>(null);
@@ -44,6 +51,8 @@ export function ScreenApp() {
       case "locked":
         body = state.mode === "quiz" ? (
           <QuizTelevision key={`quiz-${snapshotConnection}-${state.qIndex}`} view={state} clockOffset={clockOffset} />
+        ) : state.mode === "phone" && state.phase === "question" && state.deadline === null && !state.frozen ? (
+          <ExploreStandby key={`standby-${state.qIndex}`} view={state} />
         ) : <QuestionShow view={state} clockOffset={clockOffset} />;
         break;
       case "reveal":
@@ -70,19 +79,22 @@ export function ScreenApp() {
   }
 
   return (
-    <div className="page screen" data-stage={state?.stage ?? "explore"}>
+    // 冰封中：底下的畫面停住（data-frozen 的規則在 freeze.css），最上層蓋冰封畫面
+    <div className="page screen" data-stage={state?.stage ?? "explore"} data-frozen={state?.frozen ? "" : undefined}>
       {body}
       {/* 地質主題的 RPG 元素（老胡、轉場、營地等）；知識王階段不畫 */}
       <GeoLayer view={state} />
       {/* 階段交接與知識王換畫面的緞帶 */}
       <StageTransition view={state} connection={snapshotConnection} />
+      {/* 冰封畫面蓋在老胡和轉場上面；斷線提示仍在最上層 */}
+      {state?.frozen && <FreezeOverlay surface="screen" />}
       {/* 疊在畫面上，不推擠版面 */}
       <ScreenOffline status={status} hasState={!!state} />
     </div>
   );
 }
 
-/** 大廳；中場休息（知識王結束、地質探勘開始前）改用 BreakCamp 的營地畫面 */
+/** 大廳；中場休息改用 BreakCamp 的營地畫面 */
 function Lobby({ view }: { view: ScreenView }) {
   const url = joinUrl(view.join);
   // 有人加入時「叮」一下
@@ -129,32 +141,32 @@ function StandardLobby({ view, url, joined }: { view: ScreenView; url: string; j
         <h1 className="title big">
           {pause ? (
             <>
-              中場休息 <small>地質探勘即將開始</small>
+              {S.break.title} <small>{S.break.body}</small>
             </>
           ) : view.stage === "quiz" ? (
-            "酒精知識王"
+            S.stage.quiz
           ) : (
-            "地質探勘"
+            S.stage.explore
           )}
         </h1>
       </header>
       <div className="lobby-content">
-        <section className="lobby-join" aria-label="加入遊戲">
-          {qr && <img className="qr" src={qr} alt="加入遊戲 QR code" />}
+        <section className="lobby-join" aria-label={S.lobby.join}>
+          {qr && <img className="qr" src={qr} alt={S.lobby.qrAlt} />}
           <p className="join-url">{url}</p>
         </section>
         {pause ? (
-          <section className="lobby-groups lobby-standings" aria-label="目前排名">
-            <h2>知識王結束，目前排名</h2>
+          <section className="lobby-groups lobby-standings" aria-label={S.lobby.standings}>
+            <h2>{S.lobby.standings}</h2>
             <Standings standings={view.standings} fieldMascots />
             <p className="hint">
-              還沒加入的人請掃 QR code（已加入 <b>{joined}</b> 人）
+              <Rich text={fill(S.lobby.notJoined, { n: joined })} />
             </p>
           </section>
         ) : (
-          <section className="lobby-groups" aria-label="各組加入人數">
+          <section className="lobby-groups" aria-label={S.lobby.groupsLabel}>
             <h2>
-              已加入 <b>{joined}</b> 人
+              <Rich text={fill(S.lobby.joined, { n: joined })} />
             </h2>
             <GroupBars groups={view.groups} field="joined" explore={view.stage !== "quiz"} />
           </section>

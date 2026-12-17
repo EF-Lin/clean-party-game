@@ -1,0 +1,19 @@
+{
+  "roll": [
+    { "title": "地質探勘" },
+    { "role": "工作人員", "names": ["（名單放在 credits.local.json）"] },
+    { "role": "主角", "names": ["老胡"] },
+    { "thanks": "感謝大家一起探勘！" }
+  ],
+  "farewell": {
+    "title": "老胡的退休片尾",
+    "line": "下課啦。石頭可以帶走，作業就免了！",
+    "heading": "辛苦了，老胡！",
+    "message": "謝謝大家陪我們走完這一程。"
+  },
+  "star": {
+    "title": "歡迎賜予 Star!",
+    "url": "https://github.com/EF-Lin/clean-party-game",
+    "note": "這個遊戲是開源的，掃描看看程式碼"
+  }
+}

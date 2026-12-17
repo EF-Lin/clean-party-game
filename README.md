@@ -72,7 +72,7 @@ npm run dev
 | `data/quiz.json` | 酒精知識王題庫 | 管理畫面 |
 | `data/state.json` | 遊戲進度存檔；伺服器重啟後自動接續 | 伺服器自動寫入 |
 
-片尾工作人員名單與片尾文字：`client/src/screen/credits.local.json`（`*.local.json` 不納入版本控制），格式見 [`client/src/theme/README.md`](client/src/theme/README.md#片尾名單)。
+片尾工作人員名單與片尾文字：把 `client/src/content/credits.json` 複製成 `client/src/content/credits.local.json` 再修改（`*.local.json` 不納入版本控制），格式見 [`client/src/theme/README.md`](client/src/theme/README.md#片尾名單)。
 
 ## Event
 
@@ -91,7 +91,7 @@ Tunnel ：
 
 ## Tech Stack
 
-- 前端：TypeScript、React 19、Vite
+- 前端：TypeScript、React 19、Vite；數學式用 KaTeX（`$...$`）
 - 後端：Node.js、Express 5、Socket.IO 4（以 `tsx` 直接執行 TypeScript）
 - 伺服器為唯一權威：遊戲狀態、計分、抽籤皆在伺服器端執行，前端只負責呈現伺服器推送的狀態快照
 - 字型：俐方體 11 號（Cubic 11），授權見 `client/public/fonts/Cubic_11-OFL.txt`

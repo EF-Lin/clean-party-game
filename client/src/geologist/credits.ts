@@ -1,28 +1,17 @@
-import { RETIREMENT_LINE } from "./lines.ts";
+
+import defaults from "../content/credits.json";
 
 /**
- * 片尾的內容：結算表標題、製作名單、退休動畫的文字。
+ * 片尾的內容：製作名單、退休動畫的文字、最後一段的專案 QR code。
  *
- * 設定放在本地檔 client/src/screen/credits.local.json（*.local.json 不納入版本控制）。
- * 依播放順序分成三段，每一段都可省略（省略的段落使用下面的預設內容）：
- * {
- *   "table": { "title": "探勘紀錄" },
- *   "roll": [
- *     { "title": "地質探勘" },
- *     { "role": "主持", "names": ["王小明"] },
- *     { "role": "主角", "names": ["老胡"] },
- *     { "thanks": "感謝大家一起探勘！" }
- *   ],
- *   "farewell": {
- *     "title": "老胡的退休片尾",
- *     "line": "下課啦。石頭可以帶走，作業就免了！",
- *     "heading": "辛苦了，老胡！",
- *     "message": "謝謝大家陪我們走完這一程。"
- *   }
- * }
- *
- * - roll 由上而下依序捲動，每一項是三種區塊之一：title（大標題）、role＋names（職稱與名字）、thanks（感謝詞）。
- * - table、farewell 裡省略的欄位使用預設值，寫成 "" 則不顯示。
+ * - 公開的預設內容在 content/credits.json。
+ * - 工作人員姓名等不公開的設定放在本地檔 client/src/content/credits.local.json（*.local.json 不納入版本控制），
+ *   格式同 content/credits.json（複製一份改名成 credits.local.json 再修改）。
+ * - 依播放順序分成三段，每一段都可省略（省略的段落、欄位用預設內容）：
+ *   - roll：由上而下依序捲動，每一項是三種區塊之一：title（大標題）、role＋names（職稱與名字）、thanks（感謝詞）
+ *   - farewell：title（開頭標題）、line（老胡的退休台詞，顯示時自動加「」）、heading、message（謝幕卡）
+ *   - star：title、url（QR code 連到的網址）、note（標題下的小字）
+ * - farewell、star 的欄位寫成 "" 則不顯示（star 的 url 留空就不畫 QR code）。
  * - 格式不對的項目會被略過，不會讓片尾壞掉。
  *
  * 內容在建置時打包進前端：開發模式存檔即更新；正式版需重新建置（npm run event 每次都會建置）。
@@ -32,30 +21,11 @@ export type RollBlock =
   | { kind: "section"; role: string; names: string[] }
   | { kind: "thanks"; text: string };
 
-export const DEFAULT_TABLE = {
-  /** 結算表的標題 */
-  title: "探勘紀錄",
-};
+export const DEFAULT_FAREWELL = defaults.farewell;
 
-export const DEFAULT_FAREWELL = {
-  /** 退休動畫開頭的標題 */
-  title: "老胡的退休片尾",
-  /** 老胡的退休台詞（顯示時自動加上「」） */
-  line: RETIREMENT_LINE,
-  /** 謝幕卡的標題 */
-  heading: "辛苦了，老胡！",
-  /** 謝幕卡的內文 */
-  message: "謝謝大家陪我們走完這一程。",
-};
+export const DEFAULT_STAR = defaults.star;
 
-export const DEFAULT_ROLL: RollBlock[] = [
-  { kind: "title", text: "地質探勘" },
-  { kind: "section", role: "工作人員", names: ["（名單放在 credits.local.json）"] },
-  { kind: "section", role: "主角", names: ["老胡"] },
-  { kind: "thanks", text: "感謝大家一起探勘！" },
-];
-
-const files = import.meta.glob<Record<string, unknown>>("../screen/credits.local.json", {
+const files = import.meta.glob<Record<string, unknown>>("../content/credits.local.json", {
   eager: true,
   import: "default",
 });
@@ -85,12 +55,18 @@ function toBlock(item: unknown): RollBlock | null {
   return null;
 }
 
+function parseRoll(raw: unknown): RollBlock[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.map(toBlock).filter((b): b is RollBlock => b !== null);
+}
+
+export const DEFAULT_ROLL: RollBlock[] = parseRoll(defaults.roll);
+
 function loadRoll(raw: unknown): RollBlock[] {
-  if (!Array.isArray(raw)) return DEFAULT_ROLL;
-  const blocks = raw.map(toBlock).filter((b): b is RollBlock => b !== null);
+  const blocks = parseRoll(raw);
   return blocks.length ? blocks : DEFAULT_ROLL;
 }
 
-export const CREDIT_TABLE = loadText(DEFAULT_TABLE, config?.table);
 export const CREDIT_ROLL: RollBlock[] = loadRoll(config?.roll);
 export const CREDIT_FAREWELL = loadText(DEFAULT_FAREWELL, config?.farewell);
+export const CREDIT_STAR = loadText(DEFAULT_STAR, config?.star);

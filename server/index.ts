@@ -129,6 +129,25 @@ type Ack = (res: ActionResult) => void;
 /** 包一層：前端沒帶 ack 也不會讓伺服器當掉 */
 const safeAck = (ack: unknown): Ack => (typeof ack === "function" ? (ack as Ack) : () => {});
 
+/** 冰封中不能用的管理員動作：會推進流程、跳題、插播或改分數的 */
+const FROZEN_BLOCKED = new Set([
+  "advance",
+  "lock",
+  "skip",
+  "reset",
+  "toggleVoid",
+  "redraw",
+  "adjust",
+  "boardAnswer",
+  "quizRepick",
+  "quizNominate",
+  "quizJudge",
+  "jumpTo",
+  "startInterlude",
+  "endInterlude",
+  "undo",
+]);
+
 io.on("connection", (socket) => {
   const auth = socket.handshake.auth ?? {};
   const role = auth.role as Role | undefined;
@@ -179,6 +198,8 @@ io.on("connection", (socket) => {
     type Args = Record<string, unknown>;
     const actions: Record<string, (a: Args) => ActionResult> = {
       advance: (a) => game.advance(a.expect),
+      freeze: () => game.freeze(),
+      unfreeze: () => game.unfreeze(),
       lock: () => game.lock(),
       skip: () => game.skip(),
       reset: () => game.resetGame(),
@@ -199,6 +220,14 @@ io.on("connection", (socket) => {
       setQuizTopics: (a) => game.setQuizTopics(a.topics),
       setQuizPick: (a) => game.setQuizPick(a.pick),
       quizRepick: () => game.quizRepick(),
+      reorderUpcoming: (a) => game.reorderUpcoming(a.stage, a.ids),
+      setOmitted: (a) => game.setOmitted(a.key, a.on),
+      jumpTo: (a) => game.jumpTo(a.key, a.expect),
+      setBreakAt: (a) => game.setBreakAt(a.key ?? null),
+      startInterlude: (a) => game.startInterlude(a.kind),
+      endInterlude: () => game.endInterlude(),
+      undo: (a) => game.undo(a.expect),
+      quizNominate: (a) => game.quizNominate(a.group, a.player ?? null),
       quizJudge: (a) => game.quizJudge(a.group, "credit" in a ? a.credit : a.correct),
       saveQuiz: (a) => game.saveQuiz(a.question),
       deleteQuiz: (a) => game.deleteQuiz(a.id),
@@ -207,6 +236,11 @@ io.on("connection", (socket) => {
       const reply = safeAck(ack);
       const fn = actions[String(name)];
       const a = args && typeof args === "object" ? (args as Args) : {};
+      // 冰封中只能解除冰封、排時間軸、管理玩家和題庫；會推進流程或改分數的動作一律擋下
+      if (game.frozen && FROZEN_BLOCKED.has(String(name))) {
+        reply({ ok: false, error: "冰封中，請先解除冰封" });
+        return;
+      }
       reply(fn ? fn(a) : { ok: false, error: "未知的指令" });
     });
   }

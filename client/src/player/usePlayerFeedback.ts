@@ -1,10 +1,8 @@
 import { useEffect, useRef } from "react";
 import type { PlayerView } from "../../../shared/types.ts";
 import { auditionSound, playSound, type SoundName } from "../screen/sound.ts";
-import { feedback } from "./feedback.ts";
-import { buzz } from "./useWakeLock.ts";
-
-const sounds: Record<keyof typeof feedback, SoundName> = {
+/** 手機的提示音：每個提示對應一個投影也在用的音效 */
+const sounds = {
   switchFloor: "fieldSwitch",
   pin: "fieldPin",
   submit: "coin",
@@ -16,12 +14,13 @@ const sounds: Record<keyof typeof feedback, SoundName> = {
   wrong: "quizWrong",
   overtake: "overtake",
   champion: "fanfare",
-};
+} satisfies Record<string, SoundName>;
 
-/** 手機的提示音比投影音效輕，震動沿用試聽頁的節奏。 */
-export function playerFeedback(cue: keyof typeof feedback, gesture = false) {
+export type FeedbackCue = keyof typeof sounds;
+
+/** 手機的提示音，音量比投影音效輕 */
+export function playerFeedback(cue: FeedbackCue, gesture = false) {
   if (document.visibilityState !== "visible") return;
-  buzz(feedback[cue]);
   const volume = cue === "warning" || cue === "timeUp" ? .2 : .32;
   if (gesture) void auditionSound(sounds[cue], volume);
   else playSound(sounds[cue], volume);

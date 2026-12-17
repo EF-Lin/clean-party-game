@@ -1,16 +1,14 @@
 /*
- * 抽人動畫「俄羅斯輪盤」的樣式，搭配同資料夾的 Roulette.tsx。
- * 由 client/src/theme/index.css 載入。
+ * 抽人動畫共用的名字框、參加人數、「沒有人可以抽」，以及「砰」時的震動。
+ * Geode.tsx（老胡敲晶洞）沿用這裡的 .roulette-* class；晶洞本身的樣式在 geode.css。
+ * 由 client/src/theme/index.css 載入。檔名與 class 名稱沿用自已移除的舊版俄羅斯輪盤。
  *
- * 大小都用 em：投影畫面的字變大，輪盤跟著變大。
+ * 大小都用 em：投影畫面的字變大，名字框跟著變大。
  * 動畫都是一格一格的（steps），像素遊戲的感覺；只動 transform、opacity，投影的舊筆電也跑得動。
  */
 
 .roulette {
   /* ───── 可調外觀 ───── */
-  --roulette-size: 8em; /* 彈巢大小 */
-  --roulette-body: var(--color-panel-hi); /* 彈巢顏色 */
-  --roulette-hole: var(--color-ink); /* 空彈膛顏色 */
   --roulette-shake: var(--px); /* 「砰」時畫面震動的幅度 */
 
   display: flex;
@@ -18,65 +16,6 @@
   align-items: center;
   gap: 0.5em;
   width: min(100%, 22em);
-}
-
-.roulette-stage {
-  position: relative;
-  width: var(--roulette-size);
-  aspect-ratio: 1;
-  margin-top: 1em; /* 留位置給上面的擊錘 */
-}
-
-.roulette-cylinder {
-  width: 100%;
-  height: 100%;
-  display: block;
-  shape-rendering: crispEdges;
-}
-
-.roulette-cylinder .body {
-  fill: var(--roulette-body);
-}
-
-.roulette-cylinder .chamber {
-  fill: var(--roulette-hole);
-}
-
-.roulette-cylinder .bullet {
-  fill: var(--c);
-}
-
-.roulette-cylinder .hub {
-  fill: var(--color-panel-lo);
-}
-
-/* 槍管的準星：指出停在哪一格 */
-.roulette-sight {
-  position: absolute;
-  left: 50%;
-  top: -0.6em;
-  width: 0.8em;
-  height: 0.6em;
-  translate: -50% 0;
-  background: var(--color-signal);
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-}
-
-/* 擊錘：準星上方的小方塊，停住時扳起來，砰的時候落下 */
-.roulette-hammer {
-  position: absolute;
-  left: 50%;
-  top: -1.1em;
-  width: 0.6em;
-  height: 0.5em;
-  translate: -50% 0;
-  background: var(--color-paper-dim);
-  box-shadow: 0 0 0 calc(var(--px) / 2) var(--color-ink);
-  transition: transform 120ms steps(2);
-}
-
-.roulette-cocked .roulette-hammer {
-  transform: translateY(-0.5em);
 }
 
 /* 停住時名字的「？」慢慢閃 */
@@ -90,59 +29,7 @@
   }
 }
 
-/* ───── 砰！ ───── */
-
-/* 中彈的火光：像素爆炸圖（PixelIcon 的 flash）+「砰！」 */
-.roulette-bang {
-  position: absolute;
-  inset: -0.75em;
-  z-index: 1;
-  display: grid;
-  place-items: center;
-  color: var(--color-ink);
-  font-size: 1.5em;
-  pointer-events: none;
-  animation: bang 700ms steps(5) both;
-}
-
-.roulette-bang > * {
-  grid-area: 1 / 1;
-}
-
-.roulette-flash {
-  width: 100%;
-  height: 100%;
-  color: var(--c);
-}
-
-.roulette-bang span {
-  text-shadow:
-    calc(var(--px) / 2) 0 0 var(--color-paper),
-    calc(var(--px) / -2) 0 0 var(--color-paper),
-    0 calc(var(--px) / 2) 0 var(--color-paper),
-    0 calc(var(--px) / -2) 0 var(--color-paper);
-}
-
-/* 砰的那一下整個輪盤震三次 */
-.roulette-done .roulette-stage {
-  animation: shake 360ms steps(1) both;
-}
-
-@keyframes bang {
-  0% {
-    opacity: 1;
-    transform: scale(0.3);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.1);
-  }
-  100% {
-    opacity: 0;
-    transform: scale(1.3);
-  }
-}
-
+/* 「砰」時的震動（geode.css 套在晶洞舞台上） */
 @keyframes shake {
   0% {
     transform: translate(var(--roulette-shake), 0);

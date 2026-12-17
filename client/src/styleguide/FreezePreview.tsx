@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AUDIO } from "../../../shared/config.ts";
 import { FreezeOverlay } from "../components/freeze/FreezeOverlay.tsx";
 import { playSoundTrack, unlockSound } from "../screen/sound.ts";
 import { renderWind } from "../screen/windSound.ts";
@@ -20,7 +21,7 @@ export function FreezePreview() {
     let stop: (() => void) | null = null;
     let cancelled = false;
     void unlockSound().then(() => {
-      if (!cancelled) stop = playSoundTrack(renderWind, 0.7);
+      if (!cancelled) stop = playSoundTrack(renderWind, AUDIO.wind);
     });
     return () => {
       cancelled = true;

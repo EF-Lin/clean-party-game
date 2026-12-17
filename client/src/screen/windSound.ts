@@ -1,7 +1,7 @@
 /**
  * 冰封暫停的背景音：低沉、一直循環的風聲，用 Web Audio 即時合成（不需要音檔）。
  *
- * 用法：playSoundTrack(renderWind, 0.6)（sound.ts），回傳的函式呼叫後就斷開、停止出聲。
+ * 用法：playSoundTrack(renderWind, AUDIO.wind)（sound.ts），回傳的函式呼叫後就斷開、停下所有音源。
  *
  * 做法：
  * - 一段 6 秒的「棕色噪音」（低頻多、高頻少的沙沙聲），頭尾交叉淡化後無縫循環
@@ -20,8 +20,10 @@ const LOOP_SECONDS = 6;
 /** 頭尾交叉淡化長度（秒） */
 const FADE_SECONDS = 0.8;
 
-export function renderWind(context: AudioContext, output: GainNode): void {
+export function renderWind(context: AudioContext, output: GainNode): () => void {
   const t0 = context.currentTime + 0.02;
+  /** 所有會一直跑的音源（噪音和振盪器），停止時一起停 */
+  const sources: AudioScheduledSourceNode[] = [];
   const noise = context.createBufferSource();
   noise.buffer = brownNoise(context);
   noise.loop = true;
@@ -44,14 +46,11 @@ export function renderWind(context: AudioContext, output: GainNode): void {
   bodyGain.gain.value = 0.9;
   fadeIn.connect(body).connect(soften).connect(bodyGain).connect(output);
 
-  const gust = lfo(context, 0.07, GUST_DEPTH, t0);
-  gust.connect(body.frequency);
+  lfo(context, sources, 0.07, GUST_DEPTH, t0).connect(body.frequency);
   // 第二個比較快的擺動疊上去，陣風才不會像鐘擺一樣規律
-  const flutter = lfo(context, 0.23, 60, t0);
-  flutter.connect(body.frequency);
+  lfo(context, sources, 0.23, 60, t0).connect(body.frequency);
   // 音量起伏：0.9 ± 0.35
-  const swell = lfo(context, 0.045, 0.35, t0);
-  swell.connect(bodyGain.gain);
+  lfo(context, sources, 0.045, 0.35, t0).connect(bodyGain.gain);
 
   // ── 山稜的咻聲：窄帶通、很小聲，只在陣風大時聽得出來 ──
   const whistle = context.createBiquadFilter();
@@ -61,15 +60,26 @@ export function renderWind(context: AudioContext, output: GainNode): void {
   const whistleGain = context.createGain();
   whistleGain.gain.value = 0.12;
   fadeIn.connect(whistle).connect(whistleGain).connect(output);
-  lfo(context, 0.07, 380, t0).connect(whistle.frequency);
-  lfo(context, 0.11, 0.1, t0).connect(whistleGain.gain);
+  lfo(context, sources, 0.07, 380, t0).connect(whistle.frequency);
+  lfo(context, sources, 0.11, 0.1, t0).connect(whistleGain.gain);
 
   noise.start(t0);
+  sources.push(noise);
+  return () => {
+    for (const s of sources) {
+      try {
+        s.stop();
+      } catch {
+        // 已經停過了
+      }
+    }
+  };
 }
 
 /** 很慢的正弦振盪器，輸出 ±depth，接到某個參數上讓它來回擺動 */
-function lfo(context: AudioContext, hz: number, depth: number, t0: number) {
+function lfo(context: AudioContext, sources: AudioScheduledSourceNode[], hz: number, depth: number, t0: number) {
   const osc = context.createOscillator();
+  sources.push(osc);
   osc.frequency.value = hz;
   const amount = context.createGain();
   amount.gain.value = depth;

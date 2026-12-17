@@ -5,6 +5,7 @@ import { PixelSprite, toSprite } from "../components/PixelSprite.tsx";
 import { characterRows, portraits } from "../components/characterArt.ts";
 import { drawStudy } from "../styleguide/studyArt.ts";
 import { StudyAmbience, studySurprises, type StudySurprise } from "../styleguide/StudyAmbience.tsx";
+import S from "../content/screen.json";
 import "../styleguide/study.css";
 
 function buildCode(playerUrl: string) {
@@ -106,11 +107,11 @@ export function StudyRoom({ playerUrl, joined, totals, playing, manualSurprise, 
     <svg viewBox="0 0 480 270" shapeRendering="crispEdges" aria-label="聖誕研究室">
       <StudyAmbience surprise={activeSurprise} />
       <g textAnchor="middle" fontSize="28">
-        <text x="240" y="55" fill="#55192a">酒精知識王</text>
-        <text x="240" y="53" fill="#ffdf78">酒精知識王</text>
+        <text x="240" y="55" fill="#55192a">{S.stage.quiz}</text>
+        <text x="240" y="53" fill="#ffdf78">{S.stage.quiz}</text>
       </g>
       <JoinGraphic href={preview ? playerUrl : undefined} aria-label={preview ? "開啟本機玩家頁" : undefined}>
-        {qr && <svg role="img" aria-label="加入遊戲 QR code" x="175" y="96" width="102" height="102" viewBox={`-4 -4 ${qr.size+8} ${qr.size+8}`}>
+        {qr && <svg role="img" aria-label={S.lobby.qrAlt} x="175" y="96" width="102" height="102" viewBox={`-4 -4 ${qr.size+8} ${qr.size+8}`}>
           <path d={qr.dots} fill="#07362e" />
           <path d={qr.borders} fill="#811f35" />
           {preview && qr.logoFits && <g transform={`translate(${qr.middle-3} ${qr.middle-3})`}>
@@ -118,16 +119,16 @@ export function StudyRoom({ playerUrl, joined, totals, playing, manualSurprise, 
             <g transform="translate(.5 .65) scale(.3)"><PixelSprite sprite={portraits.小岩石.christmas} scale={1} /></g>
           </g>}
         </svg>}
-        <text x="240" y="240" fill="#fff1bf" textAnchor="middle" fontSize="12">{qr ? "掃描加入遊戲" : "請使用加入網址"}</text>
+        <text x="240" y="240" fill="#fff1bf" textAnchor="middle" fontSize="12">{qr ? S.lobby.scan : S.lobby.useUrl}</text>
       </JoinGraphic>
-      <text x="405" y="96" textAnchor="middle" fill="#ffe39a" fontSize="15">已加入人數</text>
+      <text x="405" y="96" textAnchor="middle" fill="#ffe39a" fontSize="15">{S.lobby.joinedTitle}</text>
       {GROUPS.map(({id,name},i) => (
         <g key={id} transform={`translate(358 ${116+i*17})`} fontSize="13">
           {playing && flashes[i] !== 0 &&
             <rect key={flashes[i]} className="study-chalk-flash" x="-5" y="-12" width="107" height="16" fill="#ffe99a" />}
           <text fill="#f1f3dd">{name}</text>
           <text x="94" textAnchor="end" fill="#ffde87" fontSize={totals ? 11 : undefined}>
-            {counts[i]}{totals ? "" : " 人"}
+            {counts[i]}{totals ? "" : S.lobby.people}
           </text>
         </g>
       ))}

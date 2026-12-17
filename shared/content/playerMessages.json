@@ -1,0 +1,19 @@
+{
+  "claim": {
+    "noToken": "裝置識別碼遺失，請重新整理",
+    "alreadyClaimed": "你已經選過名字了",
+    "kickedDevice": "你已經被主持人移出遊戲，有問題請找主持人",
+    "notFound": "找不到這個名字",
+    "nameLocked": "這個名字目前無法使用，請找主持人",
+    "taken": "這個名字已經被別的手機選走了，請找主持人"
+  },
+  "submit": {
+    "notPlayer": "你目前無法作答，請找主持人",
+    "questionOver": "這一題已經結束了",
+    "notPhoneMode": "這題不用手機作答，請看前面！",
+    "paused": "暫停中，請看前面！",
+    "standby": "題目還沒開始，請看前面！",
+    "timeUp": "時間到了",
+    "badPoint": "座標格式錯誤"
+  }
+}

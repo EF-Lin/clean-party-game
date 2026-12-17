@@ -2,9 +2,9 @@
  * 米色橫線紙、上緣線圈、鉛筆字；第一名用紅筆圈起來。
  * 所有尺寸用 em，跟著外層的 font-size 縮放。 */
 .field-notebook {
-  --pencil: #3d3a4f;
-  --pencil-lo: #6f6a80;
-  --red-pencil: #c8383a;
+  --pencil: var(--color-notebook-pencil);
+  --pencil-lo: var(--color-notebook-pencil-lo);
+  --red-pencil: var(--color-notebook-red);
   position: relative;
   min-height: 0;
   display: grid;
@@ -13,12 +13,12 @@
   color: var(--pencil);
   background:
     /* 左邊的紅色邊線 */
-    linear-gradient(90deg, transparent 1.05em, #e39a8e 1.05em 1.15em, transparent 1.15em),
+    linear-gradient(90deg, transparent 1.05em, var(--color-notebook-margin) 1.05em 1.15em, transparent 1.15em),
     /* 橫線 */
-    repeating-linear-gradient(transparent 0 1.55em, #b9c9d3 1.55em 1.62em),
-    #f6ecd2;
-  border: .18em solid #2a2433;
-  box-shadow: .3em .3em 0 #1b1424, inset 0 -.3em #e2d3ae;
+    repeating-linear-gradient(transparent 0 1.55em, var(--color-notebook-rule) 1.55em 1.62em),
+    var(--color-notebook-paper);
+  border: .18em solid var(--color-notebook-edge);
+  box-shadow: .3em .3em 0 var(--color-notebook-shadow), inset 0 -.3em var(--color-notebook-fold);
 }
 /* 上緣的線圈 */
 .field-notebook::before {
@@ -28,7 +28,7 @@
   left: .8em;
   right: .8em;
   height: 1em;
-  background: radial-gradient(circle at 50% 50%, transparent .16em, #8d93a0 .17em .3em, transparent .31em) 0 0 / 1.3em 1em repeat-x;
+  background: radial-gradient(circle at 50% 50%, transparent .16em, var(--color-notebook-ring) .17em .3em, transparent .31em) 0 0 / 1.3em 1em repeat-x;
 }
 .field-notebook header { display: grid; gap: .1em; padding-bottom: .35em; border-bottom: .12em dashed var(--pencil-lo); }
 .field-notebook-label { font-size: .5em; letter-spacing: .2em; color: var(--pencil-lo); }
@@ -48,7 +48,7 @@
   align-items: center;
   column-gap: .3em;
   min-height: 0;
-  border-bottom: .06em solid #c8d4da;
+  border-bottom: .06em solid var(--color-notebook-row);
 }
 .field-notebook li:last-child { border-bottom: 0; }
 .field-notebook-rank {

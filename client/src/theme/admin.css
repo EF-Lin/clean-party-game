@@ -712,3 +712,205 @@
   margin: 0;
   color: var(--color-paper-dim);
 }
+
+/* 題目編輯器：數學式（$...$）的即時預覽 */
+.editor .math-preview {
+  display: block;
+  padding: var(--s-2) var(--s-3);
+  background: var(--color-panel-lo);
+  color: var(--color-paper);
+  overflow-x: auto;
+}
+
+/* ───────── 時間軸（Timeline.tsx） ───────── */
+
+.timeline-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.timeline-tools,
+.timeline-interludes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+/* 筆電：橫向一排，可以左右捲 */
+.timeline-strip {
+  display: flex;
+  gap: var(--s-2);
+  margin: var(--s-3) 0 0;
+  padding: 0 0 var(--s-2);
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+.timeline-stage {
+  align-self: center;
+  writing-mode: vertical-rl;
+  font-size: var(--fs-small);
+  color: var(--color-paper-dim);
+}
+
+.timeline-card,
+.timeline-break,
+.timeline-end {
+  flex: 0 0 9rem;
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-1);
+  padding: var(--s-2);
+  background: var(--color-panel-lo);
+  box-shadow: var(--edge);
+}
+
+.timeline-card[data-status="played"],
+.timeline-card[data-status="voided"],
+.timeline-card[data-status="omitted"] {
+  opacity: 0.55;
+}
+
+.timeline-card[data-status="current"] {
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+}
+
+.timeline-card[data-status="skipped"] {
+  outline: var(--px) dashed var(--color-warn);
+}
+
+.timeline-card[data-selected],
+.timeline-card[data-over],
+.timeline-end[data-over] {
+  outline: calc(2 * var(--px)) solid var(--color-paper);
+}
+
+.timeline-card[draggable="true"],
+.timeline-break[draggable="true"] {
+  cursor: grab;
+}
+
+.timeline-card-button {
+  /* 卡片本身是按鈕：不要像一般按鈕那樣上色 */
+  --btn-bg: transparent;
+  --btn-bg-hover: transparent;
+  --btn-fg: currentColor;
+  --btn-lo: transparent;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-1);
+  padding: 0;
+  text-align: start;
+  font-size: var(--fs-small);
+  box-shadow: none;
+}
+
+.timeline-number {
+  display: flex;
+  gap: var(--s-2);
+  align-items: baseline;
+  font-size: var(--fs-body);
+}
+
+.timeline-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+}
+
+.timeline-topic {
+  display: block;
+  color: var(--color-paper-dim);
+}
+
+.timeline-card[data-status="current"] .timeline-topic {
+  color: inherit;
+}
+
+.timeline-break {
+  flex-basis: 6rem;
+  background: var(--color-night);
+  outline: var(--px) dashed var(--color-signal);
+}
+
+.timeline-break.current {
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+}
+
+.timeline-break.done {
+  opacity: 0.55;
+}
+
+.timeline-break-note {
+  font-size: var(--fs-small);
+}
+
+.timeline-end {
+  flex-basis: 6rem;
+  justify-content: center;
+  color: var(--color-paper-dim);
+}
+
+/* ▲▼ 只在手機（直的清單）用；筆電用拖的 */
+.timeline-step-buttons {
+  display: none;
+  gap: var(--s-1);
+}
+
+.timeline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-2);
+}
+
+@container admin (width < 40rem) {
+  .timeline-strip {
+    flex-direction: column;
+    max-height: 60dvh;
+    overflow: hidden auto;
+  }
+
+  .timeline-stage {
+    writing-mode: horizontal-tb;
+  }
+
+  .timeline-card,
+  .timeline-break,
+  .timeline-end {
+    flex: 0 0 auto;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .timeline-step-buttons {
+    display: flex;
+  }
+}
+
+/* 下一步＋冰封按鈕（ControlBar.tsx） */
+.control-next {
+  display: flex;
+  gap: var(--s-2);
+  align-items: stretch;
+}
+
+.control-next .big {
+  flex: 1;
+}
+
+.control-freeze {
+  flex: none;
+}

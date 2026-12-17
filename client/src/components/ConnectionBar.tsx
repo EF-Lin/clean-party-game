@@ -1,12 +1,13 @@
 import type { ConnStatus } from "../connection.ts";
+import P from "../content/player.json";
 
 const LABEL: Record<ConnStatus, string> = {
-  online: "已連線",
-  connecting: "重新連線中…",
-  offline: "網路中斷，正在重新連線…",
+  online: P.connection.online,
+  connecting: P.connection.connecting,
+  offline: P.connection.offline,
 };
 
-const DEFAULT_DETAIL = "你的身分和已點的位置都會保留，連上後會自動恢復";
+const DEFAULT_DETAIL = P.connection.detail;
 
 /**
  * 畫面上方的連線狀態列。

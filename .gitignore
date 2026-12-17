@@ -16,5 +16,5 @@ Thumbs.db
 .vscode/
 .idea/
 
-# 本地設定（例如片尾工作人員名單 client/src/screen/credits.local.json）：不上傳到公開 repo
+# 本地設定（例如片尾工作人員名單 client/src/content/credits.local.json）：不上傳到公開 repo
 *.local.json

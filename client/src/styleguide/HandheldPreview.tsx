@@ -2,8 +2,6 @@ import { useState } from "react";
 import { GROUPS, type Floor } from "../../../shared/config.ts";
 import { FloorMap } from "../components/FloorMap.tsx";
 import { HandheldScene } from "../player/HandheldScene.tsx";
-import { buzz } from "../player/useWakeLock.ts";
-import { feedback } from "../player/feedback.ts";
 import { playSound } from "../screen/sound.ts";
 import { demoReps } from "./QuizRevealPreview.tsx";
 import "./handheld.css";
@@ -40,10 +38,8 @@ export function HandheldPreview() {
     setPin(null);
     setSent(false);
     if (next === "selected") {
-      buzz(feedback.picked);
       if (sound) playSound("fanfare");
     } else if (next === "correct" || next === "wrong") {
-      buzz(feedback[next]);
       if (sound) playSound(next === "correct" ? "quizCorrect" : "quizWrong");
     }
   }
@@ -58,14 +54,14 @@ export function HandheldPreview() {
           <h2>{sent ? "已送出 ✓" : "在平面圖上選擇地點"}</h2>
           <div className="handheld-floors" aria-label="選擇樓層">
             {floors.map(value => <button key={value} type="button" aria-pressed={floor === value} onClick={() => {
-              setFloor(value); setPin(null); buzz(feedback.switchFloor);
+              setFloor(value); setPin(null);
               if (sound) playSound("fieldSwitch");
             }} disabled={sent}>{value}</button>)}
           </div>
           <FloorMap key={floor} floor={floor} zoomable markers={pin ? [{...pin, color: rep.group.color, kind:"pin"}] : []}
-            onPick={sent ? undefined : (x,y) => { setPin({x,y}); buzz(feedback.pin); if(sound) playSound("fieldPin"); }} />
+            onPick={sent ? undefined : (x,y) => { setPin({x,y}); if(sound) playSound("fieldPin"); }} />
           <button type="button" disabled={!pin || sent} onClick={() => {
-            setSent(true); buzz(feedback.submit); if (sound) playSound("coin");
+            setSent(true); if (sound) playSound("coin");
           }}>送出答案</button>
         </div> : <>
           <HandheldScene key={`${stage}-${step}-${rep.group.id}`} group={rep.group.id} festive={quiz}
@@ -91,7 +87,7 @@ export function HandheldPreview() {
         <option value="quiz">酒精知識王</option><option value="explore">地質探勘</option></select></label>
       <label>畫面 <select value={step} onChange={e => choose(e.target.value as Step)}>
         {stages.map(([id,label]) => <option key={id} value={id}>{label}</option>)}</select></label>
-      <label>組別 <select value={groupIndex} onChange={e => { setGroupIndex(Number(e.target.value)); choose("lobby"); buzz(22); }}>
+      <label>組別 <select value={groupIndex} onChange={e => { setGroupIndex(Number(e.target.value)); choose("lobby"); }}>
         {GROUPS.map((group,i) => <option key={group.id} value={i}>{group.name}</option>)}</select></label>
       <button type="button" aria-pressed={sound} onClick={() => {
         setSound(!sound);

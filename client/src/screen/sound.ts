@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AUDIO } from "../../../shared/config.ts";
 
 /**
  * 投影畫面的音效：全部用 Web Audio 即時合成，不需要任何音檔（沒有授權問題）。
@@ -31,8 +32,8 @@ export type SoundName =
   | "drum" // 總結算：揭曉一個名次
   | "fanfare" // 總結算：冠軍
   | "join" // 大廳：有人加入
-  | "rouletteTick" // 輪盤：轉一格（給 Roulette 的 onTick 用）
-  | "bang"; // 輪盤：砰（給 Roulette 的 onBang 用）
+  | "rouletteTick" // 抽籤：拉霸滾輪、水晶球轉一格
+  | "bang"; // 抽籤：晶洞敲開的「砰」
 
 /** 一個音符：開始時間（秒，相對於播放瞬間）、頻率、長度、波形、音量 */
 interface Note {
@@ -161,7 +162,7 @@ export async function unlockSound() {
   if (!ctx) {
     ctx = new AudioContext();
     master = ctx.createGain();
-    master.gain.value = 0.8;
+    master.gain.value = AUDIO.master;
     master.connect(ctx.destination);
   }
   if (ctx.state !== "running") await ctx.resume();
@@ -192,14 +193,21 @@ export async function auditionSound(name: SoundName, volume = 1) {
 }
 
 /** 配樂和音效共用投影已解鎖的音訊；離開畫面時可立即斷開配樂。 */
-export function playSoundTrack(schedule: (context: AudioContext, output: GainNode) => void, volume: number) {
+export function playSoundTrack(
+  schedule: (context: AudioContext, output: GainNode) => void | (() => void),
+  volume: number,
+) {
   if (!ctx || !master || !isUnlocked()) return null;
   const output = ctx.createGain();
   output.gain.value = volume;
   output.connect(master);
   try {
-    schedule(ctx, output);
-    return () => output.disconnect();
+    // schedule 可以回傳停止函式：一直循環的聲音（例如風聲）停掉時要把音源也停下，不然會在背景空轉
+    const stop = schedule(ctx, output);
+    return () => {
+      output.disconnect();
+      if (typeof stop === "function") stop();
+    };
   } catch {
     output.disconnect();
     return null;

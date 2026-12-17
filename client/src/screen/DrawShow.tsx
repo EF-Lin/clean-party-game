@@ -8,6 +8,8 @@ import { SlotMachine } from "./SlotMachine.tsx";
 import { TopicCard } from "./TopicCard.tsx";
 import { CrystalDraw } from "./CrystalDraw.tsx";
 import { playSound } from "./sound.ts";
+import S from "../content/screen.json";
+import { fill } from "../content/text.tsx";
 
 /**
  * 抽人：上面是正在抽的這一組（老胡敲晶洞），下面一排名牌是各組代表（沒抽的是「？」）。
@@ -55,8 +57,8 @@ export function DrawShow({ view, clockOffset }: { view: ScreenView; clockOffset:
   if (allDrawn) {
     stage = (
       <section className="draw-current draw-all">
-        <h1 className="title big">本題代表到齊！</h1>
-        <p>{board ? "請代表上台！" : "揭曉時看代表猜得準不準！"}</p>
+        <h1 className="title big">{S.draw.allIn}</h1>
+        <p>{board ? S.draw.allInBoard : S.draw.allInPhone}</p>
       </section>
     );
   } else if (current) {
@@ -72,15 +74,16 @@ export function DrawShow({ view, clockOffset }: { view: ScreenView; clockOffset:
   } else if (quizGroups) {
     // 新主題的第一題：先顯示主題卡，主持人按「抽組」才換成拉霸機
     if (view.quiz?.topic?.intro) return <TopicCard topic={view.quiz.topic} />;
-    return <main className="slot-screen" aria-label={`酒精知識王 第 ${view.qIndex + 1} 題抽組`}>
-      <SlotMachine key={pickKey} groups={quizGroups} animate={animatePick} questionNumber={view.qIndex + 1} />
+    return <main className="slot-screen" aria-label={fill(S.slot.label, { n: view.qIndex + 1 })}>
+      <SlotMachine key={pickKey} groups={quizGroups} animate={animatePick} questionNumber={view.qIndex + 1}
+        callToAction={S.slot.nominate} />
     </main>;
   } else {
     stage = (
       <section className="draw-current">
-        <h1 className="title big">第 {view.qIndex + 1} 題</h1>
-        <span className="tag">黑板模式</span>
-        <p>每組抽出一位代表，上台在黑板上作答！</p>
+        <h1 className="title big">{fill(S.draw.number, { n: view.qIndex + 1 })}</h1>
+        <span className="tag">{S.draw.board}</span>
+        <p>{S.draw.boardBody}</p>
       </section>
     );
   }
@@ -90,12 +93,12 @@ export function DrawShow({ view, clockOffset }: { view: ScreenView; clockOffset:
       {stage}
       {/* 知識王還沒開始抽代表時不放名牌（不然抽組閃動時就先洩漏結果） */}
       {slots.length > 0 && (current || !quizGroups) && (
-        <ul className="draw-plates" aria-label="各組代表">
+        <ul className="draw-plates" aria-label={S.draw.platesLabel}>
           {slots.map((g) => {
             const d = latest(g);
             const drawing = !!d && d === current && !currentDone;
             let who = "？";
-            if (d && !drawing) who = d.winnerName ?? (board ? "（沒有成員）" : "（無人作答）");
+            if (d && !drawing) who = d.winnerName ?? (board ? S.draw.noMember : S.draw.noAnswer);
             return (
               <li
                 key={d ? `${g}-${d.seq}` : g}
@@ -103,7 +106,7 @@ export function DrawShow({ view, clockOffset }: { view: ScreenView; clockOffset:
                 style={{ "--c": groupColor(g) } as React.CSSProperties}
               >
                 <span className="grp">{view.stage !== "quiz" && <FieldMascot group={g} />}{groupName(g)}</span>
-                <span className="who">{drawing ? "抽籤中…" : who}</span>
+                <span className="who">{drawing ? S.draw.drawing : who}</span>
               </li>
             );
           })}
@@ -140,7 +143,7 @@ function DrawCurrent({
       </h1>
       {skip ? (
         <p className="draw-static" style={{ "--c": groupColor(draw.group) } as React.CSSProperties}>
-          {draw.winnerName ?? (board ? "（沒有成員）" : "（無人作答）")}
+          {draw.winnerName ?? (board ? S.draw.noMember : S.draw.noAnswer)}
         </p>
       ) : (
         <Geode
@@ -157,7 +160,7 @@ function DrawCurrent({
       )}
       <p className={`big-score ${finished ? "" : "invisible"}`}>
         {/* 抽人一律在揭曉前，這時還沒有分數；一般模式的分數在揭曉時公布 */}
-        {board ? "請上台！" : draw.winnerName ? "分數揭曉時公布！" : "這組無人作答"}
+        {board ? S.draw.goUp : draw.winnerName ? S.draw.scoreLater : S.draw.groupNoAnswer}
       </p>
     </section>
   );

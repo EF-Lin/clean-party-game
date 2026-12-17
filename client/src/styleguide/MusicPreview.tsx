@@ -74,7 +74,7 @@ export function MusicPreview() {
   }
 
   return <main className="music-preview" data-track={choice}>
-    <nav><a href="/styleguide">‹ 樣式預覽</a>　<a href="/styleguide?preview=feedback">音效與震動 ›</a></nav>
+    <nav><a href="/styleguide">‹ 樣式預覽</a>　<a href="/styleguide?preview=feedback">遊戲音效 ›</a></nav>
     <section className="music-console" aria-labelledby="music-title">
       <header>
         <PixelSprite sprite={professor[choice === "study" ? "christmas" : "explore"]} label="老胡" />

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ICE_CARDS, type IceCard } from "../../geologist/iceCards.ts";
 import { PixelSprite, spriteDataUrl, toSprite, type SpriteData } from "../PixelSprite.tsx";
+import S from "../../content/screen.json";
 import "./freeze.css";
 
 /**
@@ -20,7 +21,7 @@ export function FreezeOverlay({ surface }: { surface: "screen" | "phone" }) {
       className={`freeze freeze-${surface}`}
       role="dialog"
       aria-modal="true"
-      aria-label="遊戲暫停"
+      aria-label={S.freeze.label}
       style={{ "--frost-fringe": FRINGE } as React.CSSProperties}
     >
       <div className="freeze-veil" aria-hidden="true" />
@@ -57,9 +58,9 @@ function ScreenContent() {
   return (
     <div className="freeze-body">
       <h1 className="freeze-title" role="status">
-        <span>冰期來臨</span>
+        <span>{S.freeze.banner1}</span>
         <span className="freeze-dot">・</span>
-        <span>遊戲暫停</span>
+        <span>{S.freeze.banner2}</span>
       </h1>
       <IceCardView key={index} card={ICE_CARDS[index]} />
       <div className="freeze-progress" aria-hidden="true">
@@ -80,12 +81,12 @@ function PhoneContent() {
     setIndex((i) => (i + 1 + Math.floor(Math.random() * (ICE_CARDS.length - 1))) % ICE_CARDS.length);
   return (
     <div className="freeze-body">
-      <h1 className="freeze-title" role="status">暫停中</h1>
-      <p className="freeze-sub">冰期來臨，等主持人解凍</p>
-      <button type="button" className="freeze-card-button" onClick={next} aria-label="換一張冰河小知識">
+      <h1 className="freeze-title" role="status">{S.freeze.phoneTitle}</h1>
+      <p className="freeze-sub">{S.freeze.phoneSub}</p>
+      <button type="button" className="freeze-card-button" onClick={next} aria-label={S.freeze.nextCard}>
         <IceCardView key={index} card={ICE_CARDS[index]} />
       </button>
-      <p className="freeze-hint">點卡片換一張</p>
+      <p className="freeze-hint">{S.freeze.hint}</p>
     </div>
   );
 }

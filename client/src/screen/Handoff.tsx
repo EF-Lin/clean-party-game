@@ -4,6 +4,7 @@ import { playSound } from "./sound.ts";
 import { motionMode } from "../theme/motion.ts";
 import { characterRows, portraits } from "../components/characterArt.ts";
 import { seated } from "./StudyRoom.tsx";
+import S from "../content/screen.json";
 import "../styleguide/handoff.css";
 
 const companions = ["小水晶", "小火山", "小恐龍", "雞爪骨頭標本", "鸚鵡螺"] as const;
@@ -100,18 +101,18 @@ export function HandoffStage({ scene }: { scene: Scene }) {
           <><i className="handoff-window" /><i className="handoff-hearth" /><i className="handoff-floor" /></>}
       </div>
       <header className="handoff-heading" aria-live="polite">
-        {scene === "explore" ? <><p>STAGE 2</p><h1>地質探勘</h1></> :
-          scene === "clear" ? <><p>酒精知識王</p><h1>STAGE 1 CLEAR!</h1></> : null}
+        {scene === "explore" ? <><p>{S.handoff.stage2}</p><h1>{S.stage.explore}</h1></> :
+          scene === "clear" ? <><p>{S.stage.quiz}</p><h1>{S.handoff.clear}</h1></> : null}
       </header>
       <div className="handoff-professor">
         <PixelSprite sprite={ready ? professorWithPack : seated}
           label={ready ? "老胡背著背包、手拿地質鎚，小岩石從包口探頭" : "坐在壁爐旁喝紅酒的老胡"} />
-        {scene === "trail" && <span className="handoff-sign">Allez！該出發了。</span>}
+        {scene === "trail" && <span className="handoff-sign">{S.handoff.go}</span>}
       </div>
       {scene === "gear" && <div className="handoff-table" role="img" aria-label="桌上的紅酒杯與聖誕帽"><i /><b /></div>}
       {!ready && <div className="handoff-rock">
         <PixelSprite sprite={portraits.小岩石.christmas} label="小岩石" />
-        {scene === "bow" && <span className="handoff-sign">謝謝大家！</span>}
+        {scene === "bow" && <span className="handoff-sign">{S.handoff.thanks}</span>}
       </div>}
       <div className="handoff-companions" aria-label="五組吉祥物">
         {companions.map((who, index) => <div key={who} style={{animationDelay: `${index * 85}ms`}}>

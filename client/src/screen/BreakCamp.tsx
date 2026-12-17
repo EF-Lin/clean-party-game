@@ -8,6 +8,8 @@ import { portraits } from "../components/characterArt.ts";
 import { FIRE, TENT } from "../geologist/GeoLayer.tsx";
 import { motionMode } from "../theme/motion.ts";
 import { Geologist } from "../components/Geologist.tsx";
+import S from "../content/screen.json";
+import { fill, Rich } from "../content/text.tsx";
 import "./breakCamp.css";
 
 /* ───── 山：用很小的畫布一格一格畫，再放大成像素風（同片尾場景的做法） ─────
@@ -197,11 +199,11 @@ function Ridges() {
 }
 
 /**
- * 中場休息（知識王結束、地質探勘開始前）的投影畫面：夜晚的探勘營地。
+ * 中場休息的投影畫面：夜晚的探勘營地（中場可以排在時間軸上任何地方，也可以隨時插播）。
  * 接在交接動畫最後的戶外場景後面：星空、月亮、遠山、長著松樹的近山、草地，營火的火星往上飄。
  * - 左：木頭告示牌，QR code 釘在板子上，下面是網址和已加入人數
  * - 中：帳篷、營火，老胡（跟其他探勘畫面同一套造型）和五隻探勘裝扮的吉祥物圍著營火
- * - 右：野外筆記本，記下知識王結束時的排名與答對題數
+ * - 右：野外筆記本，記下目前的排名與答對題數
  * 中場保持靜音（stageMusic.ts 在中場不放音樂）。
  */
 export function BreakCamp({ view, url, joined }: { view: ScreenView; url: string; joined: number }) {
@@ -217,7 +219,7 @@ export function BreakCamp({ view, url, joined }: { view: ScreenView; url: string
     return () => window.clearInterval(timer);
   }, []);
 
-  return <main className="break-camp" aria-label="中場休息">
+  return <main className="break-camp" aria-label={S.break.title}>
     {/* 背景鋪滿整個螢幕（比 16:9 寬時左右也有星空和山）；內容在中間的 16:9 舞台裡 */}
     <div className="break-camp-sky" aria-hidden="true">
       <i className="break-camp-band" />
@@ -231,20 +233,20 @@ export function BreakCamp({ view, url, joined }: { view: ScreenView; url: string
     <section className="break-camp-stage">
       <span className="break-camp-sparks" aria-hidden="true"><i /><i /><i /><i /></span>
 
-      <section className="break-camp-sign" aria-label="加入遊戲">
+      <section className="break-camp-sign" aria-label={S.lobby.join}>
         <header>
-          <h1>中場休息</h1>
-          <p>地質探勘即將開始</p>
+          <h1>{S.break.title}</h1>
+          <p>{S.break.body}</p>
         </header>
         <div className="break-camp-board">
           <div className="break-camp-paper">
-            {qr && <img src={qr} alt="加入遊戲 QR code" />}
+            {qr && <img src={qr} alt={S.lobby.qrAlt} />}
             <i /><i /><i /><i />
           </div>
         </div>
         <footer>
           <p className="break-camp-url">{url}</p>
-          <p>已加入 <b>{joined}</b> 人</p>
+          <p><Rich text={fill(S.lobby.joined, { n: joined })} /></p>
         </footer>
         <span className="break-camp-post" aria-hidden="true" />
       </section>
@@ -264,7 +266,7 @@ export function BreakCamp({ view, url, joined }: { view: ScreenView; url: string
 
       <div className="break-camp-notes">
         <FieldNotebook standings={view.standings} history={view.history} stage="quiz"
-          title="知識王結束，目前排名" note="「正」＝答對題數" />
+          title={S.lobby.standings} note={S.break.notesNote} />
       </div>
     </section>
   </main>;

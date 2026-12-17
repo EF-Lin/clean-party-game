@@ -7,7 +7,8 @@ import { PixelSprite } from "../components/PixelSprite.tsx";
 import { portraits, type Character } from "../components/characterArt.ts";
 import { motionMode } from "../theme/motion.ts";
 import { frameFor } from "../styleguide/characterMotion.ts";
-import { playSound } from "./sound.ts";
+import { playSound, type SoundName } from "./sound.ts";
+import S from "../content/screen.json";
 import "../styleguide/crystal.css";
 
 type Team = { group: typeof GROUPS[number]; mascot: Character; names: readonly string[]; winner: string };
@@ -20,14 +21,16 @@ const flakes = Array.from({length: 32}, (_, i) => ({
 
 
 
-export function CrystalStage({ phase, face, team, teams }: {
+export function CrystalStage({ phase, face, team, teams, nominated = false }: {
   phase: CrystalPhase; face: number; team: Team; teams: readonly Team[];
+  /** 這組的代表是推派的：標題改成「推派代表」 */
+  nominated?: boolean;
 }) {
   const title = useId();
   const showWinner = phase === "jump" || phase === "landed";
   return <section className="crystal-stage" aria-labelledby={title}>
       <header>
-        <h1 id="crystal-title">{phase === "all" ? "本題代表到齊！" : "水晶球抽代表"}</h1>
+        <h1 id="crystal-title">{phase === "all" ? S.draw.allIn : nominated ? S.draw.nominated : S.draw.crystal}</h1>
         {phase !== "all" && <p style={{color: team.group.color}}>{team.group.name}</p>}
       </header>
       {phase === "all" ? <div className="crystal-lineup" style={{"--crystal-teams": teams.length} as CSSProperties}>
@@ -57,7 +60,7 @@ export function CrystalStage({ phase, face, team, teams }: {
         </div>
         {showWinner && <div className="crystal-winner">
           <PixelSprite sprite={portraits[team.mascot].christmas} />
-          <div className="crystal-name" aria-live="polite"><small>{team.group.name}代表</small><strong>{team.winner}</strong></div>
+          <div className="crystal-name" aria-live="polite"><small>{team.group.name}{nominated ? S.draw.nominatedBy : S.draw.repBy}</small><strong>{team.winner}</strong></div>
         </div>}
       </div>}
   </section>;
@@ -70,32 +73,41 @@ const stops = [
   { at: TIMING.rouletteMs, phase: "landed", sound: null },
 ] as const;
 
+/** 推派的代表不抽籤：水晶球直接亮出名字 */
+const nominatedStops = [
+  { at: 0, phase: "jump", sound: "crystalChime" },
+  { at: 900, phase: "landed", sound: null },
+] as const;
+
 const asTeam = (draw: DrawResult): Team => ({
   group: GROUPS.find(group => group.id === draw.group)!,
   mascot: groupMascots[draw.group],
   names: draw.candidates,
-  winner: draw.winnerName ?? "（沒有成員）",
+  winner: draw.winnerName ?? S.draw.noMember,
 });
 
 export function CrystalDraw({ draw, lineup, clockOffset }: {
   draw: DrawResult; lineup: readonly DrawResult[]; clockOffset: number;
 }) {
   const reduce = motionMode() === "reduce";
+  const nominated = !!draw.nominated;
+  const schedule: readonly { at: number; phase: CrystalPhase; sound: SoundName | null }[] = nominated ? nominatedStops : stops;
   const [offset] = useState(clockOffset);
   const [phase, setPhase] = useState<CrystalPhase>(() => {
     const elapsed = Date.now() + offset - draw.at;
-    return reduce ? "landed" : [...stops].reverse().find(stop => elapsed >= stop.at)?.phase ?? "wake";
+    return reduce ? "landed" : [...schedule].reverse().find(stop => elapsed >= stop.at)?.phase ?? "wake";
   });
   const [face, setFace] = useState(0);
   useEffect(() => {
     if (reduce) return;
     const elapsed = Math.max(0, Date.now() + offset - draw.at);
-    const timers = stops.filter(stop => stop.at > elapsed).map(({at, phase, sound}) =>
+    const timers = schedule.filter(stop => stop.at > elapsed).map(({at, phase, sound}) =>
       window.setTimeout(() => {
         setPhase(phase);
         if (sound) playSound(sound);
       }, at - elapsed));
-    for (let index = 1; index <= 8; index++) {
+    // 抽籤才有候選人名字輪流閃過
+    for (let index = 1; index <= 8 && !nominated; index++) {
       const at = 500 + index * 155;
       if (at > elapsed) timers.push(window.setTimeout(() => {
         setFace(index);
@@ -103,7 +115,7 @@ export function CrystalDraw({ draw, lineup, clockOffset }: {
       }, at - elapsed));
     }
     return () => timers.forEach(timer => window.clearTimeout(timer));
-  }, [offset, draw.at, reduce]);
+  }, [offset, draw.at, reduce, nominated, schedule]);
 
   const ready = phase === "landed" && lineup.length > 0;
   const wasReady = useRef(ready);
@@ -112,6 +124,6 @@ export function CrystalDraw({ draw, lineup, clockOffset }: {
     wasReady.current = ready;
   }, [ready]);
   return <main className="crystal-preview quiz-projection" data-phase={ready ? "all" : phase} data-reduce={reduce}>
-    <CrystalStage phase={ready ? "all" : phase} team={asTeam(draw)} face={face} teams={lineup.map(asTeam)} />
+    <CrystalStage phase={ready ? "all" : phase} team={asTeam(draw)} face={face} teams={lineup.map(asTeam)} nominated={nominated} />
   </main>;
 }

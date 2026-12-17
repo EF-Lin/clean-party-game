@@ -1,0 +1,210 @@
+{
+  "connecting": "連線中…",
+  "unboundNotice": "主持人已解除你的手機綁定，請重新選名字。找不到自己的名字請找主持人。",
+  "conn": {
+    "noState": "連上後就能開始，不用重新整理",
+    "kicked": "連上後會自動更新",
+    "picking": "連上後可以繼續選名字，不用重新整理",
+    "answering": "已點的圖釘會保留；恢復連線後，只要還沒截止就能送出",
+    "playing": "你的身分會保留，不用重新整理，連上後會自動恢復"
+  },
+  "kicked": {
+    "title": "你已被主持人移出遊戲",
+    "body": "有問題請找主持人。",
+    "hint": "主持人把你加回來之後，這個畫面會自動恢復。"
+  },
+  "missed": {
+    "notArrived": "網路太慢，答案沒在時間內送到",
+    "notSent": "你放了圖釘，但沒有按「送出」",
+    "none": "這題沒有作答"
+  },
+  "picker": {
+    "title": "你是誰？",
+    "search": "搜尋名字",
+    "clearSearch": "清除搜尋",
+    "all": "全部",
+    "count": "{n} 人",
+    "taken": "（已被選走）",
+    "notInGroup": "{group} 裡找不到「{query}」。",
+    "searchAll": "在全部組別裡找",
+    "notFound": "找不到你的名字？請找主持人幫你加入。",
+    "networkRetry": "網路不穩，請再按一次"
+  },
+  "confirm": {
+    "youAre": "你是",
+    "hintWrong": "選錯了？按「不是」重選。",
+    "hintFinal": "按下「對，是我！」之後就不能自己改，要改請找主持人。",
+    "no": "不是",
+    "yes": "對，是我！",
+    "checking": "確認中…",
+    "waitNetwork": "等網路恢復…"
+  },
+  "taken": {
+    "body": "這個名字已經被另一支手機選走了。",
+    "ifYou": "**如果這是你：**可能是你之前用別的 App（例如 LINE、相機）開過這個網頁。回到那個 App 就能繼續玩；或請主持人幫你「解除綁定」。",
+    "ifNotYou": "**如果不是你：**請選你自己的名字。",
+    "back": "回到名單"
+  },
+  "header": {
+    "quiz": "知識王",
+    "before": "第 ",
+    "after": " 題"
+  },
+  "lobby": {
+    "hello": "嗨，{name}！",
+    "waiting": "等待主持人開始遊戲…",
+    "hint": "看前面的投影幕，題目會出現在那裡"
+  },
+  "break": {
+    "title": "中場休息",
+    "body": "休息一下，遊戲等等繼續。",
+    "hint": "畫面開著就好，不用重新掃碼"
+  },
+  "standby": {
+    "title": "第 {n} / {total} 題",
+    "body": "看投影，照片出來就開始作答",
+    "wait": "等主持人出題…"
+  },
+  "locked": {
+    "title": "時間到！"
+  },
+  "waitReveal": "等待答案揭曉中…",
+  "leaderboardTitle": "目前排名",
+  "answering": {
+    "sending": "送出中…",
+    "offline": "網路斷了，答案已存好",
+    "offlineHint": "恢復連線會自動送出，不要關掉這頁",
+    "timeUp": "時間到了",
+    "pickFirst": "先在地圖上點一個位置",
+    "nudge": "還沒送出！送出（{floor}）",
+    "send": "送出（{floor}）",
+    "closedOffline": "已截止，連上後確認有沒有送到",
+    "closed": "時間到！",
+    "lastChance": "最後機會，快送出！",
+    "waitLock": "時間到，等待鎖定…",
+    "left": "剩 {left} 秒",
+    "timeLeft": "剩餘時間",
+    "pinHere": "（圖釘在這層）",
+    "hintFirst": "雙指縮放、拖曳移動，點一下放圖釘",
+    "hintMove": "點別的地方可以移動圖釘",
+    "hintPlace": "點地圖放圖釘"
+  },
+  "sent": {
+    "title": "已送出 ✓",
+    "guess": "你猜的是 **{floor}** 的這裡",
+    "waitOthers": "等其他人作答… 還剩 {left} 秒",
+    "next": "時間到！接著每組抽一個人，再揭曉答案"
+  },
+  "result": {
+    "answer": "正解：{name}",
+    "wrongFloor": "你猜了 {floor}，樓層錯了！0 分",
+    "score": "{score} 分",
+    "repMe": "你是 {group} 的代表，全組拿到 {score} 分！",
+    "repOther": "{group} 的代表 **{name}**",
+    "repScore": "全組拿到 {score} 分",
+    "repNone": "{group} 這題沒人作答，0 分"
+  },
+  "draw": {
+    "drawing": "抽籤中…",
+    "watch": "看前面的投影幕！",
+    "picked": "你被抽中了！",
+    "pickedBody": "你的分數就是 {group} 這題的分數，揭曉時公布！",
+    "byBefore": "這題由",
+    "byAfter": "代表 {group}，分數揭曉時公布！",
+    "nobody": "這題你們組沒人作答",
+    "listLabel": "各組代表",
+    "noAnswer": "（沒人作答）"
+  },
+  "standing": {
+    "rank": "{group} 目前第 **{rank}** 名",
+    "round": "這題 +{delta} 分・",
+    "behind": "落後第 {rank} 名 {gap} 分",
+    "ahead": "領先第 {rank} 名 {gap} 分",
+    "tied": "大家同分！"
+  },
+  "final": {
+    "title": "最終結果",
+    "champ": "冠軍！",
+    "rank": "第 {rank} 名",
+    "score": "{score} 分",
+    "wait": "名次揭曉中… 看前面的投影幕！",
+    "thanks": "謝謝參加掃除晚會，辛苦了！"
+  },
+  "quiz": {
+    "title": "酒精知識王",
+    "watch": "請看前方投影幕",
+    "watchLocked": "時間到！請看前方投影幕",
+    "pickingGroups": "正在抽出這題上台的組…",
+    "resting": "這題由 {groups} 上台回答，{group} 這題休息。",
+    "groupsJoin": "、",
+    "drawingRep": "{group} 被抽中了！代表抽籤中…",
+    "answer": "答案：",
+    "wrong": "答錯了",
+    "partial": "部分給分！+{score} 分",
+    "correct": "答對！+{score} 分"
+  },
+  "rep": {
+    "you": "你是 {group} 的代表！",
+    "goUp": "請上台！",
+    "other": "{group} 的代表：**{name}**",
+    "nobody": "（沒有人）"
+  },
+  "board": {
+    "title": "黑板模式",
+    "body": "這題每組派一位代表上台，在黑板上作答。看前面！",
+    "drawing": "{group} 的代表抽籤中…",
+    "answer": "正解：{name}（{floor}）",
+    "score": "{score} 分"
+  },
+  "connection": {
+    "online": "已連線",
+    "connecting": "重新連線中…",
+    "offline": "網路中斷，正在重新連線…",
+    "detail": "你的身分和已點的位置都會保留，連上後會自動恢復"
+  },
+  "mascot": {
+    "tap": "點一下吉祥物",
+    "secret": "發現隱藏動作！{gesture}",
+    "interact": "和{who}互動",
+    "goUp": "快上台！"
+  },
+  "fieldTitle": {
+    "label": "稱號獲得！",
+    "name": "【{name}】",
+    "grades": {
+      "4": {
+        "name": "人肉 GPS",
+        "note": "分毫不差，滿分！"
+      },
+      "3": {
+        "name": "資深野外調查員",
+        "note": "幾乎踩在答案上"
+      },
+      "2": {
+        "name": "野外實習生",
+        "note": "方向對了，再近一點"
+      },
+      "1": {
+        "name": "迷途的地質系學生",
+        "note": "在附近繞了一圈"
+      },
+      "0": {
+        "name": "還在找露頭",
+        "note": "下一題會更好"
+      },
+      "floor": {
+        "name": "穿越地層的人",
+        "note": "樓層跑錯了"
+      },
+      "none": {
+        "name": "失蹤的探勘員",
+        "note": "這題沒有作答"
+      }
+    }
+  },
+  "clinometer": {
+    "label": "傾斜儀 {deg} 度",
+    "angle": "傾角 **{deg}°**",
+    "hint": "越接近 90° 越準"
+  }
+}

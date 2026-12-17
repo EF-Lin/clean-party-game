@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { AdminView, QuestionPlan } from "../../../shared/types.ts";
 import { sortByTopic, topicLabel } from "../../../shared/quizTopics.ts";
 import type { Act } from "./AdminApp.tsx";
+import { MathText } from "../components/MathText.tsx";
 
 /** 題庫列表上的一題（地質探勘、知識王共用） */
 export interface BankItem {
@@ -74,7 +75,8 @@ export function BankPanel({
     act(quiz ? "setQuizPlan" : "setPlan", { plan: { ...plan, ...patch } });
 
   const byId = new Map(items.map((q) => [q.id, q]));
-  const custom = plan.ids.length > 0;
+  // 和伺服器一致：勾選的題目全都不在題庫裡時，當成沒設定過（整個題庫都出）
+  const custom = plan.ids.some((id) => byId.has(id));
   const planIds = custom ? plan.ids.filter((id) => byId.has(id)) : items.map((q) => q.id);
   // 知識王：依主題分組（和伺服器排出題順序的規則一樣）
   const shownIds = topics ? sortByTopic(planIds, topics.of, topics.order) : planIds;
@@ -190,9 +192,11 @@ export function BankPanel({
         <span className="order">{order ? `${order}.` : "—"}</span>
         {q.image && <img src={imageUrl(q.image)} alt="" loading="lazy" />}
         <div className="bank-info">
-          <strong>{q.title}</strong>
+          <strong>
+            <MathText text={q.title} />
+          </strong>
           <span className="hint">
-            {q.sub}
+            <MathText text={q.sub} />
             {locked && "，本場使用中"}
             {!lobby && !order && "，本場不出"}
           </span>

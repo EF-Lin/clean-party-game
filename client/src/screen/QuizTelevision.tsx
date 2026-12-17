@@ -8,6 +8,9 @@ import { useCountdown } from "../connection.ts";
 import { AnswerBoard, QuizResultCards, type QuizRep } from "./QuizAnswer.tsx";
 import { playSound } from "./sound.ts";
 import "../styleguide/tvQuestion.css";
+import { MathText } from "../components/MathText.tsx";
+import S from "../content/screen.json";
+import { fill } from "../content/text.tsx";
 
 const lights = 15;
 
@@ -17,11 +20,11 @@ export function TvStage({ number, total, topic, text, picture, reps, left, secon
 }) {
   const urgent = !ended && !revealed && left !== null && left > 0 && left <= 5;
   const lit = ended || revealed ? 0 : left === null ? lights : Math.ceil(left / Math.max(1, seconds) * lights);
-  return <section className="quiz-tv-stage" aria-label="酒精知識王出題">
+  return <section className="quiz-tv-stage" aria-label={S.tv.label}>
       <header className="quiz-tv-header">
-        <p>酒精知識王 <small>{topic && <>{topic}　</>}第 {number} / {total} 題</small></p>
-        <div className="quiz-tv-clock" role={revealed ? undefined : "timer"} aria-label={revealed ? undefined : ended ? "剩餘 0 秒" : left === null ? "尚未開始倒數" : `剩餘 ${left} 秒`}>
-          {revealed ? "揭曉" : ended ? "00" : left === null ? "準備" : String(left).padStart(2, "0")}
+        <p>{S.stage.quiz} <small>{topic && <>{topic}　</>}{fill(S.tv.number, { n: number, total })}</small></p>
+        <div className="quiz-tv-clock" role={revealed ? undefined : "timer"} aria-label={revealed ? undefined : ended ? fill(S.tv.left, { left: 0 }) : left === null ? S.tv.notStarted : fill(S.tv.left, { left })}>
+          {revealed ? S.tv.revealed : ended ? "00" : left === null ? S.tv.ready : String(left).padStart(2, "0")}
         </div>
       </header>
       <div className="quiz-tv-lights" aria-hidden="true">
@@ -29,15 +32,15 @@ export function TvStage({ number, total, topic, text, picture, reps, left, secon
       </div>
       <div className="quiz-tv-cabinet">
         <div className={`quiz-tv-glass${picture ? " has-picture" : ""}`}>
-          <h1>{text}</h1>
+          <h1><MathText text={text} /></h1>
           {picture}
           {board}
         </div>
         <div className="quiz-tv-dials" aria-hidden="true"><i /><i /><span /></div>
-        {ended && !revealed && <p className="quiz-tv-timeup" role="status"><strong>TIME UP！</strong><span>時間到</span></p>}
+        {ended && !revealed && <p className="quiz-tv-timeup" role="status"><strong>{S.tv.timeUp}</strong><span>{S.tv.timeUpSub}</span></p>}
       </div>
       {revealed ? results : <footer className="quiz-tv-floor">
-        <div className="quiz-tv-reps" aria-label="本題上台代表">
+        <div className="quiz-tv-reps" aria-label={S.tv.repsLabel}>
           {reps.map(rep => <div key={rep.group.id} className="quiz-tv-rep">
             <PixelSprite sprite={portraits[rep.mascot].christmas} />
             {urgent && <i className="quiz-tv-sweat" aria-hidden="true" />}
@@ -74,7 +77,7 @@ export function QuizTelevision({ view, clockOffset }: { view: ScreenView; clockO
     return {
       group: GROUPS.find(group => group.id === id)!,
       mascot: groupMascots[id],
-      name: draw?.winnerName ?? "（沒有成員）",
+      name: draw?.winnerName ?? S.draw.noMember,
       correct: revealed ? draw?.correct : null,
       credit: revealed ? draw?.credit : null,
       score: revealed ? draw?.score : undefined,
@@ -84,8 +87,8 @@ export function QuizTelevision({ view, clockOffset }: { view: ScreenView; clockO
   const animate = !initialReveal.current;
   return <main className="quiz-tv-preview quiz-projection" data-urgent={urgent} data-ended={ended} data-revealed={revealed}>
     <TvStage number={view.qIndex + 1} total={view.qTotal}
-      topic={quiz?.topic ? `${quiz.topic.name} ${quiz.topic.index}/${quiz.topic.count}` : undefined} text={quiz?.text ?? "等待題目…"}
-      picture={quiz?.imageUrl ? <div className="quiz-tv-picture"><img src={quiz.imageUrl} alt="題目附圖" /></div> : undefined}
+      topic={quiz?.topic ? `${quiz.topic.name} ${quiz.topic.index}/${quiz.topic.count}` : undefined} text={quiz?.text ?? S.tv.waiting}
+      picture={quiz?.imageUrl ? <div className="quiz-tv-picture"><img src={quiz.imageUrl} alt={S.tv.pictureAlt} /></div> : undefined}
       reps={reps} left={left} seconds={view.timeLimit} ended={ended} revealed={revealed}
       board={answer ? <AnswerBoard answer={answer} explanation={quiz?.explanation ?? ""} animate={animate} /> : null}
       results={revealed ? <QuizResultCards reps={reps} answer={answer ?? ""} animate={animate} /> : null} />

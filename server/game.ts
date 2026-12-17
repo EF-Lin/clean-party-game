@@ -4,17 +4,15 @@ import type {
   AdminView,
   CommonView,
   DrawResult,
-  FinalScene,
   GroupProgress,
   GroupStanding,
+  Interlude,
   JoinInfo,
-  Phase,
   PlayerView,
   PublicPlayer,
   Question,
   QuestionMode,
   QuestionPlan,
-  QuizPick,
   QuizQuestion,
   QuizTopicInfo,
   QuizView,
@@ -25,104 +23,31 @@ import type {
   ScreenView,
   Stage,
   SubmitAck,
+  TimelineItem,
+  TimelineView,
 } from "../shared/types.ts";
-import { FINAL_SCENES } from "../shared/types.ts";
+import { FINAL_SCENES, INTERLUDES } from "../shared/types.ts";
 import { deleteImage, normalizeQuestion, saveQuestions } from "./questions.ts";
 import { normalizeQuiz, saveQuiz } from "./quiz.ts";
 import { topicOrder, UNTITLED_TOPIC } from "../shared/quizTopics.ts";
-import { loadState, saveState } from "./store.ts";
-
-interface PlayerRec extends PublicPlayer {
-  /** 綁定的裝置 token；null = 尚未被選走 */
-  token: string | null;
-  /** 被管理員剔除：名字鎖定、不能作答、不會被抽中 */
-  kicked: boolean;
-  /** 現場新增（不在報名名單） */
-  walkIn?: boolean;
-  /** 被剔除時綁定的裝置 token：那支手機不能再選任何名字；加回時恢復綁定 */
-  kickedToken?: string | null;
-}
-
-/** 存檔裡的抽籤結果（落點與距離在送出畫面時才由答案算出） */
-type StoredDraw = Omit<DrawResult, "winnerPoint" | "winnerDistance">;
-
-interface Answer {
-  point: MapPoint;
-  score: number;
-  distance: number;
-}
-
-/** 存檔內容：伺服器重開後可以接續 */
-interface Persisted {
-  version: 1;
-  players: PlayerRec[];
-  /** 本場地質探勘的題目 */
-  playlist: string[];
-  /** 本場地質知識王的題目（排在地質探勘前面） */
-  quizList: string[];
-  phase: Phase;
-  /**
-   * 目前題目的「唯一編號」：先是知識王的題目（0 ~ quizList.length-1），接著是地質探勘的題目。
-   * answers、draws、modes 等都用這個編號當 key。送到畫面時會換算成「該階段的第幾題」。
-   */
-  qIndex: number;
-  deadline: number | null;
-  /** answers[qIndex][playerId] */
-  answers: Record<number, Record<string, Answer>>;
-  /** draws[qIndex] */
-  draws: Record<number, StoredDraw[]>;
-  adjustments: Partial<Record<GroupId, number>>;
-  /** 作廢的題目（不計分） */
-  voided: number[];
-  /** 抽籤流水號 */
-  drawSeq: number;
-  /** 流程每推進一次 +1；主持人按鈕用來避免重送 */
-  rev: number;
-  /** 本場出題設定（新遊戲不會清掉） */
-  plan: QuestionPlan;
-  /** 接下來開始的題目是否用黑板模式（主持人切換） */
-  boardMode: boolean;
-  /** 每一題實際使用的模式 */
-  modes: Record<number, QuestionMode>;
-  /** 黑板模式：主持人輸入的各組答案（null = 放棄） */
-  board: Record<number, Partial<Record<GroupId, MapPoint | null>>>;
-  /** 被主持人解除綁定的裝置 token（重新選名字前，手機顯示說明用） */
-  unbound: string[];
-  /** 總結算已經揭曉的組數 */
-  finalRevealed: number;
-  /** 總結算的片尾播到哪一段 */
-  finalScene: FinalScene;
-  /** 知識王出題設定（新遊戲不會清掉） */
-  quizPlan: QuestionPlan;
-  /** 知識王抽組設定（新遊戲不會清掉） */
-  quizPick: QuizPick;
-  /** 知識王每題被抽中上台的組 */
-  quizGroups: Record<number, GroupId[]>;
-  /** 知識王每題各組的判定 */
-  /** 知識王各題各組的給分比例（1 = 答對、0 = 答錯；舊存檔是 true / false） */
-  quizJudge: Record<number, Partial<Record<GroupId, number>>>;
-  /** 主持人排過的知識王主題順序 */
-  quizTopics: string[];
-}
-
-const DEFAULT_QUIZ_PICK: QuizPick = { groups: GROUPS.map((g) => g.id), count: QUIZ.groupsPerQuestion };
+import { saveState } from "./store.ts";
+import {
+  loadPersisted,
+  UNDO_FIELDS,
+  UNDO_LIMIT,
+  type Answer,
+  type Persisted,
+  type PlayerRec,
+  type StoredDraw,
+} from "./state.ts";
+/** 玩家會看到的錯誤訊息（文字在 shared/content/playerMessages.json） */
+import MSG from "../shared/content/playerMessages.json" with { type: "json" };
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
 const fail = (error: string): ActionResult => ({ ok: false, error });
 const OK: ActionResult = { ok: true };
 
 const isGroup = (g: unknown): g is GroupId => GROUPS.some((x) => x.id === g);
-
-/** 舊存檔的知識王判定是 true / false，換成給分比例 */
-function normalizeJudge(raw: Record<number, Partial<Record<GroupId, number | boolean>>>) {
-  const out: Record<number, Partial<Record<GroupId, number>>> = {};
-  for (const [k, judge] of Object.entries(raw)) {
-    out[Number(k)] = Object.fromEntries(
-      Object.entries(judge).map(([g, v]) => [g, v === true ? 1 : v === false ? 0 : v]),
-    ) as Partial<Record<GroupId, number>>;
-  }
-  return out;
-}
 
 /**
  * 遊戲狀態機。伺服器是唯一權威：計分、抽籤都在這裡。
@@ -138,6 +63,8 @@ export class Game {
   /** token → 最後一次離線的時間 */
   private lastSeen = new Map<string, number>();
   private lockTimer: NodeJS.Timeout | null = null;
+  /** 退回上一步用的快照（只放記憶體：伺服器重開後就不能退回重開前的步驟） */
+  private undoStack: string[] = [];
   /** 連線中的投影畫面數 */
   private screens = 0;
   public join: JoinInfo = { publicUrl: null, lanIp: null, tunnel: "off" };
@@ -151,64 +78,9 @@ export class Game {
   ) {
     this.bank = bank;
     this.quizBank = quizBank;
-    const saved = loadState<Persisted>();
-    if (saved?.version === 1) {
-      // 舊存檔可能缺欄位，補上預設值
-      this.s = {
-        ...saved,
-        voided: saved.voided ?? [],
-        drawSeq: saved.drawSeq ?? 0,
-        rev: saved.rev ?? 0,
-        plan: saved.plan ?? { ids: [], shuffle: false, count: null },
-        boardMode: saved.boardMode ?? false,
-        modes: saved.modes ?? {},
-        board: saved.board ?? {},
-        unbound: saved.unbound ?? [],
-        finalRevealed: saved.finalRevealed ?? 0,
-        finalScene: saved.finalScene ?? "standings",
-        quizList: saved.quizList ?? [],
-        quizPlan: saved.quizPlan ?? { ids: [], shuffle: false, count: null },
-        quizPick: saved.quizPick ?? DEFAULT_QUIZ_PICK,
-        quizGroups: saved.quizGroups ?? {},
-        quizJudge: normalizeJudge(saved.quizJudge ?? {}),
-        quizTopics: saved.quizTopics ?? [],
-      };
-      // 名單有新增的人就補進來；既有的人保留綁定狀態
-      const known = new Set(saved.players.map((p) => p.id));
-      for (const p of roster) {
-        if (!known.has(p.id)) this.s.players.push({ ...p, token: null, kicked: false });
-      }
-      console.log(`[遊戲] 從存檔接續：階段 ${saved.phase}，第 ${saved.qIndex + 1} 題`);
-      this.scheduleLock();
-    } else {
-      this.s = {
-        version: 1,
-        players: roster.map((p) => ({ ...p, token: null, kicked: false })),
-        playlist: [],
-        phase: "lobby",
-        qIndex: -1,
-        deadline: null,
-        answers: {},
-        draws: {},
-        adjustments: {},
-        voided: [],
-        drawSeq: 0,
-        rev: 0,
-        plan: { ids: [], shuffle: false, count: null },
-        boardMode: false,
-        modes: {},
-        board: {},
-        unbound: [],
-        finalRevealed: 0,
-        finalScene: "standings",
-        quizList: [],
-        quizPlan: { ids: [], shuffle: false, count: null },
-        quizPick: DEFAULT_QUIZ_PICK,
-        quizGroups: {},
-        quizJudge: {},
-        quizTopics: [],
-      };
-    }
+    const { state, resumed } = loadPersisted(roster);
+    this.s = state;
+    if (resumed) this.scheduleLock();
   }
 
   // ───────── 內部工具 ─────────
@@ -324,6 +196,7 @@ export class Game {
       this.s.modes[qIndex] = "quiz";
       this.s.quizGroups[qIndex] = [];
       this.s.quizJudge[qIndex] = {};
+      this.s.quizNominees[qIndex] = {};
       this.s.phase = "draw";
       this.s.deadline = null;
       this.scheduleLock();
@@ -332,16 +205,25 @@ export class Game {
     this.s.modes[qIndex] = this.s.boardMode ? "board" : "phone";
     if (this.s.boardMode) {
       this.s.phase = "draw";
-      this.s.deadline = null;
-      this.scheduleLock();
     } else {
-      this.startCountdown();
+      // 一般模式：先停在待機畫面（出題階段但還沒開始倒數），主持人按下一步才顯示照片並倒數
+      this.s.phase = "question";
     }
+    this.s.deadline = null;
+    this.scheduleLock();
+  }
+
+  /** 地質探勘一般模式的待機畫面：題目開始了，但照片還沒顯示、還沒倒數 */
+  private get standby() {
+    return (
+      this.s.phase === "question" && this.s.deadline === null && !this.s.interlude && !this.s.frozen && this.mode === "phone"
+    );
   }
 
   /** 出題並開始倒數 */
   private startCountdown() {
     this.s.phase = "question";
+    this.s.attempt = Date.now();
     this.s.deadline = Date.now() + this.timeLimit * 1000;
     this.scheduleLock();
   }
@@ -366,7 +248,8 @@ export class Game {
   private quizAppearances(includeCurrent = false): Partial<Record<GroupId, number>> {
     const out: Partial<Record<GroupId, number>> = {};
     for (const [k, groups] of Object.entries(this.s.quizGroups)) {
-      if (Number(k) > this.s.qIndex || (Number(k) === this.s.qIndex && !includeCurrent)) continue;
+      // 出過的題目（題目順序可以跳，所以不看編號大小）；目前這題看參數
+      if (Number(k) === this.s.qIndex && !includeCurrent) continue;
       for (const g of groups) out[g] = (out[g] ?? 0) + 1;
     }
     return out;
@@ -391,10 +274,46 @@ export class Game {
     return GROUPS.map((g) => g.id).filter((id) => chosen.includes(id));
   }
 
-  /** 前往下一題；沒有下一題就到總結算 */
+  /** 這題開始過了沒（開始一題時會建立它的抽籤紀錄） */
+  private begun(key: number) {
+    return key in this.s.draws;
+  }
+
+  /** 某個題目編號上的題目 id */
+  private idAt(key: number): string | undefined {
+    return key < this.s.quizList.length ? this.s.quizList[key] : this.s.playlist[key - this.s.quizList.length];
+  }
+
+  private isOmitted(key: number) {
+    const id = this.idAt(key);
+    return id !== undefined && this.s.omitted.includes(id);
+  }
+
+  /** 照順序接下來要出的題目：目前這題之後、還沒開始過、沒被設成不出的第一題 */
+  private nextKey(): number | null {
+    for (let k = this.s.qIndex + 1; k < this.totalCount; k++) {
+      if (!this.begun(k) && !this.isOmitted(k)) return k;
+    }
+    return null;
+  }
+
+  /**
+   * 前往下一題；中間排了中場就先進中場；沒有下一題就到總結算。
+   * 下一題是「目前這題之後第一個還沒出過的」：重玩前面的題目後，會回到原本進行到的地方。
+   */
   private gotoNext() {
-    if (this.s.qIndex + 1 < this.totalCount) {
-      this.beginQuestion(this.s.qIndex + 1);
+    const next = this.nextKey();
+    const target = next ?? this.totalCount;
+    const { breakAt } = this.s;
+    if (breakAt !== null && !this.s.breakDone && this.s.qIndex < breakAt && target >= breakAt) {
+      this.s.phase = "break";
+      this.s.breakDone = true;
+      this.s.deadline = null;
+      this.scheduleLock();
+      return;
+    }
+    if (next !== null) {
+      this.beginQuestion(next);
     } else {
       this.s.phase = "final";
       this.s.deadline = null;
@@ -419,7 +338,7 @@ export class Game {
       // 知識王：同一場盡量不抽到已經上過台的人；全組都上過了才重新輪
       const used = new Set<string>();
       for (const [k, list] of Object.entries(this.s.draws)) {
-        if (Number(k) < this.s.qIndex && this.s.modes[Number(k)] === "quiz") {
+        if (Number(k) !== this.s.qIndex && this.s.modes[Number(k)] === "quiz") {
           for (const d of list) if (d.winnerId) used.add(d.winnerId);
         }
       }
@@ -439,6 +358,23 @@ export class Game {
       at: Date.now(),
       correct: null,
       credit: null,
+    };
+  }
+
+  /** 知識王：推派的代表（不抽籤；投影只播簡短的亮名字動畫） */
+  private makeNominatedDraw(group: GroupId, playerId: string): StoredDraw {
+    const p = this.player(playerId);
+    return {
+      seq: ++this.s.drawSeq,
+      group,
+      candidates: p ? [p.name] : [],
+      winnerId: p?.id ?? null,
+      winnerName: p?.name ?? null,
+      score: 0,
+      at: Date.now(),
+      correct: null,
+      credit: null,
+      nominated: true,
     };
   }
 
@@ -474,13 +410,13 @@ export class Game {
 
   /** 玩家選自己的名字，綁定這台裝置 */
   claim(token: string, playerId: unknown): ActionResult {
-    if (!token) return fail("裝置識別碼遺失，請重新整理");
-    if (this.byToken(token)) return fail("你已經選過名字了");
-    if (this.isKickedToken(token)) return fail("你已經被主持人移出遊戲，有問題請找主持人");
+    if (!token) return fail(MSG.claim.noToken);
+    if (this.byToken(token)) return fail(MSG.claim.alreadyClaimed);
+    if (this.isKickedToken(token)) return fail(MSG.claim.kickedDevice);
     const p = this.player(playerId);
-    if (!p) return fail("找不到這個名字");
-    if (p.kicked) return fail("這個名字目前無法使用，請找主持人");
-    if (p.token && p.token !== token) return fail("這個名字已經被別的手機選走了，請找主持人");
+    if (!p) return fail(MSG.claim.notFound);
+    if (p.kicked) return fail(MSG.claim.nameLocked);
+    if (p.token && p.token !== token) return fail(MSG.claim.taken);
     p.token = token;
     this.s.unbound = this.s.unbound.filter((t) => t !== token);
     this.changed();
@@ -493,18 +429,20 @@ export class Game {
 
   submit(token: string, qIndex: unknown, point: unknown): SubmitAck {
     const p = this.byToken(token);
-    if (!p) return fail("你目前無法作答，請找主持人");
+    if (!p) return fail(MSG.submit.notPlayer);
     // 前端送的是「該階段的第幾題」
     if (this.stageOf(this.s.qIndex) !== "explore" || qIndex !== this.relIndex(this.s.qIndex)) {
-      return fail("這一題已經結束了");
+      return fail(MSG.submit.questionOver);
     }
-    if (this.mode !== "phone") return fail("這題不用手機作答，請看前面！");
+    if (this.mode !== "phone") return fail(MSG.submit.notPhoneMode);
+    if (this.s.interlude || this.s.frozen) return fail(MSG.submit.paused);
     const answers = this.answersOf();
     // 重送的答案：已經收過就直接回 ok（同一題只記錄一次）
     if (answers[p.id]) return OK;
-    if (this.s.phase !== "question" || this.s.deadline === null) return fail("時間到了");
-    if (Date.now() > this.s.deadline + TIMING.graceMs) return fail("時間到了");
-    if (!isValidPoint(point, FLOORS)) return fail("座標格式錯誤");
+    if (this.standby) return fail(MSG.submit.standby);
+    if (this.s.phase !== "question" || this.s.deadline === null) return fail(MSG.submit.timeUp);
+    if (Date.now() > this.s.deadline + TIMING.graceMs) return fail(MSG.submit.timeUp);
+    if (!isValidPoint(point, FLOORS)) return fail(MSG.submit.badPoint);
     const q = this.question!;
     const answer: MapPoint = { floor: q.floor, x: q.x, y: q.y };
     answers[p.id] = {
@@ -531,6 +469,9 @@ export class Game {
     if (expect !== undefined && expect !== this.stepKey()) {
       return fail("畫面已經更新過了，請確認後再按一次");
     }
+    // 插播中：下一步 = 返回遊戲
+    if (this.s.interlude) return this.endInterlude();
+    const snapshot = this.snapshot();
     switch (this.s.phase) {
       case "lobby": {
         const quiz = this.quizPlanIds(true);
@@ -538,12 +479,16 @@ export class Game {
         if (quiz.length + ids.length === 0) return fail("沒有可以出的題目，請先在題庫新增題目");
         this.s.quizList = quiz;
         this.s.playlist = ids;
+        // 中場預設排在兩個階段之間；主持人之後可以在時間軸上移動
+        this.s.breakAt = quiz.length > 0 && ids.length > 0 ? quiz.length : null;
+        this.s.breakDone = false;
+        this.s.omitted = [];
+        this.undoStack = [];
         this.beginQuestion(0);
         break;
       }
       case "question":
-        // 知識王：題目先顯示，主持人再按「開始倒數」
-        if (this.mode === "quiz" && this.s.deadline === null) {
+        if (this.standby) {
           this.startCountdown();
           break;
         }
@@ -572,19 +517,24 @@ export class Game {
             this.s.phase = "leaderboard";
             break;
           }
-          // 抽人階段：先抽組 → 一組一組抽代表 → 顯示題目（還不倒數）
+          // 抽人階段：先抽組 → 一組一組抽代表 → 顯示題目並開始倒數
           const groups = this.s.quizGroups[this.s.qIndex] ?? [];
           if (groups.length === 0) {
             this.s.quizGroups[this.s.qIndex] = this.pickQuizGroups();
             break;
           }
-          const nextGroup = groups.find((g) => !draws.some((d) => d.group === g));
-          if (nextGroup) {
-            draws.push(this.makeDraw(nextGroup));
+          // 一次公布一組：有推派的直接亮出名字，沒有的抽籤。
+          // 剩下的組全都推派好了：一次全部公布並出題（不用等每組的動畫）
+          const nominees = this.s.quizNominees[this.s.qIndex] ?? {};
+          const remaining = groups.filter((g) => !draws.some((d) => d.group === g));
+          if (remaining.length > 0 && remaining.every((g) => nominees[g])) {
+            for (const g of remaining) draws.push(this.makeNominatedDraw(g, nominees[g]!));
+            this.startCountdown();
+          } else if (remaining.length > 0) {
+            const g = remaining[0];
+            draws.push(nominees[g] ? this.makeNominatedDraw(g, nominees[g]!) : this.makeDraw(g));
           } else {
-            this.s.phase = "question";
-            this.s.deadline = null;
-            this.scheduleLock();
+            this.startCountdown();
           }
           break;
         }
@@ -607,17 +557,7 @@ export class Game {
         break;
       }
       case "leaderboard":
-        // 知識王的最後一題之後、地質探勘開始之前，先進中場休息（活動中間會休息）
-        if (
-          this.stageOf(this.s.qIndex) === "quiz" &&
-          this.s.qIndex + 1 === this.s.quizList.length &&
-          this.s.playlist.length > 0
-        ) {
-          this.s.phase = "break";
-          this.s.deadline = null;
-          this.scheduleLock();
-          break;
-        }
+        // 時間軸上排在下一題之前的中場會在 gotoNext 裡先播
         this.gotoNext();
         break;
       case "break":
@@ -631,19 +571,257 @@ export class Game {
           this.s.finalRevealed += order.filter((x) => x.rank === rank).length;
           break;
         }
-        // 名次都揭曉了：接著一段一段播片尾（結算表 → 製作名單 → 退休動畫）
+        // 名次都揭曉了：接著一段一段播片尾（製作名單 → 退休動畫 → 專案 QR code）
         const next = FINAL_SCENES[FINAL_SCENES.indexOf(this.s.finalScene) + 1];
         if (!next) return fail("遊戲已經結束");
         this.s.finalScene = next;
         break;
       }
     }
+    if (this.s.phase !== "lobby") this.pushUndo(snapshot);
+    this.stepped();
+    return OK;
+  }
+
+  // ───────── 主持人：時間軸（題目順序、跳轉、重玩、中場位置） ─────────
+
+  /** 某個階段的題目編號範圍 */
+  private stageKeys(stage: Stage): number[] {
+    const start = stage === "quiz" ? 0 : this.s.quizList.length;
+    const end = stage === "quiz" ? this.s.quizList.length : this.totalCount;
+    return Array.from({ length: end - start }, (_, i) => start + i);
+  }
+
+  /** 把某個階段還沒出過的題目排成 ids 的順序（出過的、正在出的題目位置不動） */
+  private placeUnplayed(stage: Stage, ids: string[]) {
+    const keys = this.stageKeys(stage).filter((k) => !this.begun(k));
+    keys.forEach((k, i) => {
+      if (stage === "quiz") this.s.quizList[k] = ids[i];
+      else this.s.playlist[k - this.s.quizList.length] = ids[i];
+    });
+  }
+
+  /** 某個階段還沒出過的題目 id（依目前順序） */
+  private unplayedIds(stage: Stage): string[] {
+    return this.stageKeys(stage)
+      .filter((k) => !this.begun(k))
+      .map((k) => this.idAt(k)!);
+  }
+
+  /**
+   * 調整還沒出過的題目順序（遊戲中也可以）。ids：該階段所有還沒出過的題目，排成新的順序。
+   * 題目只能在同一個階段裡移動。
+   */
+  reorderUpcoming(stage: unknown, ids: unknown): ActionResult {
+    if (this.s.phase === "lobby") return fail("遊戲開始後才能在時間軸上排題目");
+    if (stage !== "quiz" && stage !== "explore") return fail("階段錯誤");
+    const current = this.unplayedIds(stage);
+    if (
+      !Array.isArray(ids) ||
+      ids.length !== current.length ||
+      [...ids].sort().join("\n") !== [...current].sort().join("\n")
+    ) {
+      return fail("題目清單已經變了，請重新整理後再排");
+    }
+    this.placeUnplayed(stage, ids as string[]);
+    // 不出的題目維持排在最後面
+    this.placeUnplayed(stage, [
+      ...(ids as string[]).filter((id) => !this.s.omitted.includes(id)),
+      ...(ids as string[]).filter((id) => this.s.omitted.includes(id)),
+    ]);
+    this.changed();
+    return OK;
+  }
+
+  /** 這場不出某一題（還沒出過的題目）；再呼叫一次 on=false 恢復 */
+  setOmitted(key: unknown, on: unknown): ActionResult {
+    if (this.s.phase === "lobby") return fail("遊戲開始後才能在時間軸上排題目");
+    if (typeof key !== "number" || key < 0 || key >= this.totalCount) return fail("找不到這一題");
+    if (this.begun(key)) return fail("這題已經出過了");
+    const id = this.idAt(key)!;
+    const stage = this.stageOf(key);
+    this.s.omitted = this.s.omitted.filter((x) => x !== id);
+    if (on === true) this.s.omitted.push(id);
+    // 不出的題目移到該階段最後面，題號才會連續
+    const ids = this.unplayedIds(stage);
+    this.placeUnplayed(stage, [
+      ...ids.filter((x) => !this.s.omitted.includes(x)),
+      ...ids.filter((x) => this.s.omitted.includes(x)),
+    ]);
+    this.changed();
+    return OK;
+  }
+
+  /**
+   * 跳到某一題，立刻開始：
+   * - 還沒出過的題目：直接開始（中間的題目留著，之後可以再跳回來出）。
+   * - 出過的題目：重玩，這題原本的分數清掉。
+   * 目前這題還沒揭曉就離開的話，這題作廢（不計分；可以在「已出過的題目」恢復）。
+   */
+  jumpTo(key: unknown, expect?: unknown): ActionResult {
+    if (expect !== undefined && expect !== this.stepKey()) {
+      return fail("畫面已經更新過了，請確認後再按一次");
+    }
+    if (this.s.phase === "lobby") return fail("遊戲還沒開始");
+    if (typeof key !== "number" || !Number.isInteger(key) || key < 0 || key >= this.totalCount) {
+      return fail("找不到這一題");
+    }
+    const snapshot = this.snapshot();
+    this.leaveInterlude();
+    const unfinished = this.s.qIndex >= 0 && !["reveal", "leaderboard", "break", "final"].includes(this.s.phase);
+    if (unfinished && key !== this.s.qIndex && !this.s.voided.includes(this.s.qIndex)) {
+      this.s.voided.push(this.s.qIndex);
+    }
+    const id = this.idAt(key)!;
+    this.s.omitted = this.s.omitted.filter((x) => x !== id);
+    if (this.begun(key)) {
+      // 重玩：清掉這題的所有紀錄
+      for (const records of [
+        this.s.answers,
+        this.s.draws,
+        this.s.board,
+        this.s.modes,
+        this.s.quizGroups,
+        this.s.quizJudge,
+        this.s.quizNominees,
+      ]) {
+        delete (records as Record<number, unknown>)[key];
+      }
+      this.s.voided = this.s.voided.filter((x) => x !== key);
+    }
+    this.beginQuestion(key);
+    this.pushUndo(snapshot);
+    this.stepped();
+    return OK;
+  }
+
+  /**
+   * 中場休息排在哪一題之前（key = 總題數表示最後一題之後；null = 不排）。
+   * 只能排在還沒出的位置；改了之後會重新排上（播過的也會再播一次）。
+   */
+  setBreakAt(key: unknown): ActionResult {
+    if (this.s.phase === "lobby") return fail("遊戲開始後才能在時間軸上排中場");
+    if (this.s.phase === "break") return fail("正在中場休息");
+    if (key === null) {
+      this.s.breakAt = null;
+    } else {
+      if (typeof key !== "number" || !Number.isInteger(key) || key <= this.s.qIndex || key > this.totalCount) {
+        return fail("中場只能排在還沒出的題目前面");
+      }
+      this.s.breakAt = key;
+      this.s.breakDone = false;
+    }
+    this.changed();
+    return OK;
+  }
+
+  // ───────── 主持人：插播 ─────────
+
+  /** 插播：投影切到某個畫面，底下的遊戲停住（倒數也停）；再插播別的畫面會直接換過去 */
+  startInterlude(kind: unknown): ActionResult {
+    if (!(INTERLUDES as readonly unknown[]).includes(kind)) return fail("沒有這個畫面");
+    if (this.s.phase === "lobby") return fail("遊戲還沒開始，投影已經是大廳");
+    const left =
+      this.s.interlude?.left ??
+      (this.s.phase === "question" && this.s.deadline !== null ? Math.max(0, this.s.deadline - Date.now()) : null);
+    this.s.interlude = { kind: kind as Interlude, left };
+    if (left !== null) {
+      this.s.deadline = null;
+      this.scheduleLock();
+    }
+    this.stepped();
+    return OK;
+  }
+
+  /** 結束插播，回到原本那一步；倒數從剩下的秒數繼續 */
+  endInterlude(): ActionResult {
+    if (!this.s.interlude) return fail("現在沒有插播");
+    this.leaveInterlude();
+    this.stepped();
+    return OK;
+  }
+
+  private leaveInterlude() {
+    const it = this.s.interlude;
+    if (!it) return;
+    this.s.interlude = null;
+    if (it.left !== null && this.s.phase === "question") {
+      this.s.deadline = Date.now() + it.left;
+      this.scheduleLock();
+    }
+  }
+
+  // ───────── 主持人：冰封暫停 ─────────
+
+  get frozen() {
+    return this.s.frozen !== null;
+  }
+
+  /** 冰封：投影和手機蓋上冰封畫面，倒數停住、不能作答；主持人只能解除冰封、排時間軸、管理玩家和題庫 */
+  freeze(): ActionResult {
+    if (this.s.frozen) return OK;
+    // 插播中的倒數已經停住（剩餘秒數存在插播裡），這裡不用再存
+    const left =
+      this.s.phase === "question" && this.s.deadline !== null ? Math.max(0, this.s.deadline - Date.now()) : null;
+    this.s.frozen = { left };
+    if (left !== null) {
+      this.s.deadline = null;
+      this.scheduleLock();
+    }
+    this.stepped();
+    return OK;
+  }
+
+  /** 解除冰封：倒數從剩下的秒數繼續 */
+  unfreeze(): ActionResult {
+    const f = this.s.frozen;
+    if (!f) return OK;
+    this.s.frozen = null;
+    if (f.left !== null && this.s.phase === "question" && !this.s.interlude) {
+      this.s.deadline = Date.now() + f.left;
+      this.scheduleLock();
+    }
+    this.stepped();
+    return OK;
+  }
+
+  // ───────── 主持人：退回上一步 ─────────
+
+  /** 目前狀態的快照（倒數存成剩下的毫秒數，還原時重新起算） */
+  private snapshot(): string {
+    const data: Record<string, unknown> = {};
+    for (const f of UNDO_FIELDS) data[f] = this.s[f];
+    data.left = this.s.deadline === null ? null : Math.max(0, this.s.deadline - Date.now());
+    return JSON.stringify(data);
+  }
+
+  private pushUndo(snapshot: string) {
+    this.undoStack.push(snapshot);
+    if (this.undoStack.length > UNDO_LIMIT) this.undoStack.shift();
+  }
+
+  /**
+   * 退回上一步（主持人按錯時用）：回到上一次按「下一步」、跳轉、重抽之前的狀態。
+   * 那之後手機送來的答案也會一起退掉；倒數從當時剩下的秒數重新開始（至少 5 秒）。
+   */
+  undo(expect?: unknown): ActionResult {
+    if (expect !== undefined && expect !== this.stepKey()) {
+      return fail("畫面已經更新過了，請確認後再按一次");
+    }
+    const last = this.undoStack.pop();
+    if (!last) return fail("沒有可以退回的步驟");
+    const { left, ...data } = JSON.parse(last) as Record<string, unknown> & { left: number | null };
+    Object.assign(this.s, data);
+    this.s.deadline = left === null ? null : Date.now() + Math.max(left, 5000);
+    this.scheduleLock();
     this.stepped();
     return OK;
   }
 
   lock(): ActionResult {
     if (this.s.phase !== "question") return fail("現在不是作答時間");
+    if (this.standby) return fail("還沒開始倒數");
+    this.pushUndo(this.snapshot());
     this.s.phase = "locked";
     this.scheduleLock();
     this.stepped();
@@ -653,8 +831,11 @@ export class Game {
   /** 跳過本題：本題作廢（不計分），直接進下一題 */
   skip(): ActionResult {
     if (["lobby", "break", "final"].includes(this.s.phase)) return fail("現在沒有進行中的題目");
+    const snapshot = this.snapshot();
+    this.leaveInterlude();
     if (!this.s.voided.includes(this.s.qIndex)) this.s.voided.push(this.s.qIndex);
     this.gotoNext();
+    this.pushUndo(snapshot);
     this.stepped();
     return OK;
   }
@@ -686,7 +867,7 @@ export class Game {
     if (!isGroup(group)) return fail("組別錯誤");
     const d = this.drawsOf().find((x) => x.group === group);
     if (!d || !d.winnerId) return fail("這組沒有代表");
-    if (point !== null && !isValidPoint(point, FLOORS)) return fail("座標格式錯誤");
+    if (point !== null && !isValidPoint(point, FLOORS)) return fail(MSG.submit.badPoint);
     const answers = this.answersOf();
     const entries = (this.s.board[this.s.qIndex] ??= {});
     if (point === null) {
@@ -725,9 +906,32 @@ export class Game {
   /** 知識王：重新抽組（只能在抽人階段；已抽的代表會一起清掉） */
   quizRepick(): ActionResult {
     if (this.mode !== "quiz" || this.s.phase !== "draw") return fail("只能在出題前重新抽組");
+    this.pushUndo(this.snapshot());
     this.s.quizGroups[this.s.qIndex] = this.pickQuizGroups();
     this.s.draws[this.s.qIndex] = [];
+    this.s.quizNominees[this.s.qIndex] = {};
     this.stepped();
+    return OK;
+  }
+
+  /**
+   * 知識王：某組推派的代表（現場人員通報主持人後由後台指定）；null = 取消推派。
+   * 只能在抽完組、這組還沒公布代表之前。被推派的人只要在該組、沒被剔除就可以，不需要用手機加入。
+   */
+  quizNominate(group: unknown, playerId: unknown): ActionResult {
+    if (this.mode !== "quiz" || this.s.phase !== "draw") return fail("只能在出題前推派代表");
+    if (!isGroup(group)) return fail("組別錯誤");
+    if (!(this.s.quizGroups[this.s.qIndex] ?? []).includes(group)) return fail("這組這題沒有上台");
+    if (this.drawsOf().some((d) => d.group === group)) return fail("這組已經公布代表了，要換人請用重抽");
+    const nominees = (this.s.quizNominees[this.s.qIndex] ??= {});
+    if (playerId === null) {
+      delete nominees[group];
+    } else {
+      const p = typeof playerId === "string" ? this.player(playerId) : undefined;
+      if (!p || p.group !== group || p.kicked) return fail("推派的人不在這組");
+      nominees[group] = p.id;
+    }
+    this.changed();
     return OK;
   }
 
@@ -753,7 +957,7 @@ export class Game {
     return OK;
   }
 
-  /** 重抽某一組（本題）。投影會重播輪盤 */
+  /** 重抽某一組（本題）。投影會重播抽籤動畫 */
   redraw(group: unknown): ActionResult {
     if (this.mode === "board" || this.mode === "quiz") {
       // 黑板模式只能在出題前（抽代表階段）重抽，例如被抽到的人不在現場
@@ -765,6 +969,7 @@ export class Game {
     const draws = this.drawsOf();
     const i = draws.findIndex((d) => d.group === group);
     if (i < 0) return fail("這組還沒抽過");
+    this.pushUndo(this.snapshot());
     const [old] = draws.splice(i, 1);
     // 放到最後面，投影上就會變成「正在抽的這一組」
     draws.push(this.makeDraw(group, old.winnerId));
@@ -791,7 +996,15 @@ export class Game {
       quizList: [],
       quizGroups: {},
       quizJudge: {},
+      quizNominees: {},
+      breakAt: null,
+      breakDone: false,
+      omitted: [],
+      interlude: null,
+      frozen: null,
+      attempt: 0,
     } satisfies Partial<Persisted>);
+    this.undoStack = [];
     this.scheduleLock();
     this.stepped();
     return OK;
@@ -807,7 +1020,10 @@ export class Game {
   /** 依出題設定算出題目清單。shuffle=false 時不打亂（只用來算題數） */
   private planIdsFor(bank: { id: string }[], plan: QuestionPlan, doShuffle: boolean): string[] {
     const exists = new Set(bank.map((q) => q.id));
-    let ids = plan.ids.length ? plan.ids.filter((id) => exists.has(id)) : bank.map((q) => q.id);
+    // 勾選的題目全都不在題庫裡（例如題庫檔換過、id 全變了）時，當成沒設定過、整個題庫都出，
+    // 不然會變成 0 題，整個階段被跳過
+    const picked = plan.ids.filter((id) => exists.has(id));
+    let ids = picked.length ? picked : bank.map((q) => q.id);
     if (plan.shuffle && doShuffle) {
       ids = [...ids];
       for (let i = ids.length - 1; i > 0; i--) {
@@ -1064,9 +1280,9 @@ export class Game {
 
   private history(): RoundHistory[] {
     if (this.s.phase === "lobby") return [];
+    // 開始過的題目都算（時間軸可以跳，出過的題目不一定在目前這題之前）
     return Object.keys(this.s.draws)
       .map(Number)
-      .filter((qi) => qi <= this.s.qIndex)
       .sort((a, b) => a - b)
       .map((qi) => ({
         key: qi,
@@ -1111,13 +1327,47 @@ export class Game {
     };
   }
 
+  /** 管理畫面的時間軸：兩個階段的每一題與狀態、中場排在哪裡 */
+  private timelineView(): TimelineView {
+    const items: TimelineItem[] = [];
+    if (this.s.phase !== "lobby") {
+      for (let k = 0; k < this.totalCount; k++) {
+        const quiz = this.quizAt(k);
+        const explore = this.questionAt(k);
+        let status: TimelineItem["status"];
+        if (k === this.s.qIndex && !["break", "final"].includes(this.s.phase)) status = "current";
+        else if (this.begun(k)) status = this.s.voided.includes(k) ? "voided" : "played";
+        else if (this.isOmitted(k)) status = "omitted";
+        else if (k < this.s.qIndex) status = "skipped";
+        else status = "upcoming";
+        const title = quiz ? quiz.text : (explore?.answerName ?? "（題目已刪除）");
+        items.push({
+          pos: k,
+          stage: this.stageOf(k),
+          number: this.relIndex(k) + 1,
+          title: title.length > 40 ? `${title.slice(0, 40)}…` : title,
+          ...(quiz?.topic ? { topic: quiz.topic } : {}),
+          status,
+        });
+      }
+    }
+    return {
+      items,
+      current: this.s.qIndex,
+      next: this.s.phase === "lobby" ? null : this.nextKey(),
+      breakAt: this.s.breakAt,
+      breakDone: this.s.breakDone,
+      canUndo: this.undoStack.length > 0,
+    };
+  }
+
   /** 本題最接近正解的人（一般模式；最多 3 位，同分都列） */
   private best(): RevealInfo["best"] {
     if (this.mode !== "phone") return [];
     const list = Object.entries(this.answersOf())
       .flatMap(([pid, a]) => {
         const p = this.player(pid);
-        return p && !p.kicked && a.score > 0 ? [{ name: p.name, group: p.group, score: a.score }] : [];
+        return p && !p.kicked && a.score > 0 ? [{ name: p.name, group: p.group, score: a.score, point: a.point }] : [];
       })
       .sort((a, b) => b.score - a.score);
     const cut = list[Math.min(2, list.length - 1)]?.score ?? 0;
@@ -1178,10 +1428,17 @@ export class Game {
           quiz: this.quizPlanIds(false).length,
           explore: this.planIds(false).length,
         }
-      : { quiz: this.s.quizList.length, explore: this.s.playlist.length };
+      : {
+          // 這場不出的題目不算在題數裡（它們排在該階段最後面，題號才會連續）
+          quiz: this.s.quizList.filter((id) => !this.s.omitted.includes(id)).length,
+          explore: this.s.playlist.filter((id) => !this.s.omitted.includes(id)).length,
+        };
     return {
       serverNow: Date.now(),
       phase: this.s.phase,
+      interlude: this.s.interlude?.kind ?? null,
+      frozen: this.s.frozen !== null,
+      attempt: this.s.attempt,
       stage,
       mode: lobby || pause ? (stage === "quiz" ? "quiz" : this.s.boardMode ? "board" : "phone") : this.mode,
       qIndex: lobby || pause || this.s.qIndex < 0 ? -1 : this.relIndex(this.s.qIndex),
@@ -1210,7 +1467,8 @@ export class Game {
 
   screenView(): ScreenView {
     const q = this.question;
-    const showImage = q && this.s.phase !== "lobby" && this.s.phase !== "final";
+    // 待機畫面還不給照片
+    const showImage = q && this.s.phase !== "lobby" && this.s.phase !== "final" && !this.standby;
     return {
       ...this.common(),
       imageUrl: showImage ? `/images/${encodeURIComponent(q.image)}` : null,
@@ -1260,6 +1518,7 @@ export class Game {
       quizPick: this.s.quizPick,
       quizList: this.s.quizList,
       quizJudge: this.s.quizJudge[this.s.qIndex] ?? {},
+      quizNominees: this.mode === "quiz" ? (this.s.quizNominees[this.s.qIndex] ?? {}) : {},
       quizAppearances: this.quizAppearances(true),
       bank: this.bank,
       plan: this.s.plan,
@@ -1275,7 +1534,6 @@ export class Game {
       boardEntries: this.s.board[this.s.qIndex] ?? {},
       played: Object.keys(this.s.draws)
         .map(Number)
-        .filter((qi) => qi <= this.s.qIndex)
         .sort((a, b) => a - b)
         .map((qi) => ({
           key: qi,
@@ -1286,6 +1544,7 @@ export class Game {
             "（題目已刪除）",
           voided: this.s.voided.includes(qi),
         })),
+      timeline: this.timelineView(),
       players: this.s.players.map((p) => ({
         id: p.id,
         name: p.name,

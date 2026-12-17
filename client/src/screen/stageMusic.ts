@@ -1,14 +1,20 @@
 import { useEffect } from "react";
+import { AUDIO } from "../../../shared/config.ts";
 import type { ScreenView } from "../../../shared/types.ts";
 import { arrangements, renderTheme } from "../styleguide/themeMusic.ts";
 import { playSoundTrack, useNeedsSoundUnlock } from "./sound.ts";
+import { renderWind } from "./windSound.ts";
 
 function backgroundTrack(view: ScreenView | null) {
+  // 冰封時配樂停下，改播風聲（見 useStageMusic）
+  if (view?.frozen) return null;
   // 酒精知識王從大廳到最後一題的排行榜都播同一首，切畫面時不會中斷
   if (view?.stage === "quiz" && view.phase !== "break" && view.phase !== "final") return "study";
   if (view?.stage === "explore" && view.phase !== "lobby" && view.phase !== "break" && view.phase !== "final") {
     return "explore";
   }
+  // 片尾的製作名單沿用地質探勘的配樂（退休動畫有自己的配樂）
+  if (view?.phase === "final" && view.finalScene === "roll") return "explore";
   return null;
 }
 
@@ -16,6 +22,14 @@ function backgroundTrack(view: ScreenView | null) {
 export function useStageMusic(view: ScreenView | null) {
   const track = backgroundTrack(view);
   const needsUnlock = useNeedsSoundUnlock();
+  const frozen = !!view?.frozen;
+
+  // 冰封：循環的風聲
+  useEffect(() => {
+    if (!frozen || needsUnlock || new URLSearchParams(location.search).get("sound") === "off") return;
+    const stop = playSoundTrack(renderWind, AUDIO.wind);
+    return () => stop?.();
+  }, [frozen, needsUnlock]);
 
   useEffect(() => {
     if (!track || needsUnlock || new URLSearchParams(location.search).get("sound") === "off") return;
@@ -39,7 +53,7 @@ export function useStageMusic(view: ScreenView | null) {
         source.loop = true;
         source.connect(output);
         source.start();
-      }, .25);
+      }, AUDIO.stageMusic);
     }
 
     void prepareAndPlay(track).catch(() => {});

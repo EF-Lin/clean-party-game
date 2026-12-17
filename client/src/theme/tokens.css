@@ -60,6 +60,19 @@
   --color-ice-deep: #0d2235; /* 冰塊面板的外框、深處 */
   --color-ice-veil: rgb(150 205 235 / 0.28); /* 蓋在整個畫面上的冷色薄霧 */
 
+  /* 野外筆記本（components/FieldNotebook、中場排名、探勘待機、片尾 QR code） */
+  --color-notebook-paper: #f6ecd2; /* 米色紙 */
+  --color-notebook-fold: #e2d3ae; /* 紙張底緣的陰影 */
+  --color-notebook-rule: #b9c9d3; /* 橫線 */
+  --color-notebook-row: #c8d4da; /* 排名列之間的分隔線 */
+  --color-notebook-margin: #e39a8e; /* 左邊的紅色邊線 */
+  --color-notebook-ring: #8d93a0; /* 上緣的線圈 */
+  --color-notebook-edge: #2a2433; /* 外框 */
+  --color-notebook-shadow: #1b1424; /* 外框的影子 */
+  --color-notebook-pencil: #3d3a4f; /* 鉛筆字 */
+  --color-notebook-pencil-lo: #6f6a80; /* 淡鉛筆字 */
+  --color-notebook-red: #c8383a; /* 紅筆 */
+
   /* 投影大廳的框線與 QR 底（聖誕主題裡是針織紋的顏色，地質主題用岩層的顏色） */
   --color-knit-red: var(--color-strata-4);
   --color-knit-trim: var(--color-strata-3);

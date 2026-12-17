@@ -6,6 +6,8 @@ import { groupColor, groupName } from "../groups.ts";
 import { motionReduced } from "./ScreenOverlays.tsx";
 import { playSound } from "./sound.ts";
 import { Credits } from "./FinalCredits.tsx";
+import S from "../content/screen.json";
+import { fill } from "../content/text.tsx";
 
 /** 排行榜：本題 +多少、長條長大、名次超車 */
 export function LeaderboardShow({ view }: { view: ScreenView }) {
@@ -15,9 +17,9 @@ export function LeaderboardShow({ view }: { view: ScreenView }) {
   };
   return (
     <main className="center standings-show">
-      <h1 className="title big">目前排名</h1>
+      <h1 className="title big">{S.standings.title}</h1>
       <p className="standings-sub">
-        {view.stage === "quiz" ? "酒精知識王" : "地質探勘"} 第 {view.qIndex + 1} / {view.qTotal} 題結束
+        {fill(S.standings.sub, { stage: S.stage[view.stage], n: view.qIndex + 1, total: view.qTotal })}
       </p>
       {/* 每一題換 key，動畫從頭播 */}
       <Standings key={`${view.stage}-${view.qIndex}`} standings={view.standings} lastRound={view.lastRound} onStep={onStep} fieldMascots={view.stage !== "quiz"} />
@@ -43,28 +45,28 @@ export function FinalShow({ view, showCredits = true }: { view: ScreenView; show
   return (
     <>
       <main className="center standings-show final-show">
-        <h1 className="title big">最終結果</h1>
+        <h1 className="title big">{S.standings.final}</h1>
         {done ? (
           <div className="champion" key="champ">
             <span className="crown" aria-hidden="true" />
-            <span className="champion-label">冠軍</span>
+            <span className="champion-label">{S.standings.champion}</span>
             <span className="champion-name">
               {champs.map((c, i) => (
                 <span key={c.group} style={{ color: groupColor(c.group) }}>
-                  {i > 0 && "、"}
+                  {i > 0 && S.standings.join}
                   {groupName(c.group)}
                 </span>
               ))}
             </span>
           </div>
         ) : (
-          <p className="standings-sub">{revealed === 0 ? "名次即將揭曉…" : "下一個名次是…？"}</p>
+          <p className="standings-sub">{revealed === 0 ? S.standings.first : S.standings.next}</p>
         )}
         <Standings standings={view.standings} revealed={revealed} onStep={onStep} fieldMascots={view.stage !== "quiz"} />
         {done && <Confetti />}
       </main>
-      {/* 名次都揭曉後，主持人每按一次「下一步」換一段：結算表 → 製作名單 → 退休動畫 */}
-      {showCredits && view.finalScene !== "standings" && <Credits view={view} page={view.finalScene} />}
+      {/* 名次都揭曉後，主持人每按一次「下一步」換一段：製作名單 → 退休動畫 → 專案 QR code */}
+      {showCredits && view.finalScene !== "standings" && <Credits page={view.finalScene} />}
     </>
   );
 }

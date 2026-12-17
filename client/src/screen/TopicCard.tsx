@@ -3,6 +3,8 @@ import type { QuizTopicInfo } from "../../../shared/types.ts";
 import { PixelSprite } from "../components/PixelSprite.tsx";
 import { frameFor } from "../styleguide/characterMotion.ts";
 import { playSound } from "./sound.ts";
+import S from "../content/screen.json";
+import { fill } from "../content/text.tsx";
 import "../styleguide/slots.css";
 import "../styleguide/topicCard.css";
 
@@ -15,13 +17,13 @@ export function TopicCard({ topic, sound = true }: { topic: QuizTopicInfo; sound
     if (sound) playSound("fanfare");
   }, [sound]);
   return (
-    <main className="slot-screen" aria-label={`酒精知識王 第 ${topic.round} 回合：${topic.name}`}>
+    <main className="slot-screen" aria-label={fill(S.topic.label, { round: topic.round, name: topic.name })}>
       <section className="slot-stage topic-stage" data-phase="spin">
         <div className="slot-machine">
           <div className="slot-marquee">
-            <h1>酒精知識王</h1>
+            <h1>{S.stage.quiz}</h1>
             <p>
-              第 {topic.round} 回合（共 {topic.rounds} 回合）
+              {fill(S.topic.round, { round: topic.round, rounds: topic.rounds })}
             </p>
           </div>
           <div className="slot-bulbs" aria-hidden="true">
@@ -31,12 +33,12 @@ export function TopicCard({ topic, sound = true }: { topic: QuizTopicInfo; sound
           </div>
           <div className="topic-name">
             <strong>{topic.name}</strong>
-            <span>本回合 {topic.count} 題</span>
+            <span>{fill(S.topic.count, { count: topic.count })}</span>
           </div>
         </div>
         <div className="slot-host">
           <PixelSprite sprite={frameFor("小岩石", true, 3)} label="小岩石" />
-          <span>新的主題來囉！</span>
+          <span>{S.topic.host}</span>
         </div>
       </section>
     </main>

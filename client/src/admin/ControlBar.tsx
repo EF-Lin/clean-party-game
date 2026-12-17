@@ -30,10 +30,17 @@ export function quizMissing(v: AdminView) {
 
 /** 「下一題」按鈕要寫什麼：同階段下一題、進入地質探勘、或總結算 */
 function nextQuestionLabel(v: AdminView) {
-  const nextBoard = v.boardMode ? "（黑板模式）" : "";
-  if (v.qIndex + 1 < v.qTotal) return `下一題（第 ${v.qIndex + 2} 題）${v.stage === "explore" ? nextBoard : ""}`;
-  if (v.stage === "quiz" && v.stageTotals.explore > 0) return "知識王結束，進入中場休息";
-  return "進入總結算";
+  const { next, current, breakAt, breakDone } = v.timeline;
+  if (v.phase !== "break" && breakAt !== null && !breakDone && current < breakAt && (next ?? Infinity) >= breakAt) {
+    return "進入中場休息";
+  }
+  const it = next === null ? null : v.timeline.items.find((x) => x.pos === next);
+  if (!it) return "進入總結算";
+  const nextBoard = it.stage === "explore" && v.boardMode ? "（黑板模式）" : "";
+  if (it.stage !== v.stage || v.phase === "break") {
+    return `開始${it.stage === "quiz" ? "酒精知識王" : "地質探勘"}第 ${it.number} 題${nextBoard}`;
+  }
+  return `下一題（第 ${it.number} 題）${nextBoard}`;
 }
 
 /** 知識王的「下一步」 */
@@ -42,11 +49,15 @@ function quizLabel(v: AdminView): string | null {
   switch (v.phase) {
     case "draw": {
       if (groups.length === 0) return `抽出上台的組（${Math.min(v.quizPick.count, v.quizPick.groups.length)} 組）`;
-      const next = GROUPS.find((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id));
-      return next ? `抽 ${next.name} 代表` : "顯示題目";
+      // 和伺服器同一個規則：剩下的組都推派好了就一次公布並出題；否則一次一組（推派的直接公布）
+      const remaining = GROUPS.filter((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id));
+      if (remaining.length === 0) return "顯示題目，開始倒數";
+      if (remaining.every((g) => v.quizNominees[g.id])) return "公布推派的代表，顯示題目並開始倒數";
+      const next = remaining[0];
+      return v.quizNominees[next.id] ? `公布 ${next.name} 推派的代表` : `抽 ${next.name} 代表`;
     }
     case "question":
-      return v.deadline === null ? "開始倒數" : "提早結束倒數";
+      return "提早結束倒數";
     case "locked":
       return "顯示答案";
     case "reveal":
@@ -63,20 +74,18 @@ function quizHint(v: AdminView): string | null {
   switch (v.phase) {
     case "draw":
       if (groups.length === 0) return "依下面「抽組設定」抽組；上台次數少的組優先";
+      if (v.draws.length === 0) return "各組推派好代表就在下面「本題」選人；沒推派的組按下一步時抽籤";
       return GROUPS.some((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id))
         ? "代表不在現場？在下面按重抽"
-        : "代表都上台了，按下後投影顯示題目（還不會倒數）";
+        : "代表都上台了，按下後投影顯示題目並立刻開始倒數";
     case "question":
-      return v.deadline === null ? "題目已經在投影上，準備好就開始倒數" : "倒數結束會自動停止";
+      return "倒數結束會自動停止";
     case "locked":
       return "可以先在下面判定對錯，再顯示答案";
     case "reveal":
       return null;
     case "leaderboard":
-      if (v.qIndex + 1 < v.qTotal) return null;
-      return v.stageTotals.explore > 0
-        ? "投影會顯示目前排名和 QR code，等你按「開始地質探勘」才會開始"
-        : "這是最後一題，接著由最後一名往前揭曉名次";
+      return v.timeline.next === null ? "這是最後一題，接著由最後一名往前揭曉名次" : null;
     default:
       return null;
   }
@@ -92,25 +101,27 @@ function nextFinal(v: AdminView) {
 
 /** 名次都揭曉後，片尾每一段的「下一步」按鈕（null = 已經播完最後一段） */
 const FINAL_LABEL: Record<FinalScene, string | null> = {
-  standings: "顯示結算表（各組每題得分）",
-  table: "播製作名單",
+  standings: "播製作名單",
   roll: "播老胡的退休動畫",
-  farewell: null,
+  farewell: "顯示專案 QR code（歡迎賜予 Star）",
+  star: null,
 };
 
 /** 片尾每一段的說明 */
 const FINAL_HINT: Record<FinalScene, string> = {
   standings: "名次全部揭曉完畢；冠軍和彩帶會一直停著，準備好再按",
-  table: "投影正在顯示結算表，看完再按",
   roll: "製作名單捲完會停在夜空，準備好再按（老胡的退休動畫有配樂）",
-  farewell: "片尾播完了，遊戲結束",
+  farewell: "退休動畫播完再按",
+  star: "片尾播完了，遊戲結束",
 };
 
 /** 「下一步」按鈕上要寫什麼；沒有下一步時為 null */
 function nextLabel(v: AdminView): string | null {
   const board = v.mode === "board";
   const nextBoard = v.boardMode ? "（黑板模式）" : "";
-  if (v.mode === "quiz" && v.phase !== "lobby" && v.phase !== "final") return quizLabel(v);
+  if (v.frozen) return "解除冰封";
+  if (v.interlude) return "返回遊戲";
+  if (v.mode === "quiz" && v.phase !== "lobby" && v.phase !== "final" && v.phase !== "break") return quizLabel(v);
   switch (v.phase) {
     case "lobby": {
       const { quiz, explore } = v.stageTotals;
@@ -118,7 +129,7 @@ function nextLabel(v: AdminView): string | null {
       return `開始遊戲（共 ${explore} 題）${nextBoard}`;
     }
     case "question":
-      return "提早鎖定";
+      return v.deadline === null && !board ? "顯示照片，開始倒數" : "提早鎖定";
     case "locked":
       return board ? "揭曉答案" : `開始抽人（抽 ${GROUPS[0].name}）`;
     case "reveal":
@@ -131,7 +142,7 @@ function nextLabel(v: AdminView): string | null {
     case "leaderboard":
       return nextQuestionLabel(v);
     case "break":
-      return `開始地質探勘（共 ${v.stageTotals.explore} 題）${nextBoard}`;
+      return nextQuestionLabel(v);
     case "final": {
       const f = nextFinal(v);
       if (f) return `揭曉下一名（第 ${f.rank} 名${f.tied > 1 ? `，${f.tied} 組並列` : ""}）`;
@@ -143,18 +154,23 @@ function nextLabel(v: AdminView): string | null {
 /** 按鈕下面的一句話：按下去之後會發生什麼，或還在等什麼 */
 function nextHint(v: AdminView): string | null {
   const board = v.mode === "board";
-  if (v.mode === "quiz" && v.phase !== "lobby" && v.phase !== "final") return quizHint(v);
+  if (v.frozen) {
+    return "投影和手機都凍住了，倒數停在原處、不能作答。冰封中只能解除冰封、排時間軸、管理玩家和題庫";
+  }
+  if (v.interlude) return "投影正在插播；按下後回到原本那一步，倒數從剩下的秒數繼續";
+  if (v.mode === "quiz" && v.phase !== "lobby" && v.phase !== "final" && v.phase !== "break") return quizHint(v);
   switch (v.phase) {
     case "lobby":
       return v.stageTotals.quiz + v.stageTotals.explore === 0
         ? "題庫是空的，先到「題庫」新增題目"
         : "按下後投影開始第 1 題";
     case "question":
+      if (v.deadline === null && !board) return "投影顯示待機畫面（第幾題），照片還沒出來；大家準備好再按";
       return board ? "代表在黑板上標記；可以邊倒數邊輸入答案" : "倒數結束會自動鎖定";
     case "locked":
       return board
         ? "按下後投影顯示正解與各組代表的標記"
-        : `接著一組一組抽人（每組輪盤約 ${Math.round(TIMING.rouletteMs / 1000)} 秒），抽完才揭曉分數`;
+        : `接著一組一組抽人（每組抽籤動畫約 ${Math.round(TIMING.rouletteMs / 1000)} 秒），抽完才揭曉分數`;
     case "reveal":
       return null;
     case "draw": {
@@ -165,14 +181,15 @@ function nextHint(v: AdminView): string | null {
         : "按下後投影顯示正解、所有人的落點和各組代表的分數";
     }
     case "leaderboard": {
-      if (v.qIndex + 1 >= v.qTotal) return "這是最後一題，接著由最後一名往前揭曉名次";
-      if (v.stage !== "explore") return null;
-      const id = v.playlist[v.qIndex + 1];
+      const next = v.timeline.next;
+      if (next === null) return "這是最後一題，接著由最後一名往前揭曉名次";
+      if (next < v.quizList.length) return null;
+      const id = v.playlist[next - v.quizList.length];
       const q = v.bank.find((x) => x.id === id);
       return q ? `下一題：${q.answerName}（${q.floor}）` : null;
     }
     case "break":
-      return "休息時間：投影顯示目前排名和 QR code，還沒加入的人可以先掃碼。準備好再按";
+      return "休息時間：投影顯示營地和 QR code，還沒加入的人可以先掃碼。準備好再按";
     case "final": {
       const f = nextFinal(v);
       return f ? `還剩 ${f.left} 組沒揭曉` : FINAL_HINT[v.finalScene];
@@ -193,7 +210,7 @@ function useTick(active: boolean, ms = 250) {
 /**
  * 主持人控制列：目前階段、下一步按鈕、這個階段最需要看的資訊。
  * - 送出中、或伺服器還沒送來新畫面前，按鈕停用（避免連按跳兩步）。
- * - 抽籤後等投影輪盤播完（TIMING.rouletteMs）才能抽下一組。
+ * - 抽籤後等投影的抽籤動畫播完（TIMING.rouletteMs）才能抽下一組。
  */
 export function ControlBar({
   view,
@@ -236,10 +253,12 @@ export function ControlBar({
     return () => ro.disconnect();
   }, [sticky]);
 
-  const lastDrawAt = view.draws.reduce((m, d) => Math.max(m, d.at), 0);
+  // 推派的代表不播抽籤動畫，不用等
+  const lastDrawAt = view.draws.reduce((m, d) => (d.nominated ? m : Math.max(m, d.at)), 0);
   const coolUntil = view.phase === "draw" && lastDrawAt ? lastDrawAt + TIMING.rouletteMs : 0;
   const serverNow = Date.now() + clockOffset;
-  const cooling = coolUntil > serverNow;
+  // 冰封時「下一步」是解除冰封，不用等抽籤動畫
+  const cooling = coolUntil > serverNow && !view.frozen;
   useTick(cooling);
 
   const label = nextLabel(view);
@@ -247,32 +266,41 @@ export function ControlBar({
   const inQuestion = !["lobby", "break", "final"].includes(view.phase);
   const { missing } = boardProgress(view);
   const quizBlockedBy = view.mode === "quiz" && view.phase === "reveal" ? quizMissing(view) : [];
-  const boardBlocked = (board && view.phase === "locked" && missing.length > 0) || quizBlockedBy.length > 0;
+  const boardBlocked =
+    !view.frozen && ((board && view.phase === "locked" && missing.length > 0) || quizBlockedBy.length > 0);
   const busy = sent === view.step;
 
   async function next() {
     const step = view.step;
     setSent(step);
-    const ok = await act("advance", { expect: step });
+    const ok = await act(view.frozen ? "unfreeze" : "advance", { expect: step });
     if (!ok) setSent(null);
     // 保險：萬一新畫面一直沒來，幾秒後讓按鈕恢復
     else setTimeout(() => setSent((s) => (s === step ? null : s)), 4000);
   }
 
+  // 鍵盤 Enter = 按「下一步」（見 useEnterToAdvance）
+  const canAdvance = !!label && !busy && !cooling && !boardBlocked;
+  useEnterToAdvance(canAdvance, next);
+
   let buttonText = label;
   if (busy) buttonText = "處理中…";
-  else if (cooling) buttonText = `${label}（輪盤轉動中 ${Math.ceil((coolUntil - serverNow) / 1000)} 秒）`;
+  else if (cooling) buttonText = `${label}（抽籤動畫播放中 ${Math.ceil((coolUntil - serverNow) / 1000)} 秒）`;
 
-  const hint = quizBlockedBy.length
-    ? `還沒判定對錯：${quizBlockedBy.map((g) => g.name).join("、")}`
-    : boardBlocked
-      ? `還沒輸入答案：${missing.map((g) => g.name).join("、")}`
-      : nextHint(view);
+  const hint = view.frozen
+    ? nextHint(view)
+    : quizBlockedBy.length
+      ? `還沒判定對錯：${quizBlockedBy.map((g) => g.name).join("、")}`
+      : boardBlocked
+        ? `還沒輸入答案：${missing.map((g) => g.name).join("、")}`
+        : nextHint(view);
   const quiz = view.mode === "quiz";
   let status: string = PHASE_LABEL[view.phase];
   if (board && view.phase === "draw") status = "抽代表";
-  if (quiz && view.phase === "question") status = view.deadline === null ? "顯示題目" : "作答中";
+  if (quiz && view.phase === "question") status = "作答中";
+  if (!quiz && !board && view.phase === "question" && view.deadline === null && !view.interlude) status = "待機";
   if (quiz && view.phase === "locked") status = "時間到";
+  if (view.frozen) status = "冰封中";
 
   return (
     <section ref={ref} className={`panel control ${sticky ? "sticky" : ""}`} aria-label="流程控制">
@@ -307,11 +335,19 @@ export function ControlBar({
         </div>
       </div>
 
-      {label && (
-        <button className="big" disabled={busy || cooling || boardBlocked} onClick={next}>
-          {buttonText}
-        </button>
-      )}
+      <div className="control-next">
+        {label && (
+          <button className="big" disabled={busy || cooling || boardBlocked} onClick={next} aria-keyshortcuts="Enter" title="快捷鍵：Enter">
+            {buttonText}
+          </button>
+        )}
+        {/* 冰封：隨時把投影和手機凍住（倒數停住）；冰封中這顆按鈕不顯示，「下一步」就是解除冰封 */}
+        {!view.frozen && (
+          <button className="secondary control-freeze" onClick={() => void act("freeze")} title="投影和手機蓋上冰封畫面，倒數停住">
+            冰封
+          </button>
+        )}
+      </div>
       {hint && <p className={`control-hint ${boardBlocked ? "warn" : ""}`}>{hint}</p>}
       {error && (
         <p className="error" role="alert">
@@ -323,6 +359,32 @@ export function ControlBar({
       {children}
     </section>
   );
+}
+
+/**
+ * 在管理畫面任何地方按 Enter 都等於按「下一步」，但下列情況不算：
+ * - 焦點在輸入框、選單、文字區塊或按鈕上（Enter 照常輸入或按那顆按鈕）；
+ * - 輸入法正在選字；
+ * - 按住不放的連發；
+ * - 確認對話框開著（Enter 只給對話框用）。
+ * 送出時一樣帶 expect，網路重送也不會連跳兩步。
+ */
+function useEnterToAdvance(enabled: boolean, advance: () => void) {
+  const latest = useRef({ enabled, advance });
+  latest.current = { enabled, advance };
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Enter" || e.repeat || e.isComposing || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest("input, textarea, select, button, a, [contenteditable], dialog")) return;
+      if (document.querySelector("dialog[open]")) return;
+      if (!latest.current.enabled) return;
+      e.preventDefault();
+      latest.current.advance();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 }
 
 /** 這個階段最需要看的資訊（精簡版，詳細的在下面的面板） */

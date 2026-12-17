@@ -22,17 +22,6 @@
   border: 2px solid #8a7691;
 }
 .feedback-status p { margin: 0; font-size: clamp(14px, 3vw, 18px); }
-.feedback-pattern {
-  display: flex;
-  gap: 3px;
-  align-items: center;
-  max-width: 400px;
-  margin-top: 6px;
-  font-size: 12px;
-}
-.feedback-pattern span { flex-basis: 16px; text-align: center; padding: 2px; background: #33385a; }
-.feedback-pattern [data-pulse="true"] { color: #291f39; background: var(--feedback-gold); }
-.feedback-pattern small { flex-shrink: 0; }
 .feedback-sections {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 263px), 1fr));
@@ -55,7 +44,7 @@
 .feedback-sections ul { list-style: none; margin: 0; padding: 0; }
 .feedback-sections li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   min-height: 42px;
   gap: 5px;

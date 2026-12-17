@@ -4,11 +4,11 @@
  * 決定順序：
  * 1. 網址的 ?motion=full 或 ?motion=reduce 最優先（任何畫面都可以用）。
  * 2. 投影（/screen）與樣式預覽頁預設一律播放：晚會現場的電腦常為了效能關掉系統動畫，
- *    但抽人輪盤是節目的一部分，一定要播。
+ *    但抽人動畫是節目的一部分，一定要播。
  * 3. 玩家與管理畫面跟著系統的「減少動態效果」設定，設定改了會立刻跟著變。
  *
  * CSS 用 :root[data-motion="reduce"] 處理（見 base.css）；
- * 程式裡的動畫（例如輪盤）呼叫 motionMode() 判斷。
+ * 程式裡的動畫（例如抽籤動畫）呼叫 motionMode() 判斷。
  */
 export type MotionMode = "full" | "reduce";
 export type Surface = "player" | "screen" | "admin" | "styleguide";

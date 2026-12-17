@@ -6,7 +6,7 @@
 
 執行 `npm run dev` 之後，打開 <http://localhost:5173/styleguide>。
 
-這一頁用假資料列出所有共用樣式：顏色、字級、按鈕的各種狀態、分頁、輸入框、組別色塊、圖示、排行榜、抽人輪盤（有「重播輪盤」按鈕）。不用開遊戲、不用名單就能看到改的效果。
+這一頁用假資料列出所有共用樣式：顏色、字級、按鈕的各種狀態、分頁、輸入框、組別色塊、圖示、排行榜、抽人動畫「老胡敲晶洞」（有「重敲一次」按鈕）。不用開遊戲、不用名單就能看到改的效果。
 
 ## 兩套主題：地質探勘、酒精知識王（聖誕）
 
@@ -47,7 +47,7 @@
 | 老胡的退休片尾 | `../screen/Farewell.tsx` | `../styleguide/farewell.css` | `?preview=farewell` |
 | 配樂的旋律 | `../styleguide/themeMusic.ts` | | `?preview=music` |
 | 投影音效的音色 | `../screen/sound.ts` 的 `SOUNDS` | | `?preview=feedback` |
-| 手機的震動與音效 | `../player/feedback.ts` | | `?preview=feedback` |
+| 手機的提示音 | `../player/usePlayerFeedback.ts` | | `?preview=feedback` |
 | 老胡與吉祥物（小岩石、小水晶…）的像素圖 | `../components/characterArt.ts` | | `?preview=characters` |
 
 ## 我想改…… → 打開哪個檔案
@@ -66,16 +66,20 @@
 | 圖示的圖案 | `../components/PixelIcon.tsx` | `ICONS` 裡的格子，一個字元 = 一個像素點 |
 | 像素圖每個字元代表的顏色 | `../components/PixelSprite.tsx` | `PIXEL_COLORS` |
 | 老胡的造型、動作 | `../components/Geologist.tsx` | `BASE` 格子與各動作的函式 |
-| 老胡的台詞、構造的名稱 | `../geologist/lines.ts` | 一行一句 |
+| 玩家手機、投影畫面上的文字 | `../content/player.json`、`../content/screen.json` | `{name}` 是會被換掉的變數，`**字**` 會變粗體 |
+| 老胡的台詞、構造的名稱 | `../content/geologist.json` | 一行一句 |
 | 投影上的老胡、地層柱、「地殼抬升！」（只在地質主題出現） | `../geologist/GeoLayer.tsx`、`themes.css` 的「GeoLayer」段落 | 預覽：<http://localhost:5173/styleguide?preview=screen> |
 | 投影的頭燈電量、野帳本、標本箱、HP 條（只在地質主題） | `themes.css` 的「地質主題：投影畫面的 RPG 外觀」 | 用 `:root[data-theme="geology"]` 開頭 |
 | 關卡開場卡、岩層轉場、野外營地、標本箱寶箱、海灘球徽章、片尾（只在地質主題） | `../geologist/GeoLayer.tsx`、`themes.css` 的「第 4 階段補完」段落 | 預覽頁右上角的「片尾1～3」可以直接看片尾 |
-| 片尾工作人員名單、片尾各段文字（含退休台詞） | `../screen/credits.local.json`（自己建，不會上傳） | 格式見下面「片尾名單」；預設內容在 `../geologist/credits.ts` |
+| 片尾工作人員名單、片尾各段文字（含退休台詞） | `../content/credits.local.json`（從 `credits.json` 複製，不會上傳） | 格式見下面「片尾名單」；預設內容在 `../content/credits.json` |
 | 手機的老胡、稱號、傾斜儀、裝備欄（只在地質主題） | `../geologist/PlayerGeo.tsx`、`themes.css` 的「手機」段落 | 預覽：<http://localhost:5173/styleguide?preview=player> |
 | 對話框、赤平投影載入動畫的外觀 | `components.css` | 「對話框」「赤平投影」段落 |
 | 抽人動畫「老胡敲晶洞」的外觀 | `../animations/geode.css` | 開頭的「可調外觀」段落 |
 | 老胡敲晶洞的節奏、晶洞的圖案 | `../animations/Geode.tsx` | 開頭的「可調：節奏」、晶洞的像素圖 |
-| 舊的抽人輪盤（遊戲已改用晶洞，只剩預覽頁在用） | `../animations/roulette.css`、`../animations/Roulette.tsx` | 開頭的「可調外觀」「可調：節奏」 |
+| 抽人動畫的名字框、人數、「砰」的震動（晶洞沿用） | `../animations/roulette.css` | 開頭的「可調外觀」 |
+| 地質探勘每題開始前的待機頁（野外筆記本） | `../screen/ExploreStandby.tsx`、`../screen/exploreStandby.css` | 預覽：<http://localhost:5173/styleguide?preview=screen> 的「待機」 |
+| 冰封暫停的畫面（投影與手機） | `../components/freeze/FreezeOverlay.tsx`、`../components/freeze/freeze.css` | 冰河小知識在 `../content/iceCards.json` |
+| 野外筆記本的紙張、鉛筆顏色 | `tokens.css` | `--color-notebook-*` |
 | 玩家手機畫面的排版 | `player.css` | |
 | 投影畫面的排版 | `screen.css` | |
 | 管理畫面的排版 | `admin.css` | |
@@ -105,13 +109,12 @@
 
 ## 片尾名單
 
-總結算的名次全部揭曉後，主持人每按一次「下一步」，投影播片尾的下一段：探勘紀錄（各組每題得分）→ 工作人員名單（捲完停在夜空）→ 老胡的退休動畫（有配樂）。每一段都停著等主持人，不會自動換頁。
+總結算的名次全部揭曉後，主持人每按一次「下一步」，投影播片尾的下一段：工作人員名單（捲完停在夜空）→ 老胡的退休動畫（有配樂）→ 專案 QR code（野外筆記本風格，`../screen/StarNote.tsx`）。每一段都停著等主持人，不會自動換頁。
 
-片尾的內容放在 `client/src/screen/credits.local.json`（`*.local.json` 不納入版本控制），依播放順序分成三段。檔案不存在或省略某一段時，該段使用預設內容（`../geologist/credits.ts`）。
+片尾的內容放在 `client/src/content/credits.local.json`（`*.local.json` 不納入版本控制；可從 `credits.json` 複製），依播放順序分成三段。檔案不存在或省略某一段時，該段使用預設內容（`../content/credits.json`）。
 
 ```json
 {
-  "table": { "title": "探勘紀錄" },
   "roll": [
     { "title": "地質探勘" },
     { "role": "主持", "names": ["王小明"] },
@@ -124,17 +127,23 @@
     "line": "下課啦。石頭可以帶走，作業就免了！",
     "heading": "辛苦了，老胡！",
     "message": "謝謝大家陪我們走完這一程。"
+  },
+  "star": {
+    "title": "歡迎賜予 Star!",
+    "url": "https://github.com/EF-Lin/clean-party-game",
+    "note": "這個遊戲是開源的，掃描看看程式碼"
   }
 }
 ```
 
 | 段落 | 欄位 | 位置 |
 |---|---|---|
-| `table` | `title` | 結算表標題 |
 | `roll` | 區塊陣列 | 製作名單，由上而下依序捲動 |
 | `farewell` | `title` | 退休動畫開頭標題 |
 | | `line` | 老胡的退休台詞（自動加上「」） |
 | | `heading`、`message` | 退休動畫最後的謝幕卡 |
+| `star` | `title`、`note` | 最後一頁筆記本的大字與小字 |
+| | `url` | QR code 連到的網址；留空則不畫 QR code |
 
 `roll` 的每一項是下列區塊之一，可任意排序、重複或刪除：
 
@@ -144,7 +153,7 @@
 | `{ "role": "…", "names": ["…"] }` | 職稱與名字（`role` 為 `""` 時只顯示名字） |
 | `{ "thanks": "…" }` | 感謝詞（強調色） |
 
-- `table`、`farewell` 中省略的欄位使用預設值，寫成 `""` 則不顯示。不認得的欄位與非字串的值會被忽略。
+- `farewell`、`star` 中省略的欄位使用預設值，寫成 `""` 則不顯示。不認得的欄位與非字串的值會被忽略。
 - `roll` 中格式不對的項目會被略過；整段沒有可用的項目時使用預設名單。
 - 內容在建置時打包進前端：開發模式存檔即更新；正式版需重新建置（`npm run event` 每次啟動都會建置）。
 - 打包後會隨前端一起下載到所有裝置（包含經由 tunnel 連線的玩家），不要放不能公開的內容。

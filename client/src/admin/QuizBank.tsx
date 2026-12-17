@@ -7,6 +7,17 @@ import { useConfirm } from "./ConfirmDialog.tsx";
 import { BankPanel, newQuestionId } from "./BankPanel.tsx";
 import { shrinkImage } from "./QuestionBank.tsx";
 import { isDirty, useUnsavedGuard } from "./useUnsaved.tsx";
+import { MathText, hasMath } from "../components/MathText.tsx";
+
+/** 有數學式（$...$）時，在輸入框下面即時顯示排版結果，打錯的地方會是紅字 */
+function MathPreview({ text }: { text?: string }) {
+  if (!text || !hasMath(text)) return null;
+  return (
+    <span className="math-preview" aria-label="數學式預覽">
+      <MathText text={text} />
+    </span>
+  );
+}
 
 const imageUrl = (name: string) => `/images/${encodeURIComponent(name)}`;
 
@@ -30,7 +41,7 @@ export function QuizBank({ view, act, password }: { view: AdminView; act: Act; p
           if (!(await act("saveQuiz", { question: { ...q, id } }))) return;
           setEditing(null);
           // 已經自訂過出題清單時，新題目要加到最後，不然會變成「不出」
-          if (isNew && view.phase === "lobby" && view.quizPlan.ids.length > 0) {
+          if (isNew && view.phase === "lobby" && view.quizPlan.ids.some((x) => view.quizBank.some((b) => b.id === x))) {
             act("setQuizPlan", { plan: { ...view.quizPlan, ids: [...view.quizPlan.ids, id] } });
           }
         }}
@@ -134,9 +145,10 @@ function QuizEditor({
           value={q.text ?? ""}
           maxLength={300}
           rows={3}
-          placeholder="例如：台灣最高的山是哪一座？"
+          placeholder="例如：台灣最高的山是哪一座？數學式用 $ 包起來，例如 $\int_0^1 x^2\,dx$"
           onChange={(e) => setQ({ ...q, text: e.target.value })}
         />
+        <MathPreview text={q.text} />
       </label>
 
       <label className="field">
@@ -168,6 +180,7 @@ function QuizEditor({
           placeholder="例如：玉山"
           onChange={(e) => setQ({ ...q, answer: e.target.value })}
         />
+        <MathPreview text={q.answer} />
       </label>
 
       <label className="field">
@@ -223,6 +236,7 @@ function QuizEditor({
           rows={2}
           onChange={(e) => setQ({ ...q, explanation: e.target.value })}
         />
+        <MathPreview text={q.explanation} />
       </label>
 
       {error && <p className="error">{error}</p>}

@@ -5,8 +5,7 @@ import { Geologist } from "../components/Geologist.tsx";
 import { PixelSprite, toSprite } from "../components/PixelSprite.tsx";
 
 /**
- * 抽人動畫：老胡敲晶洞。樣式在同資料夾的 geode.css（名字框、人數沿用 roulette.css）。
- * 介面和舊的 Roulette 一模一樣，投影畫面只要換掉 import 就能用。
+ * 抽人動畫：老胡敲晶洞（地質探勘）。樣式在同資料夾的 geode.css（名字框、人數沿用 roulette.css）。
  *
  * 節奏（總長 = shared/config.ts 的 TIMING.rouletteMs，手機也依這個時間公布結果）：
  * 1. 敲：老胡拿地質鎚「喀、喀、喀」一下一下敲，越敲越慢，晶洞的裂縫越來越長，下方名字跟著每一下換一個。

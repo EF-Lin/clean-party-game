@@ -5,11 +5,10 @@ import { PixelSprite } from "../components/PixelSprite.tsx";
 import { portraits, type Character } from "../components/characterArt.ts";
 import { auditionSound } from "../screen/sound.ts";
 import { frameFor, gestures, poseAt } from "../styleguide/characterMotion.ts";
+import P from "../content/player.json";
+import { fill } from "../content/text.tsx";
 import { motionMode } from "../theme/motion.ts";
-import { buzz } from "./useWakeLock.ts";
 import "../styleguide/handheld.css";
-
-const haptics = [[32,40,30,40,30],[30,35,55,35,85],[70,42,70],[18,55,18],[32,32,32,32,32]];
 
 function Mascot({ who, festive, gesture }: {who: Character; festive: boolean; gesture?: {id: number; special: boolean}}) {
   const [tick, setTick] = useState(0);
@@ -65,8 +64,7 @@ export function HandheldScene({ group, festive, picked = false, watching = false
     taps.current = { count: count % 4, at: now };
     const special = count === 4;
     setGesture({ id: ++eventId.current, special });
-    setNotice(special ? `發現隱藏動作！${gestures[who]}` : gestures[who]);
-    buzz(special ? haptics[GROUPS.findIndex(team => team.id === group)] : 24);
+    setNotice(special ? fill(P.mascot.secret, { gesture: gestures[who] }) : gestures[who]);
     if (sound) void auditionSound(special ? "reveal" : "dot", .32);
   }
 
@@ -74,14 +72,14 @@ export function HandheldScene({ group, festive, picked = false, watching = false
     <div className="handheld-scene">
       <span className="handheld-sky" aria-hidden="true" />
       <span className="handheld-scenery" aria-hidden="true" />
-      <button type="button" className="handheld-mascot" aria-label={`和${who}互動`} data-wrong={outcome === false}
+      <button type="button" className="handheld-mascot" aria-label={fill(P.mascot.interact, { who })} data-wrong={outcome === false}
         onClick={interact}>
         <Mascot key={who} who={who} festive={festive} gesture={gesture} />
       </button>
-      {picked && festive && <div className="handheld-host"><PixelSprite sprite={portraits.小岩石.christmas} label="小岩石" /><b>快上台！</b></div>}
+      {picked && festive && <div className="handheld-host"><PixelSprite sprite={portraits.小岩石.christmas} label="小岩石" /><b>{P.mascot.goUp}</b></div>}
       {picked && !festive && <div className="handheld-host"><PixelSprite sprite={portraits.老胡.explore} label="老胡" /></div>}
       {watching && <div className="handheld-seats" aria-hidden="true" />}
     </div>
-    <p className="handheld-reaction" role="status">{notice || "點一下吉祥物"}</p>
+    <p className="handheld-reaction" role="status">{notice || P.mascot.tap}</p>
   </>;
 }

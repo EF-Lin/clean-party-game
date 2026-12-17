@@ -3,6 +3,8 @@ import type { GroupId } from "../../../shared/config.ts";
 import type { GroupStanding, RoundHistory, Stage } from "../../../shared/types.ts";
 import { FieldMascot } from "./FieldMascot.tsx";
 import { groupColor, groupName } from "../groups.ts";
+import S from "../content/screen.json";
+import { fill } from "../content/text.tsx";
 import "./fieldNotebook.css";
 
 /**
@@ -36,13 +38,13 @@ export function FieldNotebook({ standings, history, stage, title, note }: {
     <ol>
       {rows.map(row => <li key={row.group} data-first={row.rank === 1 || undefined}
         style={{ "--group": groupColor(row.group) } as React.CSSProperties}>
-        <span className="field-notebook-rank" aria-label={`第 ${row.rank} 名`}>{row.rank}</span>
+        <span className="field-notebook-rank" aria-label={fill(S.notebook.rank, { rank: row.rank })}>{row.rank}</span>
         <FieldMascot group={row.group} />
         <span className="field-notebook-who">
           <span className="field-notebook-name">{groupName(row.group)}</span>
           <Tally count={correct(row.group)} />
         </span>
-        <span className="field-notebook-score">{row.total}<small>分</small></span>
+        <span className="field-notebook-score">{row.total}<small>{S.notebook.points}</small></span>
       </li>)}
     </ol>
   </section>;
@@ -56,7 +58,7 @@ function Tally({ count }: { count: number }) {
   const full = Math.floor(count / 5);
   const rest = count % 5;
   const marks = [...Array<number>(full).fill(5), ...(rest ? [rest] : [])];
-  return <span className="field-notebook-tally" role="img" aria-label={`答對 ${count} 題`}>
+  return <span className="field-notebook-tally" role="img" aria-label={fill(S.notebook.tally, { n: count })}>
     {marks.map((strokes, index) => <svg key={index} viewBox="0 0 10 10" aria-hidden="true">
       <path d={STROKES.slice(0, strokes).join("")} />
     </svg>)}

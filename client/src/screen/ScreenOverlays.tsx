@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ConnStatus } from "../connection.ts";
+import S from "../content/screen.json";
 
 /** 斷線多久之後改成整面的大提示（毫秒） */
 const OFFLINE_ALERT_MS = 5000;
@@ -32,8 +33,8 @@ export function ScreenOffline({ status, hasState }: { status: ConnStatus; hasSta
   if (!hasState && !long) {
     return (
       <div className="screen-boot">
-        <h1 className="title big">地質探勘</h1>
-        <p>正在連線到遊戲伺服器…</p>
+        <h1 className="title big">{S.stage.explore}</h1>
+        <p>{S.boot.connecting}</p>
       </div>
     );
   }
@@ -42,13 +43,13 @@ export function ScreenOffline({ status, hasState }: { status: ConnStatus; hasSta
     <>
       <div className="screen-reconnect" role="status">
         <span className="screen-reconnect-dot" aria-hidden="true" />
-        重新連線中
+        {S.boot.reconnecting}
       </div>
       {long && (
         <div className="screen-offline" role="alert">
-          <h1 className="title big">連不上遊戲伺服器</h1>
-          <p>請主持人檢查筆電上的伺服器視窗是否還開著</p>
-          <p>伺服器恢復後，畫面會自動接回目前的進度</p>
+          <h1 className="title big">{S.boot.offlineTitle}</h1>
+          <p>{S.boot.offlineCheck}</p>
+          <p>{S.boot.offlineResume}</p>
         </div>
       )}
     </>

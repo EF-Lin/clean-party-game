@@ -21,10 +21,55 @@ export type Phase =
 
 /**
  * 總結算之後的片尾，每一段都由主持人按「下一步」切換：
- * standings 名次逐一揭曉 → table 結算表 → roll 製作名單 → farewell 老胡的退休動畫
+ * standings 名次逐一揭曉 → roll 製作名單 → farewell 老胡的退休動畫 → star 專案 QR code
  */
-export const FINAL_SCENES = ["standings", "table", "roll", "farewell"] as const;
+export const FINAL_SCENES = ["standings", "roll", "farewell", "star"] as const;
 export type FinalScene = (typeof FINAL_SCENES)[number];
+
+/**
+ * 插播：主持人隨時可以讓投影切到這些畫面，按「返回」回到原本那一步（分數、進度、倒數剩餘時間都保留）。
+ * lobby 大廳（加入 QR code）、break 中場營地、roll／farewell／star 片尾的三段。
+ */
+export const INTERLUDES = ["lobby", "break", "roll", "farewell", "star"] as const;
+export type Interlude = (typeof INTERLUDES)[number];
+
+/** 時間軸上一題的狀態 */
+export type TimelineStatus =
+  | "current" // 正在進行
+  | "played" // 出過了
+  | "voided" // 出過但作廢（不計分）
+  | "upcoming" // 還沒出，照順序會輪到
+  | "skipped" // 還沒出，但已經被跳過（之後不會自動輪到，可以手動跳回來）
+  | "omitted"; // 這場不出
+
+/** 管理畫面時間軸上的一題 */
+export interface TimelineItem {
+  /** 題目編號（兩階段合起來的位置；跳轉、重玩時帶回來） */
+  pos: number;
+  stage: Stage;
+  /** 該階段的第幾題（從 1 開始） */
+  number: number;
+  /** 卡片上的短標題（知識王是題目、地質探勘是地點名稱） */
+  title: string;
+  /** 知識王的主題 */
+  topic?: string;
+  status: TimelineStatus;
+}
+
+/** 管理畫面的時間軸 */
+export interface TimelineView {
+  items: TimelineItem[];
+  /** 目前（或最後一次）進行的題目編號；還沒開始為 -1 */
+  current: number;
+  /** 照順序下一題的題目編號；沒有了為 null（接著是總結算） */
+  next: number | null;
+  /** 中場休息排在哪一題之前（= 題數表示排在最後一題之後）；null = 不排 */
+  breakAt: number | null;
+  /** 排好的中場已經播過了 */
+  breakDone: boolean;
+  /** 還有沒有可以退回的上一步 */
+  canUndo: boolean;
+}
 
 export type Role = "player" | "screen" | "admin";
 
@@ -115,8 +160,8 @@ export interface RevealInfo {
   answer: MapPoint;
   answerName: string;
   note?: string;
-  /** 本題最接近正解的人（最多 3 位，同分都列；黑板模式為空）。只有姓名與組別 */
-  best: { name: string; group: GroupId; score: number }[];
+  /** 本題最接近正解的人（最多 3 位，同分都列；黑板模式為空）。只有姓名、組別、得分與落點 */
+  best: { name: string; group: GroupId; score: number; point: MapPoint }[];
 }
 
 /** 某組這題的抽籤結果 */
@@ -124,7 +169,7 @@ export interface DrawResult {
   /** 每次抽籤的流水號；重抽時會換新的，畫面靠它重播動畫 */
   seq: number;
   group: GroupId;
-  /** 輪盤上的候選人姓名（這題有作答的組員） */
+  /** 抽籤動畫上的候選人姓名（這題有作答的組員） */
   candidates: string[];
   /** 中選者；該組沒人作答時為 null */
   winnerId: string | null;
@@ -135,12 +180,14 @@ export interface DrawResult {
   winnerPoint: MapPoint | null;
   /** 中選者和正解的距離（同樓層才有，樓層錯為 -1）；揭曉前或沒有作答時為 null */
   winnerDistance: number | null;
-  /** 抽出的時間（伺服器時間）；手機用它算輪盤何時播完，重連後不用重等 */
+  /** 抽出的時間（伺服器時間）；手機用它算抽籤動畫何時播完，重連後不用重等 */
   at: number;
   /** 知識王：有得分（答對或部分給分）為 true / 答錯為 false；還沒判或不是知識王為 null。揭曉前一律 null */
   correct: boolean | null;
   /** 知識王：給分比例（1 = 答對、0 = 答錯、之間 = 部分給分）；還沒判為 null。揭曉前一律 null */
   credit: number | null;
+  /** 知識王：這位代表是該組推派的（沒有抽籤） */
+  nominated?: boolean;
 }
 
 /** 某組在某一題的得分（排行榜「本題 +多少」與名次變化用） */
@@ -175,6 +222,12 @@ export interface CommonView {
   /** 伺服器送出這份狀態時的時間，前端用來校正時差 */
   serverNow: number;
   phase: Phase;
+  /** 正在插播的畫面（投影顯示它，底下的遊戲停住）；沒有插播為 null */
+  interlude: Interlude | null;
+  /** 冰封暫停中：投影和手機蓋上冰封畫面，倒數停住（deadline 為 null），不能作答 */
+  frozen: boolean;
+  /** 這一題這次開始倒數的時間；手機用它（不是 deadline）辨認同一次作答，冰封、插播後點過的圖釘還在 */
+  attempt: number;
   /** 目前的階段；大廳時是「接下來要開始的階段」 */
   stage: Stage;
   /** 目前這一題的模式 */
@@ -302,6 +355,8 @@ export interface AdminView extends CommonView {
   /** 知識王本題各組的判定（揭曉前也看得到） */
   /** 值是給分比例：1 = 答對、0 = 答錯、之間 = 部分給分 */
   quizJudge: Partial<Record<GroupId, number>>;
+  /** 知識王本題各組推派的代表（玩家 id），還沒公布的組才有意義 */
+  quizNominees: Partial<Record<GroupId, string>>;
   /** 知識王各組本場已上台次數 */
   quizAppearances: Partial<Record<GroupId, number>>;
   /** 整個題庫（含正解，只有管理員看得到） */
@@ -312,6 +367,7 @@ export interface AdminView extends CommonView {
   /** 本場正在使用的題目（遊戲進行中不能修改或刪除） */
   playlist: string[];
   played: PlayedQuestion[];
+  timeline: TimelineView;
   adjustments: Partial<Record<GroupId, number>>;
   /** 接下來開始的題目是否用黑板模式 */
   boardMode: boolean;

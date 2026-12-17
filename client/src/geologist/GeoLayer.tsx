@@ -11,6 +11,8 @@ import { useTheme } from "../theme/theme.ts";
 import { GeoCameos } from "./GeoCameo.tsx";
 import { GeoScatter } from "./GeoScatter.tsx";
 import { LINES, STRUCTURES, structureFor } from "./lines.ts";
+import S from "../content/screen.json";
+import { fill } from "../content/text.tsx";
 
 /**
  * 投影上的「地質探勘」RPG 圖層：疊在投影畫面上，只在地質主題時出現（聖誕主題什麼都不畫）。
@@ -50,7 +52,7 @@ export function GeoLayer({ view }: { view: ScreenView | null }) {
     }
     const kind = structureFor(qIndex, qTotal);
     setBackdropStructure(kind);
-    root.setProperty("--geo-layer", JSON.stringify(`第 ${qIndex + 1} 層｜${STRUCTURES[kind].name}`));
+    root.setProperty("--geo-layer", JSON.stringify(fill(S.geo.layerTag, { n: qIndex + 1, name: STRUCTURES[kind].name })));
   }, [geology, qIndex, qTotal]);
 
   // 總結算時背景換成紙本地質圖
@@ -166,7 +168,7 @@ function StageCard({ view }: { view: ScreenView }) {
   return (
     <div className="geo-stage">
       <div className="geo-stage-card">
-        <span className="geo-stage-no">第 {view.qIndex + 1} 層</span>
+        <span className="geo-stage-no">{fill(S.geo.layer, { n: view.qIndex + 1 })}</span>
         <strong>{STRUCTURES[kind].name}</strong>
       </div>
       <div className="geo-stage-walker">
@@ -218,8 +220,8 @@ function Camp({ view }: { view: ScreenView }) {
       <CampSite />
       {magnitude && shaken && (
         <div className="geo-quake">
-          <strong>地殼抬升！</strong>
-          <span>規模 {magnitude} 地震！</span>
+          <strong>{S.geo.uplift}</strong>
+          <span>{fill(S.geo.quake, { magnitude })}</span>
         </div>
       )}
       <Guide side="right" action={magnitude && shaken ? "cheer" : "talk"}
@@ -333,7 +335,7 @@ function StrataColumn({ done, total, core = false }: { done: number; total: numb
   const layers = Array.from({ length: Math.max(1, total) }, (_, i) => i);
   return (
     <div className="geo-column">
-      <span className="geo-column-label">地表</span>
+      <span className="geo-column-label">{S.geo.surface}</span>
       <ol>
         {layers.map((i) => (
           <li
@@ -346,7 +348,7 @@ function StrataColumn({ done, total, core = false }: { done: number; total: numb
         ))}
         <li className={`geo-column-core${core ? " dug" : ""}`}>{core && <span className="geo-column-here" aria-hidden="true" />}</li>
       </ol>
-      <span className="geo-column-label">地心</span>
+      <span className="geo-column-label">{S.geo.core}</span>
     </div>
   );
 }

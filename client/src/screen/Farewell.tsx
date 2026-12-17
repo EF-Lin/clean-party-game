@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { AUDIO } from "../../../shared/config.ts";
 import { names, portraits } from "../components/characterArt.ts";
 import { PixelSprite } from "../components/PixelSprite.tsx";
 import { CREDIT_FAREWELL } from "../geologist/credits.ts";
@@ -59,7 +60,9 @@ export function useFarewellPlayback() {
     // 預覽按鈕可解鎖；正式投影沿用開場點過畫面時已開啟的音訊。
     const playMusic = () => {
       if (cancelled) return;
-      stopMusic = playSoundTrack((audio, output) => renderTheme(audio, output, "farewell"), .65);
+      stopMusic = playSoundTrack((audio, output) => {
+        renderTheme(audio, output, "farewell");
+      }, AUDIO.farewellMusic);
       if (!stopMusic && fromGesture) setAudioUnavailable(true);
     };
     if (fromGesture) {

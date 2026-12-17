@@ -1,0 +1,175 @@
+{
+  "stage": {
+    "quiz": "酒精知識王",
+    "explore": "地質探勘"
+  },
+  "boot": {
+    "connecting": "正在連線到遊戲伺服器…",
+    "reconnecting": "重新連線中",
+    "offlineTitle": "連不上遊戲伺服器",
+    "offlineCheck": "請主持人檢查筆電上的伺服器視窗是否還開著",
+    "offlineResume": "伺服器恢復後，畫面會自動接回目前的進度"
+  },
+  "lobby": {
+    "join": "加入遊戲",
+    "qrAlt": "加入遊戲 QR code",
+    "joined": "已加入 **{n}** 人",
+    "groupsLabel": "各組加入人數",
+    "standings": "目前排名",
+    "notJoined": "還沒加入的人請掃 QR code（已加入 **{n}** 人）",
+    "scan": "掃描加入遊戲",
+    "useUrl": "請使用加入網址",
+    "joinedTitle": "已加入人數",
+    "people": " 人"
+  },
+  "break": {
+    "title": "中場休息",
+    "body": "休息一下，等等繼續",
+    "notesNote": "「正」＝答對題數"
+  },
+  "handoff": {
+    "stage2": "STAGE 2",
+    "clear": "STAGE 1 CLEAR!",
+    "go": "Allez！該出發了。",
+    "thanks": "謝謝大家！"
+  },
+  "topic": {
+    "label": "酒精知識王 第 {round} 回合：{name}",
+    "round": "第 {round} 回合（共 {rounds} 回合）",
+    "count": "本回合 {count} 題",
+    "host": "新的主題來囉！"
+  },
+  "slot": {
+    "label": "酒精知識王 第 {n} 題抽組",
+    "pick": "抽出上台的組",
+    "pickNumbered": "第 {n} 題・抽出上台的組",
+    "callToAction": "請準備上台！",
+    "nominate": "請各組推派代表！",
+    "spinning": "抽組中",
+    "waitHost": "請主持人抽組",
+    "cue": "這次輪到誰？",
+    "join": "、",
+    "gap": "　"
+  },
+  "draw": {
+    "allIn": "本題代表到齊！",
+    "allInBoard": "請代表上台！",
+    "allInPhone": "揭曉時看代表猜得準不準！",
+    "number": "第 {n} 題",
+    "board": "黑板模式",
+    "boardBody": "每組抽出一位代表，上台在黑板上作答！",
+    "platesLabel": "各組代表",
+    "drawing": "抽籤中…",
+    "noMember": "（沒有成員）",
+    "noAnswer": "（無人作答）",
+    "goUp": "請上台！",
+    "scoreLater": "分數揭曉時公布！",
+    "groupNoAnswer": "這組無人作答",
+    "crystal": "水晶球抽代表",
+    "nominated": "推派代表",
+    "repBy": "代表",
+    "nominatedBy": "推派"
+  },
+  "question": {
+    "number": "第 {n} / {total} 題",
+    "quizPrefix": "酒精知識王 ",
+    "answer": "答案",
+    "timeUp": "時間到",
+    "stamp": "時間到！",
+    "ready": "準備",
+    "photoAlt": "題目照片",
+    "imageAlt": "題目圖片",
+    "reps": "上台代表",
+    "answered": "已作答 **{n}**/{total}",
+    "correct": "答對",
+    "wrong": "答錯",
+    "partial": "部分 {pct}%",
+    "markCorrect": "✔ 答對",
+    "markWrong": "✘ 答錯",
+    "judging": "判定中…",
+    "resultsLabel": "各組對錯"
+  },
+  "tv": {
+    "label": "酒精知識王出題",
+    "number": "第 {n} / {total} 題",
+    "left": "剩餘 {left} 秒",
+    "notStarted": "尚未開始倒數",
+    "revealed": "揭曉",
+    "ready": "準備",
+    "timeUp": "TIME UP！",
+    "timeUpSub": "時間到",
+    "repsLabel": "本題上台代表",
+    "waiting": "等待題目…",
+    "pictureAlt": "題目附圖",
+    "answerLabel": "正確答案：{answer}",
+    "answer": "正確答案",
+    "resultsLabel": "本題各組結果",
+    "partial": "部分 {pct}%",
+    "correct": "答對",
+    "wrong": "答錯"
+  },
+  "reveal": {
+    "stat": "共 {n} 人作答，{wrong} 人猜錯樓層",
+    "answer": "正解 · {floor}",
+    "repsLabel": "各組代表的分數",
+    "best": "本題最佳",
+    "noMember": "沒有成員",
+    "noAnswer": "無人作答",
+    "gaveUp": "放棄",
+    "noGuess": "沒有作答",
+    "wrongFloor": "猜在 {floor} ✗"
+  },
+  "standby": {
+    "label": "第 {n} 題準備中",
+    "station": "第 {n} 站",
+    "total": " / 共 {total} 站",
+    "steps": [
+      "1. 拿出手機，打開遊戲畫面",
+      "2. 照片出來後，在平面圖上標出拍攝地點",
+      "3. 倒數 {seconds} 秒，記得按送出"
+    ],
+    "wait": "等主持人出題…"
+  },
+  "standings": {
+    "title": "目前排名",
+    "sub": "{stage} 第 {n} / {total} 題結束",
+    "final": "最終結果",
+    "champion": "冠軍",
+    "first": "名次即將揭曉…",
+    "next": "下一個名次是…？",
+    "join": "、"
+  },
+  "arcade": {
+    "rank": "名次",
+    "group": "組別",
+    "total": "累計分數",
+    "round": "本題",
+    "label": "各組排行榜",
+    "up": "名次上升 {n} 名",
+    "down": "名次下降 {n} 名",
+    "cheer": "{group}，加油！"
+  },
+  "geo": {
+    "layerTag": "第 {n} 層｜{name}",
+    "layer": "第 {n} 層",
+    "uplift": "地殼抬升！",
+    "quake": "規模 {magnitude} 地震！",
+    "surface": "地表",
+    "core": "地心"
+  },
+  "freeze": {
+    "label": "遊戲暫停",
+    "banner1": "冰期來臨",
+    "banner2": "遊戲暫停",
+    "phoneTitle": "暫停中",
+    "phoneSub": "冰期來臨，等主持人解凍",
+    "nextCard": "換一張冰河小知識",
+    "hint": "點卡片換一張"
+  },
+  "notebook": {
+    "rank": "第 {rank} 名",
+    "points": "分",
+    "tally": "答對 {n} 題",
+    "rankUp": "名次上升"
+  }
+}

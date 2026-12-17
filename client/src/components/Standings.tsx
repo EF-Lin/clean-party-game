@@ -3,6 +3,7 @@ import { FieldMascot } from "./FieldMascot.tsx";
 import { GROUPS } from "../../../shared/config.ts";
 import type { GroupStanding, RoundResult } from "../../../shared/types.ts";
 import { groupColor, groupName } from "../groups.ts";
+import S from "../content/screen.json";
 
 /** 排行榜動畫的階段（投影用） */
 export type StandingsStep = "delta" | "grow" | "reorder" | "reveal";
@@ -137,7 +138,7 @@ export function Standings({ standings, highlight, fieldMascots = false, lastRoun
           >
             <span className="rank">
               #{displayedRank}
-              {up && <span className="rank-up" aria-label="名次上升" />}
+              {up && <span className="rank-up" aria-label={S.notebook.rankUp} />}
             </span>
             <span className="name" style={staged ? { color: groupColor(s.group) } : undefined}>
               {groupName(s.group)}

@@ -13,6 +13,7 @@ import { BreakCamp } from "../screen/BreakCamp.tsx";
 import { FinalShow, LeaderboardShow } from "../screen/StandingsShow.tsx";
 import { setBackdropIntensity } from "../theme/backdrop.ts";
 import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
+import { ExploreStandby } from "../screen/ExploreStandby.tsx";
 
 /**
  * 投影畫面預覽（/styleguide?preview=screen）：用假資料把投影的每個階段排出來，
@@ -20,8 +21,10 @@ import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
  * 只「借用」投影畫面的元件來顯示，不會改到它們；不連伺服器。
  * 大廳和抽人是照投影畫面的排版簡化重畫的，真正的樣子以 /screen 為準。
  */
-const PHASES: { id: Phase; name: string }[] = [
+/** standby = 地質探勘每題的待機畫面（出題階段、還沒倒數） */
+const PHASES: { id: Phase | "standby"; name: string }[] = [
   { id: "lobby", name: "大廳" },
+  { id: "standby", name: "待機" },
   { id: "question", name: "出題" },
   { id: "locked", name: "時間到" },
   { id: "reveal", name: "揭曉" },
@@ -74,9 +77,9 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
             answerName: "二樓地質陳列室",
             note: "門口那顆大大的花崗岩",
             best: [
-              { name: "陳怡君", group: "y3", score: 980 },
-              { name: "王小明", group: "y1", score: 940 },
-              { name: "黃柏翰", group: "y4", score: 905 },
+              { name: "陳怡君", group: "y3", score: 980, point: { floor: "2F", x: 0.57, y: 0.47 } },
+              { name: "王小明", group: "y1", score: 940, point: { floor: "2F", x: 0.51, y: 0.43 } },
+              { name: "黃柏翰", group: "y4", score: 905, point: { floor: "2F", x: 0.6, y: 0.4 } },
             ],
           }
         : null,
@@ -121,7 +124,7 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
         : [],
     standings: GROUPS.map((g) => ({ group: g.id, total: totals[g.id], rank: rank(g.id) })),
     lastRound: GROUPS.map((g) => ({ group: g.id, delta: deltas[g.id], prevRank: prevRank(g.id) })),
-    // 假的每題得分（第 2 題作廢），給片尾的「探勘紀錄」用
+    // 假的每題得分（第 2 題作廢），給中場筆記本的「正」字記號用
     history: Array.from({ length: qIndex + 1 }, (_, q) => ({
       key: q,
       stage: phase === "break" ? "quiz" as const : "explore" as const,
@@ -131,6 +134,9 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
     })),
     finalRevealed: phase === "final" ? finalRevealed : 0,
     finalScene: "standings",
+    interlude: null,
+    frozen: false,
+    attempt: 0,
     imageUrl: PHOTO,
     groups: GROUPS.map((g, i) => ({ group: g.id, joined: 8 + i, total: 12, answered: phase === "lobby" ? 0 : 3 + i })),
     join: { publicUrl: "https://example.invalid/", lanIp: null, tunnel: "off" },
@@ -142,13 +148,15 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
 }
 
 export function ScreenPreview() {
-  const [phase, setPhase] = useState<Phase>("leaderboard");
+  const [shown, setPhase] = useState<Phase | "standby">("leaderboard");
+  const standby = shown === "standby";
+  const phase: Phase = standby ? "question" : shown;
   const [qIndex, setQIndex] = useState(2);
   const [finalRevealed, setFinalRevealed] = useState(0);
   const [run, setRun] = useState(0);
   const [controlsOpen, setControlsOpen] = useState(true);
   /** 直接預覽片尾的某一段（正式投影由主持人按「下一步」切換） */
-  const [credits, setCredits] = useState<"table" | "roll" | "farewell" | null>(null);
+  const [credits, setCredits] = useState<"roll" | "farewell" | "star" | null>(null);
   const theme = useTheme();
   // 岩層背景的濃淡跟真正的投影一樣（backdrop.ts 的 INTENSITY.screen）
   useEffect(() => setBackdropIntensity(0.32), []);
@@ -160,7 +168,11 @@ export function ScreenPreview() {
     () => fakeView(phase, qIndex, finalRevealed, drawn),
     [phase, qIndex, finalRevealed, drawn],
   );
-  const view = quiz ? ({ ...baseView, stage: "quiz" as const }) : baseView;
+  const view = quiz
+    ? { ...baseView, stage: "quiz" as const }
+    : standby
+      ? { ...baseView, deadline: null, imageUrl: null }
+      : baseView;
 
   let body: React.ReactNode;
   switch (phase) {
@@ -169,7 +181,7 @@ export function ScreenPreview() {
       break;
     case "question":
     case "locked":
-      body = <QuestionShow view={view} clockOffset={0} />;
+      body = standby && !quiz ? <ExploreStandby view={view} /> : <QuestionShow view={view} clockOffset={0} />;
       break;
     case "reveal":
       body = <RevealShow key={`${qIndex}-${run}`} view={view} />;
@@ -196,7 +208,7 @@ export function ScreenPreview() {
         <GeoLayer view={view} />
         {credits && theme === "geology" && (
           <div className="geo-layer">
-            <Credits key={`${credits}-${run}`} view={view} page={credits} />
+            <Credits key={`${credits}-${run}`} page={credits} />
           </div>
         )}
       </div>
@@ -207,7 +219,7 @@ export function ScreenPreview() {
         {controlsOpen && <>
         <a href="/styleguide">← 樣式預覽</a>
         {PHASES.map((p) => (
-          <button key={p.id} className={`small${p.id === phase ? " active" : ""}`} onClick={() => setPhase(p.id)}>
+          <button key={p.id} className={`small${p.id === shown ? " active" : ""}`} onClick={() => setPhase(p.id)}>
             {p.name}
           </button>
         ))}
@@ -221,7 +233,7 @@ export function ScreenPreview() {
             ))}
           </select>
         </label>
-        {(["table", "roll", "farewell"] as const).map((c, i) => (
+        {(["roll", "farewell", "star"] as const).map((c, i) => (
           <button
             key={c}
             className={`small${credits === c ? " active" : ""}`}

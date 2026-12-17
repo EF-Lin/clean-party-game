@@ -9,6 +9,8 @@ import { useTheme } from "../theme/theme.ts";
 import { PHONE_LINES, type PhoneLineKey } from "./lines.ts";
 import { GeoCameos } from "./GeoCameo.tsx";
 import { GeoScatter } from "./GeoScatter.tsx";
+import P from "../content/player.json";
+import { fill, Rich } from "../content/text.tsx";
 
 /**
  * 手機（玩家畫面）上的「地質探勘」RPG 元素。只在地質主題出現，聖誕主題什麼都不畫。
@@ -58,15 +60,8 @@ function grade(view: PlayerView): "none" | "floor" | 0 | 1 | 2 | 3 | 4 {
   return 0;
 }
 
-const TITLES: Record<ReturnType<typeof grade>, { name: string; note: string }> = {
-  4: { name: "人肉 GPS", note: "分毫不差，滿分！" },
-  3: { name: "資深野外調查員", note: "幾乎踩在答案上" },
-  2: { name: "野外實習生", note: "方向對了，再近一點" },
-  1: { name: "迷途的地質系學生", note: "在附近繞了一圈" },
-  0: { name: "還在找露頭", note: "下一題會更好" },
-  floor: { name: "穿越地層的人", note: "樓層跑錯了" },
-  none: { name: "失蹤的探勘員", note: "這題沒有作答" },
-};
+/** 稱號文字在 content/player.json 的 fieldTitle.grades */
+const TITLES: Record<ReturnType<typeof grade>, { name: string; note: string }> = P.fieldTitle.grades;
 
 /** 稱號：揭曉時依自己這題的表現 */
 export function FieldTitle({ view }: { view: PlayerView }) {
@@ -75,8 +70,8 @@ export function FieldTitle({ view }: { view: PlayerView }) {
   const t = TITLES[g];
   return (
     <div className={`geo-title geo-title-${g}`}>
-      <span className="geo-title-label">稱號獲得！</span>
-      <strong>【{t.name}】</strong>
+      <span className="geo-title-label">{P.fieldTitle.label}</span>
+      <strong>{fill(P.fieldTitle.name, { name: t.name })}</strong>
       <span className="geo-title-note">{t.note}</span>
     </div>
   );
@@ -97,7 +92,7 @@ export function Clinometer({ view }: { view: PlayerView }) {
   });
   return (
     <figure className="geo-clino">
-      <svg viewBox="0 0 36 36" shapeRendering="crispEdges" role="img" aria-label={`傾斜儀 ${deg} 度`}>
+      <svg viewBox="0 0 36 36" shapeRendering="crispEdges" role="img" aria-label={fill(P.clinometer.label, { deg })}>
         {/* 四分之一圓的刻度盤 */}
         <path d="M 2 32 A 30 30 0 0 1 32 2 L 32 32 Z" className="geo-clino-face" />
         {ticks.map((k) => (
@@ -107,8 +102,8 @@ export function Clinometer({ view }: { view: PlayerView }) {
         <rect x="30" y="30" width="4" height="4" className="geo-clino-pin" />
       </svg>
       <figcaption>
-        傾角 <b>{deg}°</b>
-        <small>越接近 90° 越準</small>
+        <Rich text={fill(P.clinometer.angle, { deg })} />
+        <small>{P.clinometer.hint}</small>
       </figcaption>
     </figure>
   );

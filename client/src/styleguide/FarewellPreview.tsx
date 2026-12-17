@@ -4,7 +4,7 @@ export function FarewellPreview() {
   const { scene, playing, start, finish, audioUnavailable } = useFarewellPlayback();
 
   return <main className="farewell-preview">
-    <nav><a href="/styleguide?preview=feedback">‹ 音效與震動</a></nav>
+    <nav><a href="/styleguide?preview=feedback">‹ 遊戲音效</a></nav>
     <FarewellScene scene={scene} />
     <div className="farewell-controls">
       <button type="button" onClick={() => start(true)} disabled={playing}>{scene === "ready" ? "播放片尾" : "重播片尾"}</button>

@@ -26,7 +26,7 @@ export function QuestionBank({ view, act, password }: { view: AdminView; act: Ac
           if (!(await act("saveQuestion", { question: { ...q, id } }))) return;
           setEditing(null);
           // 已經自訂過出題清單時，新題目要加到最後，不然會變成「不出」
-          if (isNew && view.phase === "lobby" && view.plan.ids.length > 0) {
+          if (isNew && view.phase === "lobby" && view.plan.ids.some((x) => view.bank.some((b) => b.id === x))) {
             act("setPlan", { plan: { ...view.plan, ids: [...view.plan.ids, id] } });
           }
         }}

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { GROUPS, type GroupId } from "../../../shared/config.ts";
 import type { GroupStanding } from "../../../shared/types.ts";
-import { Roulette } from "../animations/Roulette.tsx";
 import { Geode } from "../animations/Geode.tsx";
 import { ConnectionBar } from "../components/ConnectionBar.tsx";
 import { GroupChip } from "../components/GroupChip.tsx";
@@ -142,7 +141,7 @@ function StyleguidePage() {
         <p><a className="sg-link" href="/styleguide?preview=handheld">▶ 玩家手機・掌上遊戲機</a></p>
         <p><a className="sg-link" href="/styleguide?preview=handoff">▶ 酒精知識王・地質探勘交接動畫</a></p>
         <p><a className="sg-link" href="/styleguide?preview=music">▶ 老胡的主題旋律</a></p>
-        <p><a className="sg-link" href="/styleguide?preview=feedback">▶ 遊戲音效與手機震動</a></p>
+        <p><a className="sg-link" href="/styleguide?preview=feedback">▶ 遊戲音效</a></p>
         <p><a className="sg-link" href="/styleguide?preview=farewell">▶ 老胡的退休片尾</a></p>
         <p><a className="sg-link" href="/styleguide?preview=freeze">▶ 冰封暫停・投影與手機</a></p>
         <a className="sg-link" href="/styleguide?preview=characters">▶ 角色圖鑑・老胡與吉祥物</a>
@@ -167,8 +166,7 @@ function StyleguidePage() {
         <GroupsSection />
         <IconsSection />
         <StatusSection />
-        <RouletteSection title="抽人動畫：老胡敲晶洞（Geode）" Anim={Geode} replay="重敲一次" />
-        <RouletteSection title="抽人輪盤（Roulette，舊版）" Anim={Roulette} replay="重播輪盤" />
+        <GeodeSection />
       </main>
     </div>
   );
@@ -490,15 +488,9 @@ function StatusSection() {
   );
 }
 
-function RouletteSection({
-  title,
-  Anim,
-  replay,
-}: {
-  title: string;
-  Anim: typeof Roulette;
-  replay: string;
-}) {
+function GeodeSection() {
+  const title = "抽人動畫：老胡敲晶洞（Geode）";
+  const replay = "重敲一次";
   const [count, setCount] = useState(8);
   const [group, setGroup] = useState<GroupId>("y2");
   const [run, setRun] = useState(0);
@@ -531,9 +523,9 @@ function RouletteSection({
           {reduce ? "改成一般動畫" : "改成減少動態效果"}
         </a>
       </div>
-      {/* 模擬投影畫面的字級，輪盤大小跟投影一樣 */}
+      {/* 模擬投影畫面的字級，名字框大小跟投影一樣 */}
       <div className="sg-stage">
-        <Anim
+        <Geode
           key={`${run}-${count}-${group}`}
           candidates={candidates}
           winner={winner}

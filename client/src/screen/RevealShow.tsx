@@ -5,14 +5,18 @@ import { FieldMascot } from "../components/FieldMascot.tsx";
 import { groupColor, groupName } from "../groups.ts";
 import { motionReduced } from "./ScreenOverlays.tsx";
 import { playSound } from "./sound.ts";
+import S from "../content/screen.json";
+import { fill } from "../content/text.tsx";
 
 /**
- * 揭曉的節奏（毫秒）：正解落下 → 各組代表一組一組揭曉 → 本題最佳。
- * 要改節奏：改這三個數字就好（CSS 只負責每一步自己的進場動畫）。
+ * 揭曉的節奏（毫秒）：正解落下 → 各組代表一組一組揭曉 → 停一下讓大家看分數 → 右欄換成本題最佳。
+ * 要改節奏：改這四個數字就好（CSS 只負責每一步自己的進場動畫）。
  */
 const ANSWER_AT_MS = 500;
 const FIRST_GROUP_AT_MS = 1700;
 const GROUP_STEP_MS = 1300;
+/** 最後一組揭曉後，再過多久把右欄的代表清單換成本題最佳 */
+const BEST_AFTER_MS = 4000;
 
 /**
  * 每一次揭曉只播一次動畫：重新整理或斷線重連時直接顯示結果。
@@ -22,16 +26,17 @@ function playedKey(view: ScreenView) {
   return `reveal-played:${view.stage}-${view.qIndex}-${view.draws.map((d) => d.seq).join(".")}`;
 }
 
-/** 揭曉：正解 → 各組代表的落點與全組得分（一組一組）→ 本題最佳 */
+/** 揭曉：正解 → 各組代表的落點與全組得分（一組一組）→ 本題最佳（右欄換成名單，地圖標出落點） */
 export function RevealShow({ view }: { view: ScreenView }) {
   const r = view.reveal;
   const n = view.draws.length;
-  /** 0 = 還沒開始；1 = 正解出現；1 + k = 已揭曉 k 組；n + 2 = 全部播完 */
+  /** 0 = 還沒開始；1 = 正解出現；1 + k = 已揭曉 k 組；n + 2 = 各組都揭曉；n + 3 = 換成本題最佳 */
   const done = n + 2;
+  const bestStep = n + 3;
   const [step, setStep] = useState(() => {
-    if (!r || motionReduced()) return done;
+    if (!r || motionReduced()) return bestStep;
     try {
-      if (sessionStorage.getItem(playedKey(view))) return done;
+      if (sessionStorage.getItem(playedKey(view))) return bestStep;
     } catch {
       // 不能用 sessionStorage 就每次都播
     }
@@ -65,6 +70,7 @@ export function RevealShow({ view }: { view: ScreenView }) {
         ),
       ),
       setTimeout(() => setStep(done), FIRST_GROUP_AT_MS + n * GROUP_STEP_MS),
+      setTimeout(() => setStep(bestStep), FIRST_GROUP_AT_MS + n * GROUP_STEP_MS + BEST_AFTER_MS),
     ];
     return () => timers.forEach(clearTimeout);
     // 每次掛載只排一次
@@ -78,6 +84,8 @@ export function RevealShow({ view }: { view: ScreenView }) {
   /** 第 i 組（依抽籤順序）揭曉了沒 */
   const shown = (i: number) => step >= 2 + i;
   const current = step >= 2 && step < done ? step - 2 : -1;
+  // 本題最佳和代表清單放在右欄同一個位置，輪流出現（一起放會超出畫面）
+  const showBest = !board && step >= bestStep && r.best.length > 0;
 
   const markers: Marker[] = [];
   const lines: MapLine[] = [];
@@ -105,6 +113,17 @@ export function RevealShow({ view }: { view: ScreenView }) {
       { x: p.x, y: p.y, color, kind: "dot", className: "rep-score", label: d.score.toLocaleString() },
     );
   });
+  // 本題最佳的落點：組別色圖釘，旁邊寫名字
+  if (showBest) {
+    for (const b of r.best) {
+      if (b.point.floor !== floor) continue;
+      const color = groupColor(b.group);
+      markers.push(
+        { x: b.point.x, y: b.point.y, color, kind: "pin", className: "reveal-best-pin" },
+        { x: b.point.x, y: b.point.y, color, kind: "dot", className: "best-label", label: `★ ${b.name}` },
+      );
+    }
+  }
 
   const wrongFloor = view.guesses.length - view.guesses.filter((g) => g.point.floor === floor).length;
 
@@ -114,26 +133,26 @@ export function RevealShow({ view }: { view: ScreenView }) {
         <FloorMap floor={floor} markers={markers} lines={lines} />
         {!board && (
           <p className={`reveal-stat${step >= done ? " in" : " hidden"}`}>
-            共 {view.guesses.length} 人作答，{wrongFloor} 人猜錯樓層
+            {fill(S.reveal.stat, { n: view.guesses.length, wrong: wrongFloor })}
           </p>
         )}
       </div>
       <aside>
         <div className={`reveal-answer${answerShown ? " in" : " hidden"}`}>
-          <p className="reveal-label">正解 · {floor}</p>
+          <p className="reveal-label">{fill(S.reveal.answer, { floor })}</p>
           <h1 className="title">{r.answerName}</h1>
           {r.note && <p className="note">{r.note}</p>}
         </div>
-        {n > 0 && (
-          <ul className="reveal-reps" aria-label="各組代表的分數">
+        {n > 0 && !showBest && (
+          <ul className="reveal-reps" aria-label={S.reveal.repsLabel}>
             {view.draws.map((d, i) => (
               <RepRow key={d.seq} draw={d} floor={floor} board={board} shown={shown(i)} now={i === current} />
             ))}
           </ul>
         )}
-        {!board && step >= done && r.best.length > 0 && (
+        {showBest && (
               <div className="reveal-best in">
-                <p className="reveal-label">本題最佳</p>
+                <p className="reveal-label">{S.reveal.best}</p>
                 <ol>
                   {r.best.map((b, i) => (
                     <li key={`${b.name}-${i}`}>
@@ -168,9 +187,9 @@ function RepRow({
 }) {
   let note: string | null = null;
   if (shown) {
-    if (!d.winnerName) note = board ? "沒有成員" : "無人作答";
-    else if (!d.winnerPoint) note = board ? "放棄" : "沒有作答";
-    else if (d.winnerPoint.floor !== floor) note = `猜在 ${d.winnerPoint.floor} ✗`;
+    if (!d.winnerName) note = board ? S.reveal.noMember : S.reveal.noAnswer;
+    else if (!d.winnerPoint) note = board ? S.reveal.gaveUp : S.reveal.noGuess;
+    else if (d.winnerPoint.floor !== floor) note = fill(S.reveal.wrongFloor, { floor: d.winnerPoint.floor });
   }
   return (
     <li

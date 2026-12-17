@@ -6,6 +6,8 @@ import { playSound } from "./sound.ts";
 import { motionMode } from "../theme/motion.ts";
 import { SLOT_DURATION_MS } from "../slotTiming.ts";
 import { frameFor } from "../styleguide/characterMotion.ts";
+import S from "../content/screen.json";
+import { fill } from "../content/text.tsx";
 import "../styleguide/slots.css";
 
 const teams = ["小水晶", "小火山", "小恐龍", "雞爪骨頭標本", "鸚鵡螺"] as const;
@@ -14,12 +16,14 @@ const steps = 20;
 const stopTime = (index: number, count: number) =>
   count === 1 ? 2500 : 2300 + 400 * index / (count - 1);
 
-export function SlotMachine({ groups, animate = false, placeholderCount = 1, onFinished, questionNumber }: {
+export function SlotMachine({ groups, animate = false, placeholderCount = 1, onFinished, questionNumber, callToAction = S.slot.callToAction }: {
   groups: readonly GroupId[];
   animate?: boolean;
   placeholderCount?: number;
   onFinished?: () => void;
   questionNumber?: number;
+  /** 抽完組後接在組名後面的一句話 */
+  callToAction?: string;
 }) {
   const title = useId();
   const [play] = useState(() => groups.length > 0 && animate && motionMode() === "full");
@@ -51,8 +55,8 @@ export function SlotMachine({ groups, animate = false, placeholderCount = 1, onF
   return <section className="slot-stage" data-phase={phase} aria-labelledby={title}>
     <div className="slot-machine">
       <div className="slot-marquee">
-        <h1 id={title}>酒精知識王</h1>
-        <p>{questionNumber === undefined ? "抽出上台的組" : `第 ${questionNumber} 題・抽出上台的組`}</p>
+        <h1 id={title}>{S.stage.quiz}</h1>
+        <p>{questionNumber === undefined ? S.slot.pick : fill(S.slot.pickNumbered, { n: questionNumber })}</p>
       </div>
       <div className="slot-bulbs" aria-hidden="true">
         {Array.from({length: 14}, (_, i) => <i key={i} />)}
@@ -77,14 +81,14 @@ export function SlotMachine({ groups, animate = false, placeholderCount = 1, onF
       </div>
       <div className="slot-lever" aria-hidden="true"><i /></div>
       <p className="slot-result" aria-live="polite">
-        {phase === "done" ? winners.map(i => GROUPS[i].name).join("、") + "　請準備上台！" :
-          active ? "抽組中" : "請主持人抽組"}
+        {phase === "done" ? winners.map(i => GROUPS[i].name).join(S.slot.join) + S.slot.gap + callToAction :
+          active ? S.slot.spinning : S.slot.waitHost}
       </p>
     </div>
     <div className="slot-host">
       <PixelSprite sprite={frameFor("小岩石", true, phase === "spin" ? 2 : phase === "done" ? 3 : "still")}
         label="小岩石" />
-      {phase === "cue" && <span>這次輪到誰？</span>}
+      {phase === "cue" && <span>{S.slot.cue}</span>}
     </div>
     {phase === "done" && play && <div className="slot-confetti" aria-hidden="true">
       {Array.from({length: 20}, (_, i) => <i key={i} style={{

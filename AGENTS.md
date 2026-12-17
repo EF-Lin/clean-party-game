@@ -25,7 +25,7 @@ AI 程式助理的專案說明。安裝、指令與部署的完整說明見 [`RE
 
 ## 技術
 
-- 前端：TypeScript、React 19、Vite
+- 前端：TypeScript、React 19、Vite；題目的數學式用 KaTeX（`client/src/components/MathText.tsx`，需要時才載入）
 - 後端：Node.js 20 以上、Express 5、Socket.IO 4，以 `tsx` 直接執行 TypeScript（無編譯步驟）
 - 單一 `package.json`，套件管理使用 npm
 
@@ -57,7 +57,8 @@ client/            前端（單一 React App，依路徑切換畫面）
   src/screen/      投影畫面（含知識王投影、中場營地、片尾、音效與配樂）
   src/admin/       管理畫面
   src/components/  共用元件
-  src/geologist/   角色「老胡」：台詞、隨機出場、片尾名單與文字（credits.local.json）
+  src/content/     畫面文字（玩家、投影、老胡台詞、片尾預設、冰河小知識），改字只改 JSON；片尾姓名放 credits.local.json（不 commit）
+  src/geologist/   角色「老胡」：隨機出場、片尾名單（姓名放 content/credits.local.json）
   src/theme/       樣式、design tokens、主題切換
   src/animations/  抽人動畫（晶洞）
   src/styleguide/  /styleguide 預覽頁，以及知識王投影各畫面的樣式檔
@@ -73,18 +74,21 @@ docs/              規格文件
 
 | 檔案 | 職責 |
 |---|---|
-| `server/game.ts` | 遊戲狀態機；`advance()` 定義各階段的下一步，所有管理員動作都在這裡 |
+| `server/game.ts` | 遊戲狀態機；`advance()` 定義各階段的下一步，所有管理員動作都在這裡（時間軸、插播、冰封、退回上一步也是） |
+| `server/state.ts` | 存檔格式（`Persisted`）、讀取舊存檔時補預設值（`loadPersisted`）、退回上一步要還原的欄位 |
 | `server/index.ts` | Express 路由、Socket.IO 連線與身分驗證、圖片上傳 |
 | `server/access.ts` | 本機判定（`isLocalRequest`）與僅本機路徑（`isLocalOnlyPath`） |
 | `server/tunnel.ts` | 啟動 cloudflared、解析對外網址、異常結束時重啟 |
 | `shared/types.ts` | 前後端傳輸的資料型別（`PlayerView`、`ScreenView`、`AdminView`） |
 | `shared/config.ts` | 組別、計分常數、倒數秒數、動畫長度 |
 | `client/src/connection.ts` | Socket 連線、重連、伺服器時鐘校正 |
+| `client/src/interlude.ts` | 插播（大廳、中場、片尾段落）時把畫面換成對應的場景，投影與手機共用 |
+| `client/src/admin/AdminApp.tsx` | 管理畫面的登入與版面；本題面板在 `QuizPanels.tsx`（知識王）、`RoundPanels.tsx`（地質探勘、進階），時間軸在 `Timeline.tsx` |
 
 ## 規則
 
 1. **`data/`、`asset/` 不可 commit。** 內含報名者個資與題目答案，且本 repo 公開。不可修改 `.gitignore` 中這兩行，不可使用 `git add -f`。
-2. **`.env`、`*.local.json` 不可 commit。** 前者含管理員密碼，後者（如 `client/src/screen/credits.local.json`）含工作人員姓名。
+2. **`.env`、`*.local.json` 不可 commit。** 前者含管理員密碼，後者（如 `client/src/content/credits.local.json`）含工作人員姓名。
 3. **伺服器是唯一權威。** 遊戲狀態、計分、抽籤只在 `server/` 執行；前端不可自行計分或抽籤。
 4. **答案延後送出。** 地質探勘的正解座標只在 `reveal` 階段送出；知識王的答案只在「顯示答案」後送出。
 5. **假設網路不穩。** 每次狀態變更都推送完整快照；前端重連後以快照為準，不依賴先前的事件。
@@ -93,11 +97,12 @@ docs/              規格文件
    - 新增管理用 HTTP 路徑放在 `/api/admin/` 之下；新增僅本機頁面加進 `isLocalOnlyPath()`（正式版伺服器與開發用 Vite 共用）。
    - 管理員 Socket 連線必須經過 `adminAllowed()`。
    - 拒絕時只回應 `Error 403: Forbidden`，不說明原因。
-8. **存檔向下相容。** 狀態寫入 `data/state.json`，重啟後接續；新增狀態欄位時，讀取舊存檔要給預設值。
+8. **存檔向下相容。** 狀態寫入 `data/state.json`，重啟後接續；新增狀態欄位時，在 `server/state.ts` 的 `loadPersisted()` 給讀取舊存檔的預設值。
 9. **驗證。** 修改後執行 `npm run typecheck`；變更流程或計分時同步更新 `docs/SPEC.md`。
 
 ## 實作慣例
 
+- **文字**：玩家與投影看得到的文字放在 `client/src/content/*.json`，以 `content/text.tsx` 的 `fill()`（`{變數}`）、`<Rich>`（`**粗體**`）顯示；伺服器回給玩家的錯誤訊息放在 `shared/content/playerMessages.json`。管理畫面的文字留在程式碼。
 - **樣式**：顏色與字級只在 `client/src/theme/tokens.css` 定義，其他檔案以 `var(--color-…)`、`var(--fs-…)` 引用。組別顏色屬於遊戲資料，定義在 `shared/config.ts`。
 - **動畫**：投影預設一律播放，`?motion=reduce` 時必須能停用；玩家與管理畫面依系統的 `prefers-reduced-motion`。
 - **版面**：

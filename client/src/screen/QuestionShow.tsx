@@ -5,6 +5,9 @@ import { useCountdown } from "../connection.ts";
 import { groupColor, groupName } from "../groups.ts";
 import { motionReduced } from "./ScreenOverlays.tsx";
 import { playSound } from "./sound.ts";
+import { MathText } from "../components/MathText.tsx";
+import S from "../content/screen.json";
+import { fill, Rich } from "../content/text.tsx";
 
 /** 倒數剩幾秒開始變紅、滴答 */
 const URGENT_SECONDS = 5;
@@ -41,11 +44,11 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
     <main className="question-show">
       <header>
         <span>
-          {quiz && "酒精知識王 "}第 {view.qIndex + 1} / {view.qTotal} 題
-          {view.mode === "board" && <span className="tag">黑板模式</span>}
+          {quiz && S.question.quizPrefix}{fill(S.question.number, { n: view.qIndex + 1, total: view.qTotal })}
+          {view.mode === "board" && <span className="tag">{S.draw.board}</span>}
         </span>
         <span className={`countdown${urgent ? " urgent" : ""}`}>
-          {revealed ? "答案" : locked ? "時間到" : view.deadline === null ? "準備" : `${left ?? "-"}`}
+          {revealed ? S.question.answer : locked ? S.question.timeUp : view.deadline === null ? S.question.ready : `${left ?? "-"}`}
         </span>
       </header>
       <TimeBar view={view} clockOffset={clockOffset} locked={locked} urgent={urgent} />
@@ -54,13 +57,13 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
           <QuizStage view={view} quiz={quiz} />
         ) : (
           <div className="question-stage">
-            {view.imageUrl && <img className="question-image" src={view.imageUrl} alt="題目照片" />}
-            {locked && <div className="stamp">時間到！</div>}
+            {view.imageUrl && <img className="question-image" src={view.imageUrl} alt={S.question.photoAlt} />}
+            {locked && <div className="stamp">{S.question.stamp}</div>}
           </div>
         )}
         {quiz ? (
           <aside className="progress">
-            <p className="progress-title">上台代表</p>
+            <p className="progress-title">{S.question.reps}</p>
             <ul className="answered-bars reps">
               {quiz.groups.map((g) => {
                 const d = view.draws.find((x) => x.group === g);
@@ -71,8 +74,8 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
                     </span>
                     <span className="rep">
                       {d?.winnerName ?? "—"}
-                      {revealed && d?.correct === true && <b className="quiz-mark ok">{d.credit != null && d.credit < 1 ? `部分 ${Math.round(d.credit * 100)}%` : "答對"}</b>}
-                      {revealed && d?.correct === false && <b className="quiz-mark ng">答錯</b>}
+                      {revealed && d?.correct === true && <b className="quiz-mark ok">{d.credit != null && d.credit < 1 ? fill(S.question.partial, { pct: Math.round(d.credit * 100) }) : S.question.correct}</b>}
+                      {revealed && d?.correct === false && <b className="quiz-mark ng">{S.question.wrong}</b>}
                     </span>
                   </li>
                 );
@@ -81,7 +84,7 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
           </aside>
         ) : view.mode === "board" ? (
           <aside className="progress">
-            <p className="progress-title">上台代表</p>
+            <p className="progress-title">{S.question.reps}</p>
             <ul className="answered-bars reps">
               {view.draws.map((d) => (
                 <li key={d.seq}>
@@ -96,7 +99,7 @@ export function QuestionShow({ view, clockOffset }: { view: ScreenView; clockOff
         ) : (
           <aside className="progress">
             <p className="progress-title">
-              已作答 <b>{answered}</b>/{total}
+              <Rich text={fill(S.question.answered, { n: answered, total })} />
             </p>
             <AnsweredBars groups={view.groups} />
           </aside>
@@ -188,19 +191,19 @@ function QuizStage({ view, quiz }: { view: ScreenView; quiz: QuizView }) {
   const revealed = view.phase === "reveal";
   return (
     <div className={`question-stage quiz-stage${quiz.imageUrl ? " has-image" : ""}${revealed ? " revealed" : ""}`}>
-      {quiz.imageUrl && <img className="quiz-image" src={quiz.imageUrl} alt="題目圖片" />}
+      {quiz.imageUrl && <img className="quiz-image" src={quiz.imageUrl} alt={S.question.imageAlt} />}
       <div className="quiz-main">
-        <p className="quiz-text">{quiz.text}</p>
+        <p className="quiz-text"><MathText text={quiz.text ?? ""} /></p>
         {revealed && quiz.answer && (
           <div className="quiz-answer">
-            <p className="quiz-answer-label">答案</p>
-            <p className="quiz-answer-text">{quiz.answer}</p>
-            {quiz.explanation && <p className="quiz-explanation">{quiz.explanation}</p>}
+            <p className="quiz-answer-label">{S.question.answer}</p>
+            <p className="quiz-answer-text"><MathText text={quiz.answer} /></p>
+            {quiz.explanation && <p className="quiz-explanation"><MathText text={quiz.explanation} /></p>}
           </div>
         )}
         {revealed && <QuizResults key={`${view.qIndex}`} view={view} groups={quiz.groups} />}
       </div>
-      {view.phase === "locked" && <div className="stamp corner">時間到！</div>}
+      {view.phase === "locked" && <div className="stamp corner">{S.question.stamp}</div>}
     </div>
   );
 }
@@ -231,7 +234,7 @@ function QuizResults({ view, groups }: { view: ScreenView; groups: QuizView["gro
   }, []);
 
   return (
-    <ul className={`quiz-results${animate ? " animate" : ""}`} aria-label="各組對錯">
+    <ul className={`quiz-results${animate ? " animate" : ""}`} aria-label={S.question.resultsLabel}>
       {groups.map((g, i) => {
         const d = draws[i];
         const state = d?.correct === true ? "ok" : d?.correct === false ? "ng" : "wait";
@@ -243,7 +246,7 @@ function QuizResults({ view, groups }: { view: ScreenView; groups: QuizView["gro
           >
             <span className="grp">{groupName(g)}</span>
             <span className="who">{d?.winnerName ?? "—"}</span>
-            <span className="mark">{state === "ok" ? "✔ 答對" : state === "ng" ? "✘ 答錯" : "判定中…"}</span>
+            <span className="mark">{state === "ok" ? S.question.markCorrect : state === "ng" ? S.question.markWrong : S.question.judging}</span>
             {state !== "wait" && <b className="pts">+{(d?.score ?? 0).toLocaleString()}</b>}
           </li>
         );

@@ -853,7 +853,7 @@
   }
 }
 
-/* ───── 片尾：探勘紀錄 → 工作人員 → 退休謝幕 ───── */
+/* ───── 片尾：工作人員 → 退休謝幕 → 專案 QR code ───── */
 
 .geo-credits {
   position: absolute;
@@ -872,53 +872,6 @@
   from {
     opacity: 0;
   }
-}
-
-/* 結算表 */
-.geo-results {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.5em;
-  max-width: 96%;
-}
-
-.geo-results h2 {
-  margin: 0;
-  font-weight: normal;
-  font-size: 1.8em;
-  color: var(--color-signal);
-}
-
-.geo-results table {
-  border-collapse: collapse;
-  font-size: 0.85em;
-  font-variant-numeric: tabular-nums;
-}
-
-.geo-results th,
-.geo-results td {
-  padding: 0.2em 0.5em;
-  text-align: right;
-  font-weight: normal;
-  border-bottom: calc(var(--px) / 2) solid var(--color-panel-hi);
-}
-
-.geo-results thead th {
-  color: var(--color-paper-dim);
-}
-
-.geo-results tbody th {
-  text-align: left;
-  white-space: nowrap;
-}
-
-.geo-results td.void {
-  color: var(--color-paper-dim);
-}
-
-.geo-results td.total {
-  color: var(--color-signal);
 }
 
 /* 工作人員名單：由下往上捲 */

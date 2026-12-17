@@ -6,6 +6,8 @@ import { PixelSprite } from "../components/PixelSprite.tsx";
 import { portraits, type Character } from "../components/characterArt.ts";
 import { motionMode } from "../theme/motion.ts";
 import { playSound } from "./sound.ts";
+import S from "../content/screen.json";
+import { fill } from "../content/text.tsx";
 import "../styleguide/arcadeStandings.css";
 
 export type ArcadeRow = {
@@ -60,15 +62,15 @@ export function ArcadeBoard({ rows, playback = "ready", onDone }: {
 
   return <section className="arcade-cabinet" aria-labelledby={title}>
       <header>
-        <p>酒精知識王</p>
+        <p>{S.stage.quiz}</p>
         <h1 id={title}>HIGH SCORE</h1>
       </header>
       <div className="arcade-lights" aria-hidden="true">
         {Array.from({length: 19}, (_, i) => <i key={i} />)}
       </div>
       <div className="arcade-screen">
-        <div className="arcade-headings"><span>名次</span><span>組別</span><span>累計分數</span><span>本題</span></div>
-        <ol className="arcade-rows" aria-label="各組排行榜" style={{"--arcade-rows": rows.length} as CSSProperties}>
+        <div className="arcade-headings"><span>{S.arcade.rank}</span><span>{S.arcade.group}</span><span>{S.arcade.total}</span><span>{S.arcade.round}</span></div>
+        <ol className="arcade-rows" aria-label={S.arcade.label} style={{"--arcade-rows": rows.length} as CSSProperties}>
           {order.map((index, position) => {
             const row = rows[index];
             const rank = final ? row.rank : row.oldRank;
@@ -84,7 +86,7 @@ export function ArcadeBoard({ rows, playback = "ready", onDone }: {
               } as CSSProperties}>
               <strong className="arcade-rank-number">{rank}</strong>
               <div className="arcade-team"><span>{row.group.name}</span>
-                {final && change !== 0 && <small data-up={change > 0} aria-label={`名次${change > 0 ? "上升" : "下降"} ${Math.abs(change)} 名`}>
+                {final && change !== 0 && <small data-up={change > 0} aria-label={fill(change > 0 ? S.arcade.up : S.arcade.down, { n: Math.abs(change) })}>
                   {change > 0 ? "▲" : "▼"}{Math.abs(change)}
                 </small>}
               </div>
@@ -104,7 +106,7 @@ export function ArcadeBoard({ rows, playback = "ready", onDone }: {
       </div>
       {settled && rows[last] && <div className="arcade-cheer" role="status">
         <PixelSprite sprite={portraits.小岩石.christmas} label="小岩石" />
-        <span>{rows[last].group.name}，加油！</span>
+        <span>{fill(S.arcade.cheer, { group: rows[last].group.name })}</span>
       </div>}
   </section>;
 }

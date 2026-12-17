@@ -1,0 +1,65 @@
+/* ───── 片尾的專案 QR code（StarNote.tsx）─────
+ * 沿用中場的野外筆記本（fieldNotebook.css），QR code 用鉛筆色直接畫在紙上。
+ * 尺寸用 em，跟著投影的字級縮放。 */
+.star-note {
+  width: min(34em, 88%);
+  font-size: 1.6em;
+  grid-template-rows: auto auto;
+  transform: rotate(-1deg);
+  animation: star-note-in 700ms steps(5) both;
+}
+.star-note h2 {
+  font-size: 1.5em;
+}
+.star-note header p {
+  font-size: 0.6em;
+}
+.star-note-body {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.4em;
+  padding: 0.6em 0 0.3em;
+}
+/* QR code 直接用鉛筆畫在紙上：沒有白底，橫線從後面透出來 */
+.star-note-qr {
+  display: block;
+  /* 1280×720 時太大會讓整本筆記本超出畫面高度，所以再用畫面高度限制 */
+  width: min(9em, 38dvh);
+  height: auto;
+}
+.star-qr-ink {
+  fill: var(--pencil);
+}
+.star-qr-ring {
+  fill: none;
+  stroke: var(--pencil);
+  stroke-width: 1;
+}
+.star-qr-star {
+  fill: var(--red-pencil);
+}
+.star-note-url {
+  margin: 0;
+  font-size: 0.6em;
+  color: var(--pencil-lo);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+/* 紅筆畫的星星 */
+.star-note-star {
+  position: absolute;
+  top: 0.2em;
+  right: 0.4em;
+  font-size: 2.4em;
+  line-height: 1;
+  color: var(--red-pencil);
+  transform: rotate(12deg);
+}
+
+@keyframes star-note-in {
+  from {
+    opacity: 0;
+    transform: translateY(1em) rotate(-4deg);
+  }
+}
