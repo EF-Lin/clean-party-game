@@ -165,15 +165,19 @@ export function ScreenPreview() {
   const [quiz, setQuiz] = useState(false);
   /** 抽人畫面：抽到第幾組（5 = 代表到齊） */
   const [drawn, setDrawn] = useState(3);
+  /** 揭曉畫面：主持人按了「顯示本題最佳」 */
+  const [best, setBest] = useState(false);
   const baseView = useMemo(
     () => fakeView(phase, qIndex, finalRevealed, drawn),
     [phase, qIndex, finalRevealed, drawn],
   );
-  const view = quiz
+  const view: ScreenView = quiz
     ? { ...baseView, stage: "quiz" as const }
     : standby
       ? { ...baseView, deadline: null, imageUrl: null }
-      : baseView;
+      : baseView.reveal && !best
+        ? { ...baseView, reveal: { ...baseView.reveal, best: [] } }
+        : baseView;
 
   let body: React.ReactNode;
   switch (phase) {
@@ -254,6 +258,11 @@ export function ScreenPreview() {
         <button className={`small${quiz ? " active" : ""}`} onClick={() => setQuiz(!quiz)}>
           知識王階段
         </button>
+        {phase === "reveal" && (
+          <button className={`small${best ? " active" : ""}`} onClick={() => setBest(!best)}>
+            本題最佳
+          </button>
+        )}
         {phase === "draw" && (
           <select value={drawn} onChange={(e) => setDrawn(Number(e.target.value))} aria-label="抽到第幾組">
             {[1, 2, 3, 4].map((n) => (

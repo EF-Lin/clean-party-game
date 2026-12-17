@@ -247,6 +247,7 @@ export class Game {
     this.s.answers[qIndex] = {};
     this.s.draws[qIndex] = [];
     this.s.board[qIndex] = {};
+    this.s.bestShown = false;
     if (this.stageOf(qIndex) === "quiz") {
       // 知識王：先抽組、抽代表，再出題
       this.s.modes[qIndex] = "quiz";
@@ -580,19 +581,20 @@ export class Game {
             this.s.phase = "leaderboard";
             break;
           }
-          // 抽人階段：先抽組 → 一組一組抽代表 → 顯示題目並開始倒數
+          // 抽人階段：先抽組 → 一組一組抽代表 → 代表到齊（投影停著等主持人）→ 顯示題目並開始倒數
           const groups = this.s.quizGroups[this.s.qIndex] ?? [];
           if (groups.length === 0) {
             this.s.quizGroups[this.s.qIndex] = this.pickQuizGroups();
             break;
           }
           // 一次公布一組：有推派的直接亮出名字，沒有的抽籤。
-          // 剩下的組全都推派好了：一次全部公布並出題（不用等每組的動畫）
+          // 剩下的組全都推派好了：一次全部公布，直接到「本題代表到齊」
           const nominees = this.s.quizNominees[this.s.qIndex] ?? {};
           const remaining = groups.filter((g) => !draws.some((d) => d.group === g));
           if (remaining.length > 0 && remaining.every((g) => nominees[g])) {
-            for (const g of remaining) draws.push(this.makeNominatedDraw(g, nominees[g]!));
-            this.startCountdown();
+            // 公布時間設成一樣：投影靠它認出是一次公布，不逐組播動畫
+            const at = Date.now();
+            for (const g of remaining) draws.push({ ...this.makeNominatedDraw(g, nominees[g]!), at });
           } else if (remaining.length > 0) {
             const g = remaining[0];
             draws.push(nominees[g] ? this.makeNominatedDraw(g, nominees[g]!) : this.makeDraw(g));
@@ -601,9 +603,10 @@ export class Game {
           }
           break;
         }
-        // 揭曉之後就看排行榜（一般模式在揭曉前抽人；黑板模式的分數由主持人輸入算好）
+        // 揭曉之後先顯示本題最佳（黑板模式、沒有人得分時沒有這一步），再看排行榜
         if (this.s.phase === "reveal") {
-          this.s.phase = "leaderboard";
+          if (!this.s.bestShown && this.best().length > 0) this.s.bestShown = true;
+          else this.s.phase = "leaderboard";
           break;
         }
         const next = GROUPS.find((g) => !draws.some((d) => d.group === g.id));
@@ -1099,6 +1102,7 @@ export class Game {
     // 放到最後面，投影上就會變成「正在抽的這一組」
     draws.push(this.makeDraw(group, old.winnerId));
     this.s.phase = "draw";
+    this.s.bestShown = false;
     this.stepped();
     return OK;
   }
@@ -1128,6 +1132,7 @@ export class Game {
       interlude: null,
       frozen: null,
       attempt: 0,
+      bestShown: false,
     } satisfies Partial<Persisted>);
     this.undoStack = [];
     this.scheduleLock();
@@ -1579,7 +1584,7 @@ export class Game {
             answer: { floor: q.floor, x: q.x, y: q.y },
             answerName: q.answerName,
             note: q.note,
-            best: this.best(),
+            best: this.s.bestShown ? this.best() : [],
           }
         : null,
       draws: pause ? [] : this.publicDraws(),
@@ -1636,6 +1641,8 @@ export class Game {
       ...this.common(),
       step: this.stepKey(),
       question: this.question,
+      best: this.revealed() ? this.best() : [],
+      bestShown: this.s.bestShown,
       quizQuestion: this.quizAt(this.s.qIndex),
       quizBank: this.quizBank,
       quizPlan: this.s.quizPlan,

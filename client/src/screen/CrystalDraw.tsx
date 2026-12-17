@@ -79,6 +79,11 @@ const nominatedStops = [
   { at: 900, phase: "landed", sound: null },
 ] as const;
 
+/** 一次公布好幾組推派的代表：不逐組播，直接到齊 */
+const batchStops = [{ at: 0, phase: "landed", sound: null }] as const;
+/** 一次公布後多久內打開畫面還會響到齊音效（重新整理時不響） */
+const BATCH_SOUND_MS = 1500;
+
 const asTeam = (draw: DrawResult): Team => ({
   group: GROUPS.find(group => group.id === draw.group)!,
   mascot: groupMascots[draw.group],
@@ -91,7 +96,10 @@ export function CrystalDraw({ draw, lineup, clockOffset }: {
 }) {
   const reduce = motionMode() === "reduce";
   const nominated = !!draw.nominated;
-  const schedule: readonly { at: number; phase: CrystalPhase; sound: SoundName | null }[] = nominated ? nominatedStops : stops;
+  // 伺服器一次公布多組時，公布時間相同
+  const batch = nominated && lineup.filter(d => d.nominated && d.at === draw.at).length > 1;
+  const schedule: readonly { at: number; phase: CrystalPhase; sound: SoundName | null }[] =
+    batch ? batchStops : nominated ? nominatedStops : stops;
   const [offset] = useState(clockOffset);
   const [phase, setPhase] = useState<CrystalPhase>(() => {
     const elapsed = Date.now() + offset - draw.at;
@@ -118,7 +126,7 @@ export function CrystalDraw({ draw, lineup, clockOffset }: {
   }, [offset, draw.at, reduce, nominated, schedule]);
 
   const ready = phase === "landed" && lineup.length > 0;
-  const wasReady = useRef(ready);
+  const wasReady = useRef(ready && !(batch && Date.now() + offset - draw.at < BATCH_SOUND_MS));
   useEffect(() => {
     if (ready && !wasReady.current) playSound("fanfare");
     wasReady.current = ready;

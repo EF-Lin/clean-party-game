@@ -431,10 +431,6 @@
   color: var(--color-bad);
 }
 
-.control-best {
-  font-size: 0.875rem;
-}
-
 .chips {
   list-style: none;
   margin: 0;

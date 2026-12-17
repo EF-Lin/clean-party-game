@@ -174,7 +174,7 @@ export interface RevealInfo {
   answer: MapPoint;
   answerName: string;
   note?: string;
-  /** 本題最接近正解的人（最多 3 位，同分都列；黑板模式為空）。只有姓名、組別、得分與落點 */
+  /** 本題最接近正解的人（最多 3 位，同分都列；黑板模式為空）。主持人按「顯示本題最佳」前為空。只有姓名、組別、得分與落點 */
   best: { name: string; group: GroupId; score: number; point: MapPoint }[];
 }
 
@@ -356,6 +356,10 @@ export interface AdminView extends CommonView {
   /** 目前進度的識別碼；主持人按「下一步」時帶回來，避免重送造成連跳兩步 */
   step: string;
   question: Question | null;
+  /** 本題最佳（揭曉後就有，不用等主持人公布）；沒有人得分或黑板模式為空 */
+  best: RevealInfo["best"];
+  /** 已經在投影公布本題最佳 */
+  bestShown: boolean;
   /** 知識王目前這題（含答案） */
   quizQuestion: QuizQuestion | null;
   /** 知識王題庫（含答案） */

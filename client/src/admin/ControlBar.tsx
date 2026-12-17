@@ -49,10 +49,10 @@ function quizLabel(v: AdminView): string | null {
   switch (v.phase) {
     case "draw": {
       if (groups.length === 0) return `抽出上台的組（${Math.min(v.quizPick.count, v.quizPick.groups.length)} 組）`;
-      // 和伺服器同一個規則：剩下的組都推派好了就一次公布並出題；否則一次一組（推派的直接公布）
+      // 和伺服器同一個規則：剩下的組都推派好了就一次公布（到齊頁）；否則一次一組（推派的直接公布）
       const remaining = GROUPS.filter((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id));
       if (remaining.length === 0) return "顯示題目，開始倒數";
-      if (remaining.every((g) => v.quizNominees[g.id])) return "公布推派的代表，顯示題目並開始倒數";
+      if (remaining.every((g) => v.quizNominees[g.id])) return "公布推派的代表";
       const next = remaining[0];
       return v.quizNominees[next.id] ? `公布 ${next.name} 推派的代表` : `抽 ${next.name} 代表`;
     }
@@ -77,7 +77,7 @@ function quizHint(v: AdminView): string | null {
       if (v.draws.length === 0) return "各組推派好代表就在下面「本題」選人；沒推派的組按下一步時抽籤";
       return GROUPS.some((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id))
         ? "代表不在現場？在下面按重抽"
-        : "代表都上台了，按下後投影顯示題目並立刻開始倒數";
+        : "投影停在「本題代表到齊」；準備好再按，按下後顯示題目並立刻開始倒數";
     case "question":
       return "倒數結束會自動停止";
     case "locked":
@@ -133,7 +133,7 @@ function nextLabel(v: AdminView): string | null {
     case "locked":
       return board ? "揭曉答案" : `開始抽人（抽 ${GROUPS[0].name}）`;
     case "reveal":
-      return "顯示排行榜";
+      return v.best.length > 0 && !v.bestShown ? "顯示本題最佳" : "顯示排行榜";
     case "draw": {
       const next = GROUPS.find((g) => !v.draws.some((d) => d.group === g.id));
       if (next) return board ? `抽 ${next.name} 代表` : `抽 ${next.name}`;
@@ -172,7 +172,8 @@ function nextHint(v: AdminView): string | null {
         ? "按下後投影顯示正解與各組代表的標記"
         : `接著一組一組抽人（每組抽籤動畫約 ${Math.round(TIMING.rouletteMs / 1000)} 秒），抽完才揭曉分數`;
     case "reveal":
-      return null;
+      if (v.best.length === 0) return null;
+      return `本題最佳${v.bestShown ? "" : "（投影還沒顯示）"}：${v.best.map((b) => `${b.name} ${b.score.toLocaleString()}`).join("、")}`;
     case "draw": {
       const left = GROUPS.filter((g) => !v.draws.some((d) => d.group === g.id)).length;
       if (left > 0) return `還有 ${left} 組沒抽`;
@@ -461,20 +462,6 @@ function PhaseSummary({ view }: { view: AdminView }) {
           );
         })}
       </ul>
-    );
-  }
-
-  if (view.phase === "reveal" && !board && view.draws.length === 0 && view.reveal && view.reveal.best.length > 0) {
-    return (
-      <p className="control-best">
-        最接近：
-        {view.reveal.best.map((b, i) => (
-          <span key={i}>
-            {i > 0 && "、"}
-            <span style={{ color: groupColor(b.group) }}>{b.name}</span> {b.score.toLocaleString()}
-          </span>
-        ))}
-      </p>
     );
   }
 

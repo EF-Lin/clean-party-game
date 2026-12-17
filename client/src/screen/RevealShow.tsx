@@ -9,14 +9,13 @@ import S from "../content/screen.json";
 import { fill } from "../content/text.tsx";
 
 /**
- * 揭曉的節奏（毫秒）：正解落下 → 各組代表一組一組揭曉 → 停一下讓大家看分數 → 右欄換成本題最佳。
- * 要改節奏：改這四個數字就好（CSS 只負責每一步自己的進場動畫）。
+ * 揭曉的節奏（毫秒）：正解落下 → 各組代表一組一組揭曉。
+ * 本題最佳不會自動出現，等主持人按「顯示本題最佳」。
+ * 要改節奏：改這三個數字就好（CSS 只負責每一步自己的進場動畫）。
  */
 const ANSWER_AT_MS = 500;
 const FIRST_GROUP_AT_MS = 1700;
 const GROUP_STEP_MS = 1300;
-/** 最後一組揭曉後，再過多久把右欄的代表清單換成本題最佳 */
-const BEST_AFTER_MS = 4000;
 
 /**
  * 每一次揭曉只播一次動畫：重新整理或斷線重連時直接顯示結果。
@@ -26,17 +25,16 @@ function playedKey(view: ScreenView) {
   return `reveal-played:${view.stage}-${view.qIndex}-${view.draws.map((d) => d.seq).join(".")}`;
 }
 
-/** 揭曉：正解 → 各組代表的落點與全組得分（一組一組）→ 本題最佳（右欄換成名單，地圖標出落點） */
+/** 揭曉：正解 → 各組代表的落點與全組得分（一組一組）→ 主持人按下後顯示本題最佳（右欄換成名單，地圖標出落點） */
 export function RevealShow({ view }: { view: ScreenView }) {
   const r = view.reveal;
   const n = view.draws.length;
-  /** 0 = 還沒開始；1 = 正解出現；1 + k = 已揭曉 k 組；n + 2 = 各組都揭曉；n + 3 = 換成本題最佳 */
+  /** 0 = 還沒開始；1 = 正解出現；1 + k = 已揭曉 k 組；n + 2 = 各組都揭曉 */
   const done = n + 2;
-  const bestStep = n + 3;
   const [step, setStep] = useState(() => {
-    if (!r || motionReduced()) return bestStep;
+    if (!r || motionReduced()) return done;
     try {
-      if (sessionStorage.getItem(playedKey(view))) return bestStep;
+      if (sessionStorage.getItem(playedKey(view))) return done;
     } catch {
       // 不能用 sessionStorage 就每次都播
     }
@@ -70,7 +68,6 @@ export function RevealShow({ view }: { view: ScreenView }) {
         ),
       ),
       setTimeout(() => setStep(done), FIRST_GROUP_AT_MS + n * GROUP_STEP_MS),
-      setTimeout(() => setStep(bestStep), FIRST_GROUP_AT_MS + n * GROUP_STEP_MS + BEST_AFTER_MS),
     ];
     return () => timers.forEach(clearTimeout);
     // 每次掛載只排一次
@@ -84,8 +81,9 @@ export function RevealShow({ view }: { view: ScreenView }) {
   /** 第 i 組（依抽籤順序）揭曉了沒 */
   const shown = (i: number) => step >= 2 + i;
   const current = step >= 2 && step < done ? step - 2 : -1;
+  // 主持人公布後伺服器才送名單；各組還沒揭曉完就先等動畫。
   // 本題最佳和代表清單放在右欄同一個位置，輪流出現（一起放會超出畫面）
-  const showBest = !board && step >= bestStep && r.best.length > 0;
+  const showBest = !board && step >= done && r.best.length > 0;
 
   const markers: Marker[] = [];
   const lines: MapLine[] = [];
