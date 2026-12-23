@@ -173,7 +173,7 @@ function AdminConsole({ password, onLogout }: { password: string; onLogout: () =
 
             <div className="admin-pane" data-pane="flow">
               {/* tunnel 出問題時外網的玩家連不進來，放在流程分頁最上面提醒主持人 */}
-              {(state.join.tunnel === "down" || state.join.tunnel === "missing") && (
+              {(state.join.tunnel === "down" || state.join.tunnel === "missing" || state.join.tunnel === "unreachable") && (
                 <p className="error" role="status">{TUNNEL_TEXT[state.join.tunnel]}</p>
               )}
               {state.mode === "board" && (state.phase === "question" || state.phase === "locked") && (

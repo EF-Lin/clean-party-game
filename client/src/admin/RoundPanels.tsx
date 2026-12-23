@@ -13,6 +13,9 @@ import type { Act } from "./AdminApp.tsx";
 export const TUNNEL_TEXT: Record<TunnelStatus, string | null> = {
   off: null,
   starting: "Cloudflare tunnel 啟動中…網址出來前，QR code 先用區域網路 IP（只有同一個 Wi-Fi 連得到）",
+  checking: "Cloudflare tunnel 已註冊，正在確認網址連得上；確認前 QR code 先用區域網路 IP（只有同一個 Wi-Fi 連得到）",
+  unreachable:
+    "Cloudflare 給的網址還連不上，QR code 先用區域網路 IP（只有同一個 Wi-Fi 連得到）。系統會繼續重試，連上後自動換成對外網址；網址寫在終端機，可以用手機的 4G 試開",
   up: "Cloudflare tunnel 已連上，Wi-Fi 和 4G 都連得到",
   down: "Cloudflare tunnel 斷了，正在自動重開；重開後網址會換，已經進來的玩家要重新掃 QR code",
   missing: "這台電腦沒裝 cloudflared，只有同一個 Wi-Fi 的手機連得到（安裝：winget install --id Cloudflare.cloudflared）",

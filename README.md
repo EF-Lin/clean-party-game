@@ -77,15 +77,16 @@ npm run dev
 ## Event
 
 1. 停止 `npm run dev`（同樣佔用 3000 埠）。
-2. 執行 `npm run event`：建置前端、啟動伺服器並啟動 cloudflared quick tunnel；取得網址後自動更新 QR code。
+2. 執行 `npm run event`：建置前端、啟動伺服器並啟動 cloudflared quick tunnel；取得網址並確認連得上後自動更新 QR code。
 3. 投影開啟 `http://localhost:3000/screen`，管理開啟 `http://localhost:3000/admin`。
 4. 以行動網路（非場地 Wi-Fi）裝置掃描 QR code，確認外部連線正常。
 
 Tunnel ：
 
 - cloudflared 異常結束時自動重啟（2～30 秒退避），網址會變更並同步至 QR code；已加入的玩家需重新掃描。
-- 未安裝 cloudflared 或 tunnel 尚未就緒時，QR code 改用區域網路 IP。
-- 狀態顯示於管理畫面「進階 → 玩家網址」；中斷或未安裝時，流程分頁頂端顯示警示。
+- 網址 45 秒內連不上時顯示警示並持續重試，連上後自動更新 QR code。
+- 未安裝 cloudflared、tunnel 尚未就緒或網址連不上時，QR code 改用區域網路 IP。
+- 狀態顯示於管理畫面「進階 → 玩家網址」；連不上、中斷或未安裝時，流程分頁頂端顯示警示。
 
 細節見 [`docs/SPEC.md` 第 9 節](docs/SPEC.md#9-部署活動當天)。
 

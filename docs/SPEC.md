@@ -225,8 +225,9 @@
 - **主方案**：伺服器跑在主持人筆電上，筆電連場地 Wi-Fi，用 Cloudflare quick tunnel（免費、免註冊）產生公開網址，玩家用 Wi-Fi 或 4G 都能連。
   - 投影畫面直接開 `http://localhost:<port>/screen`，不經過 tunnel → 外網斷了投影和主持人（在筆電上操作時）都不受影響。
   - quick tunnel 網址每次啟動都不同 → QR code 在大廳畫面即時產生。
-  - `npm run event` 會先建置，再啟動伺服器並**自動開 cloudflared**：伺服器從 cloudflared 的輸出抓到網址、確認連線建立後，投影的 QR code 和管理畫面的玩家網址自動更新。cloudflared 意外結束時 2～30 秒後自動重開（網址會換新，QR code 跟著換）。
-  - tunnel 還沒好、斷線中、或電腦沒裝 cloudflared 時，QR code 改用筆電的區域網路 IP（只有連同一個 Wi-Fi 的手機連得到），管理畫面會顯示 tunnel 狀態，斷線或沒安裝時在流程分頁最上面提醒。
+  - `npm run event` 會先建置，再啟動伺服器並**自動開 cloudflared**：伺服器從 cloudflared 的輸出抓到網址、連線建立後，再從對外網址實際連回自己一次，**連得上才公布**，投影的 QR code 和管理畫面的玩家網址自動更新。cloudflared 意外結束時 2～30 秒後自動重開（網址會換新，QR code 跟著換）。
+  - Cloudflare 可能註冊成功卻沒有建立 DNS 紀錄。網址 45 秒內連不上時，流程分頁最上面會提醒；伺服器每隔幾秒繼續重試，連上後自動換成對外網址。只在公布前檢查，公布後不再檢查。
+  - tunnel 還沒好、網址還連不上、斷線中、或電腦沒裝 cloudflared 時，QR code 改用筆電的區域網路 IP（只有連同一個 Wi-Fi 的手機連得到），管理畫面會顯示 tunnel 狀態，連不上、斷線或沒安裝時在流程分頁最上面提醒。
   - 也可以不自動開：用環境變數 `PUBLIC_URL` 指定固定網址（例如自己的網域），這時不會開 cloudflared。
 - **外網只開放玩家畫面 `/` 和投影畫面 `/screen`**。管理畫面 `/admin`、管理 API `/api/admin/*`、樣式預覽頁 `/styleguide` 從 tunnel 連進來一律拒絕。
   - 管理畫面和管理 API 接受本機，以及和筆電同一個子網路的裝置（用筆電的區網 IP 開）。玩家可能連同一個 Wi-Fi，區網裡只靠密碼把關，所以 `ADMIN_PASSWORD` 還是預設值時不對區網開放。

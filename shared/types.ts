@@ -316,10 +316,11 @@ export interface JoinInfo {
 
 /**
  * off：沒有自動開 tunnel（一般啟動，或用 PUBLIC_URL 指定了網址）；
- * starting：cloudflared 啟動中；up：網址可以用了；down：cloudflared 結束，等一下自動重開；
+ * starting：cloudflared 啟動中；checking：已註冊，正在確認網址連得上；
+ * unreachable：等了一陣子網址還是連不上，繼續重試中；up：網址確認可以用了；down：cloudflared 結束，等一下自動重開；
  * missing：這台電腦沒裝 cloudflared
  */
-export type TunnelStatus = "off" | "starting" | "up" | "down" | "missing";
+export type TunnelStatus = "off" | "starting" | "checking" | "unreachable" | "up" | "down" | "missing";
 
 export interface GroupProgress {
   group: GroupId;
