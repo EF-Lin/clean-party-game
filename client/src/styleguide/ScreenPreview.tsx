@@ -1,18 +1,15 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { GROUPS, type GroupId } from "../../../shared/config.ts";
-import type { Phase, ScreenView } from "../../../shared/types.ts";
-import { CAMEO_EVENT } from "../geologist/GeoCameo.tsx";
-import { FieldMascot } from "../components/FieldMascot.tsx";
+import type { FinalKind, FinaleRow, Phase, ScreenView } from "../../../shared/types.ts";
 import { GeoLayer } from "../geologist/GeoLayer.tsx";
 import { Credits } from "../screen/FinalCredits.tsx";
-import { groupColor, groupName } from "../groups.ts";
 import { QuestionShow } from "../screen/QuestionShow.tsx";
 import { DrawShow } from "../screen/DrawShow.tsx";
 import { RevealShow } from "../screen/RevealShow.tsx";
 import { BreakCamp } from "../screen/BreakCamp.tsx";
+import { MorningCamp } from "../screen/MorningCamp.tsx";
 import { FinalShow, LeaderboardShow } from "../screen/StandingsShow.tsx";
 import { setBackdropIntensity } from "../theme/backdrop.ts";
-import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
 import { ExploreStandby } from "../screen/ExploreStandby.tsx";
 
 /**
@@ -44,10 +41,12 @@ const PHOTO =
 const NAMES = ["王小明", "陳怡君", "林志豪", "黃柏翰", "張雅婷", "李承恩", "吳佳穎", "劉冠廷"];
 
 /** drawn = 抽人時已經抽到第幾組（5 = 代表到齊） */
-function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3): ScreenView {
+function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3, finalKind: FinalKind = "overall"): ScreenView {
   // 大三這題拿了高分，從第 3 名超車到第 2 名（排行榜會出現「地殼抬升！」）
   const totals: Record<GroupId, number> = { y1: 8200, y2: 12840, y3: 11500, y4: 11050, y5: 6400 };
   const deltas: Record<GroupId, number> = { y1: 1200, y2: 300, y3: 2800, y4: 450, y5: 900 };
+  const quizTotals: Record<GroupId, number> = { y1: 3000, y2: 6000, y3: 6000, y4: 3000, y5: 3000 };
+  const adjustTotals: Record<GroupId, number> = { y1: 0, y2: 500, y3: 0, y4: 0, y5: -500 };
   const rankOf = (t: Record<GroupId, number>) => {
     const sorted = [...GROUPS].sort((a, b) => t[b.id] - t[a.id]);
     return (g: GroupId) => sorted.findIndex((s) => s.id === g) + 1;
@@ -128,7 +127,7 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
     // 假的每題得分（第 2 題作廢），給中場筆記本的「正」字記號用
     history: Array.from({ length: qIndex + 1 }, (_, q) => ({
       key: q,
-      stage: phase === "break" ? "quiz" as const : "explore" as const,
+      stage: "explore" as const,
       qIndex: q,
       voided: q === 1,
       scores: Object.fromEntries(GROUPS.map((g, i) => [g.id, ((q * 7 + i * 13) % 10) * 450 + 300])),
@@ -136,7 +135,20 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
     finalRevealed: phase === "final" ? finalRevealed : 0,
     finalScene: "standings",
     interlude: null,
-    exploreLobby: false,
+    stageLobby: false,
+    finalKind,
+    breakNext: phase === "break" ? "quiz" : null,
+    finale:
+      phase === "final" && finalKind === "overall"
+        ? (GROUPS.map((g) => ({
+            group: g.id,
+            explore: totals[g.id] - quizTotals[g.id] - adjustTotals[g.id],
+            quiz: quizTotals[g.id],
+            adjust: adjustTotals[g.id],
+            total: totals[g.id],
+            rank: rank(g.id),
+          })) satisfies FinaleRow[]).sort((a, b) => a.rank - b.rank)
+        : null,
     frozen: false,
     attempt: 0,
     imageUrl: PHOTO,
@@ -150,44 +162,51 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
 }
 
 export function ScreenPreview() {
-  const [shown, setPhase] = useState<Phase | "standby">("leaderboard");
+  // 支援從 /styleguide 直接帶 ?phase=...&kind=...&credits=... 跳到指定畫面
+  const [initial] = useState(() => {
+    const q = new URLSearchParams(window.location.search);
+    const p = q.get("phase");
+    const k = q.get("kind");
+    const c = q.get("credits");
+    return {
+      phase: PHASES.some((x) => x.id === p) ? (p as Phase | "standby") : ("leaderboard" as const),
+      kind: k === "explore" || k === "overall" ? (k as FinalKind) : ("overall" as const),
+      credits: (c === "roll" || c === "farewell" || c === "star" ? c : null) as "roll" | "farewell" | "star" | null,
+    };
+  });
+  const [shown, setPhase] = useState<Phase | "standby">(initial.phase);
   const standby = shown === "standby";
   const phase: Phase = standby ? "question" : shown;
   const [qIndex, setQIndex] = useState(2);
   const [finalRevealed, setFinalRevealed] = useState(0);
+  const [finalKind, setFinalKind] = useState<FinalKind>(initial.kind);
   const [run, setRun] = useState(0);
-  const [controlsOpen, setControlsOpen] = useState(true);
   /** 直接預覽片尾的某一段（正式投影由主持人按「下一步」切換） */
-  const [credits, setCredits] = useState<"roll" | "farewell" | "star" | null>(null);
-  const theme = useTheme();
+  const [credits, setCredits] = useState<"roll" | "farewell" | "star" | null>(initial.credits);
   // 岩層背景的濃淡跟真正的投影一樣（backdrop.ts 的 INTENSITY.screen）
   useEffect(() => setBackdropIntensity(0.32), []);
-  /** 假裝是酒精知識王階段（新版伺服器的 stage 欄位）：地質元素應該全部不出現 */
-  const [quiz, setQuiz] = useState(false);
   /** 抽人畫面：抽到第幾組（5 = 代表到齊） */
   const [drawn, setDrawn] = useState(3);
   /** 揭曉畫面：主持人按了「顯示本題最佳」 */
   const [best, setBest] = useState(false);
   const baseView = useMemo(
-    () => fakeView(phase, qIndex, finalRevealed, drawn),
-    [phase, qIndex, finalRevealed, drawn],
+    () => fakeView(phase, qIndex, finalRevealed, drawn, finalKind),
+    [phase, qIndex, finalRevealed, drawn, finalKind],
   );
-  const view: ScreenView = quiz
-    ? { ...baseView, stage: "quiz" as const }
-    : standby
-      ? { ...baseView, deadline: null, imageUrl: null }
-      : baseView.reveal && !best
-        ? { ...baseView, reveal: { ...baseView.reveal, best: [] } }
-        : baseView;
+  const view: ScreenView = standby
+    ? { ...baseView, deadline: null, imageUrl: null }
+    : baseView.reveal && !best
+      ? { ...baseView, reveal: { ...baseView.reveal, best: [] } }
+      : baseView;
 
   let body: React.ReactNode;
   switch (phase) {
     case "lobby":
-      body = <FakeLobby view={view} />;
+      body = <MorningCamp groups={view.groups} url="https://example.invalid/" />;
       break;
     case "question":
     case "locked":
-      body = standby && !quiz ? <ExploreStandby view={view} /> : <QuestionShow view={view} clockOffset={0} />;
+      body = standby ? <ExploreStandby view={view} /> : <QuestionShow view={view} clockOffset={0} />;
       break;
     case "reveal":
       body = <RevealShow key={`${qIndex}-${run}`} view={view} />;
@@ -206,61 +225,56 @@ export function ScreenPreview() {
       break;
   }
 
+  const showQuestionNum = shown !== "lobby" && shown !== "break" && shown !== "final";
+  const canReplay = phase === "reveal" || phase === "draw" || phase === "leaderboard" || credits !== null;
+  const hasContext = showQuestionNum || phase === "final" || canReplay;
+
   return (
-    <>
-      {/* 只有內容換 key 重新掛載；GeoLayer 留著，才看得到換畫面時的岩層轉場 */}
-      <div className="page screen" data-stage={view.stage}>
-        <Fragment key={`${phase}-${qIndex}-${run}`}>{body}</Fragment>
-        <GeoLayer view={view} />
-        {credits && theme === "geology" && (
-          <div className="geo-layer">
-            <Credits key={`${credits}-${run}`} page={credits} />
-          </div>
-        )}
+    <main className="sg-shell" aria-label="投影畫面預覽">
+      <div className="sg-shell-stage">
+        {/* 只有內容換 key 重新掛載；GeoLayer 留著，才看得到換畫面時的岩層轉場 */}
+        <div className="page screen" data-stage={view.stage}>
+          <Fragment key={`${phase}-${qIndex}-${run}`}>{body}</Fragment>
+          <GeoLayer view={view} />
+          {credits && (
+            <div className="geo-layer">
+              <Credits key={`${credits}-${run}`} page={credits} />
+            </div>
+          )}
+        </div>
       </div>
-      <nav className="sg-preview-bar" aria-label="預覽控制">
-        <button className="small" aria-expanded={controlsOpen} onClick={() => setControlsOpen(open => !open)}>
-          {controlsOpen ? "收合工具列" : "展開工具列"}
-        </button>
-        {controlsOpen && <>
-        <a href="/styleguide">← 樣式預覽</a>
+
+      <nav className="sg-dock" aria-label="預覽控制">
+        <a href="/styleguide">‹ 樣式預覽</a>
+        <span className="sg-dock-sep" aria-hidden="true" />
         {PHASES.map((p) => (
-          <button key={p.id} className={`small${p.id === shown ? " active" : ""}`} onClick={() => setPhase(p.id)}>
+          <button
+            key={p.id}
+            type="button"
+            className={p.id === shown ? "active" : undefined}
+            onClick={() => {
+              setPhase(p.id);
+              if (p.id !== "final") setCredits(null);
+            }}
+          >
             {p.name}
           </button>
         ))}
-        <label>
-          題號
-          <select value={qIndex} onChange={(e) => setQIndex(Number(e.target.value))}>
-            {Array.from({ length: 10 }, (_, i) => (
-              <option key={i} value={i}>
-                {i + 1}
-              </option>
-            ))}
-          </select>
-        </label>
-        {(["roll", "farewell", "star"] as const).map((c, i) => (
-          <button
-            key={c}
-            className={`small${credits === c ? " active" : ""}`}
-            onClick={() => setCredits(credits === c ? null : c)}
-          >
-            片尾{i + 1}
-          </button>
-        ))}
-        {phase === "final" && (
-          <button className="small" onClick={() => setFinalRevealed((n) => (n >= GROUPS.length ? 0 : n + 1))}>
-            揭曉下一名（{finalRevealed}/{GROUPS.length}）
-          </button>
+        {hasContext && <span className="sg-dock-sep" aria-hidden="true" />}
+        {showQuestionNum && (
+          <label>
+            題號
+            <select value={qIndex} onChange={(e) => setQIndex(Number(e.target.value))}>
+              {Array.from({ length: 10 }, (_, i) => (
+                <option key={i} value={i}>
+                  {i + 1}
+                </option>
+              ))}
+            </select>
+          </label>
         )}
-        <button className="small" onClick={() => setRun((r) => r + 1)}>
-          重播
-        </button>
-        <button className={`small${quiz ? " active" : ""}`} onClick={() => setQuiz(!quiz)}>
-          知識王階段
-        </button>
         {phase === "reveal" && (
-          <button className={`small${best ? " active" : ""}`} onClick={() => setBest(!best)}>
+          <button type="button" aria-pressed={best} onClick={() => setBest(!best)}>
             本題最佳
           </button>
         )}
@@ -274,57 +288,45 @@ export function ScreenPreview() {
             <option value={5}>代表到齊</option>
           </select>
         )}
-        {(["run", "dash", "peek", "slash"] as const).map((k) => (
-          <button key={k} className="small" onClick={() => window.dispatchEvent(new CustomEvent(CAMEO_EVENT, { detail: k }))}>
-            {k === "run" ? "老胡快走" : k === "dash" ? "老胡衝刺" : k === "peek" ? "老胡探頭" : "老胡斜切"}
+        {phase === "final" && (
+          <>
+            {!credits && (
+              <>
+                <button
+                  type="button"
+                  className={finalKind === "explore" ? "active" : undefined}
+                  onClick={() => {
+                    setFinalKind((k) => (k === "overall" ? "explore" : "overall"));
+                    setFinalRevealed(0);
+                  }}
+                >
+                  {finalKind === "overall" ? "整場總結算" : "探勘結算"}
+                </button>
+                <button type="button" onClick={() => setFinalRevealed((n) => (n >= GROUPS.length ? 0 : n + 1))}>
+                  揭曉下一名（{finalRevealed}/{GROUPS.length}）
+                </button>
+              </>
+            )}
+            <label>
+              片尾
+              <select
+                value={credits ?? ""}
+                onChange={(e) => setCredits((e.target.value || null) as "roll" | "farewell" | "star" | null)}
+              >
+                <option value="">無</option>
+                <option value="roll">製作名單</option>
+                <option value="farewell">老胡退休</option>
+                <option value="star">專案 QR</option>
+              </select>
+            </label>
+          </>
+        )}
+        {canReplay && (
+          <button type="button" onClick={() => setRun((r) => r + 1)}>
+            重播
           </button>
-        ))}
-        {THEMES.map((t) => (
-          <button
-            key={t.id}
-            className={`small${t.id === theme ? " active" : ""}`}
-            onClick={() => setTheme(t.id, { force: true })}
-          >
-            {t.name}
-          </button>
-        ))}
-        </>}
+        )}
       </nav>
-    </>
-  );
-}
-
-/** 大廳：照投影畫面的排版簡化重畫（QR code 用灰色方塊代替） */
-function FakeLobby({ view }: { view: ScreenView }) {
-  const joined = view.groups.reduce((n, g) => n + g.joined, 0);
-  return (
-    <main className="lobby">
-      <header className="lobby-heading">
-        <h1 className="title big">地質探勘</h1>
-      </header>
-      <div className="lobby-content">
-        <section className="lobby-join">
-          <div className="qr" style={{ aspectRatio: "1", background: "#ccc" }} />
-          <p className="join-url">https://example.invalid/</p>
-        </section>
-        <section className="lobby-groups">
-          <h2>
-            已加入 <b>{joined}</b> 人
-          </h2>
-          <ul className="group-bars">
-            {view.groups.map((g) => (
-              <li key={g.group}>
-                <span className="name" style={{ color: groupColor(g.group) }}>
-                  {view.stage !== "quiz" && <FieldMascot group={g.group} />}{groupName(g.group)}
-                </span>
-                <span className="count">
-                  {g.joined}/{g.total}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
     </main>
   );
 }

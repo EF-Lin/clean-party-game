@@ -38,7 +38,11 @@ const stageOf = (view: ScreenView | null) => view?.stage ?? "explore";
 export function GeoLayer({ view }: { view: ScreenView | null }) {
   const theme = useTheme();
   const stage = stageOf(view);
-  const geology = theme === "geology" && stage !== "quiz";
+  // 整場總結算改用新版聖誕夜排行板（GrandFinale.tsx），不疊地質探勘的 RPG 圖層與地質圖背景
+  const grandFinale = view?.phase === "final" && view.finalKind === "overall" && view.finale !== null;
+  // 地質探勘大廳改用清晨探勘營地（MorningCamp.tsx），內含老胡與對話框，不再疊原本的左下角老胡與隨機出場
+  const morningCamp = view?.phase === "lobby" && stage === "explore";
+  const geology = theme === "geology" && stage !== "quiz" && !grandFinale && !morningCamp;
   const qIndex = view?.qIndex ?? -1;
   const qTotal = view?.qTotal ?? 0;
   const phase = view?.phase ?? null;
@@ -80,9 +84,6 @@ export function GeoLayer({ view }: { view: ScreenView | null }) {
 
   let content: React.ReactNode = null;
   switch (view.phase) {
-    case "lobby":
-      content = <LobbyGuide />;
-      break;
     case "question":
       content = <StageCard key={`${stage}-${view.qIndex}`} view={view} />;
       break;
@@ -136,17 +137,6 @@ function Guide({ side, action, lines, start = 0 }: {
       <CyclingDialog lines={lines} start={start} portrait={false} className="geo-guide-dialog" />
     </div>
   );
-}
-
-/** 大廳：每 9 秒換一句招呼 */
-function LobbyGuide() {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (motionMode() === "reduce") return;
-    const t = setInterval(() => setN((v) => v + 1), 9000);
-    return () => clearInterval(t);
-  }, []);
-  return <Guide side="left" action="talk" lines={LINES.lobby} start={n} />;
 }
 
 /* ───── 出題：關卡開場卡 ───── */
@@ -230,19 +220,51 @@ function Camp({ view }: { view: ScreenView }) {
   );
 }
 
-/** 帳篷：從上往下一層一層變寬，右半邊比較暗，中間是門 */
-export const TENT = toSprite(
-  Array.from({ length: 10 }, (_, y) =>
-    Array.from({ length: 18 }, (_, x) => {
-      const d = Math.abs(x - 8.5);
-      if (y === 9) return "o";
-      if (d > y + 0.5) return ".";
-      if (d > y - 0.5) return "o";
-      if (d < 1.5) return y >= 5 ? "o" : "m";
-      return x < 9 ? "r" : "m";
-    }).join(""),
-  ),
-);
+/**
+ * 帳篷：斜前方看過去的 A 字帳。左邊是正面（亮邊 j、紅色帆布），右邊是屋頂側面（暗紅，斜向縫線），
+ * 頂端露出營柱，兩側拉著營繩（t）釘在地上（W）。
+ * TENT 門簾拉上（清晨），TENT_OPEN 門簾半開、透出帳篷裡的燈光（夜晚營地、排行榜）。
+ */
+export const TENT = toSprite([
+  "...........W............W.........",
+  "...........W......ooooooo.........",
+  "...........ooooooommmmWmot........",
+  "..........omommmWmmmmmmWmo........",
+  ".........ojjrommWmmmmmmWmmo.......",
+  "........tojjrommmWmmmmmmWmot......",
+  "........ojjmrrommWmmmmmmWmot......",
+  ".......ojjrmrrrommWmmmmmmWmot.....",
+  "......tojjrorrrommWmmmmmmWmmo.....",
+  ".....tojjrrorrrrommWmmmmmmWmot....",
+  ".....ojjrrmomrrrromWmmmmmmWmo.t...",
+  "....tojjrrmomrrrrommWmmmmmmWmot...",
+  "...tojjrrmmommrrrromWmmmmmmWmmot..",
+  "..tojjrrrmmommrrrrromWmmmmmmWmo.t.",
+  "..tojjrrmmmommmrrrromWmmmmmmWmo.t.",
+  ".tojjrrrmmmommmrrrrromWmmmoooooo.W",
+  "W.oooooooooooooooooooooooo.......W",
+  "W.................................",
+]);
+export const TENT_OPEN = toSprite([
+  "...........W............W.........",
+  "...........W......ooooooo.........",
+  "...........ooooooommmmWmot........",
+  "..........omommmWmmmmmmWmo........",
+  ".........ojjrommWmmmmmmWmmo.......",
+  "........tojjrommmWmmmmmmWmot......",
+  "........ojjmrrommWmmmmmmWmot......",
+  ".......ojjrmrrrommWmmmmmmWmot.....",
+  "......tojjryrrrommWmmmmmmWmmo.....",
+  ".....tojjrryrrrrommWmmmmmmWmot....",
+  ".....ojjrrmyymrrromWmmmmmmWmo.t...",
+  "....tojjrrmyymrrrommWmmmmmmWmot...",
+  "...tojjrrmyyyymrrromWmmmmmmWmmot..",
+  "..tojjrrrmyyyymrrrromWmmmmmmWmo.t.",
+  "..tojjrrmmyyaaamrrromWmmmmmmWmo.t.",
+  ".tojjrrrmyyyaaamrrrromWmmmoooooo.W",
+  "W.oooooooooooooooooooooooo.......W",
+  "W.................................",
+]);
 
 /** 營火：兩格火焰輪流 */
 export const FIRE = [
@@ -259,7 +281,7 @@ function CampSite() {
   }, []);
   return (
     <div className="geo-camp">
-      <PixelSprite sprite={TENT} scale={6} />
+      <PixelSprite sprite={TENT_OPEN} scale={4} />
       <PixelSprite sprite={FIRE[f % 2]} scale={6} className="geo-camp-fire" />
     </div>
   );

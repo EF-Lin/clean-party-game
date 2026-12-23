@@ -42,6 +42,7 @@
   color: #fff4d3;
   font-size: 14px;
 }
+.study-controls a { color: #ffe0a1; }
 .study-controls :is(button, select) {
   padding: 6px 8px;
   min-height: 32px;

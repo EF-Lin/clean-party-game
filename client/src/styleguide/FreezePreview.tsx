@@ -39,19 +39,31 @@ export function FreezePreview() {
   );
 
   return (
-    <div className="freeze-preview">
-      <nav className="freeze-preview-controls">
+    <main className="sg-shell sg-shell-dark" aria-label="冰封暫停預覽">
+      <div className={`sg-shell-stage sg-shell-contain${surface === "phone" ? " sg-shell-center" : ""}`}>
+        {surface === "screen" ? (
+          <div className="page screen" key="screen">{stage}</div>
+        ) : (
+          <div className="freeze-demo-phone" key="phone">{stage}</div>
+        )}
+      </div>
+      <nav className="sg-dock" aria-label="預覽控制">
         <a href="/styleguide">‹ 樣式預覽</a>
-        <button type="button" onClick={() => setSurface("screen")}>{surface === "screen" ? "▶ " : ""}投影</button>
-        <button type="button" onClick={() => setSurface("phone")}>{surface === "phone" ? "▶ " : ""}手機</button>
-        <button type="button" onClick={() => setFrozen((f) => !f)}>{frozen ? "解凍" : "冰封"}</button>
-        <button type="button" onClick={() => setWind((w) => !w)}>{wind ? "停止風聲" : "播放風聲"}</button>
+        <span className="sg-dock-sep" aria-hidden="true" />
+        <button type="button" className={surface === "screen" ? "active" : undefined} onClick={() => setSurface("screen")}>
+          投影
+        </button>
+        <button type="button" className={surface === "phone" ? "active" : undefined} onClick={() => setSurface("phone")}>
+          手機
+        </button>
+        <span className="sg-dock-sep" aria-hidden="true" />
+        <button type="button" aria-pressed={frozen} onClick={() => setFrozen((f) => !f)}>
+          {frozen ? "解凍" : "冰封"}
+        </button>
+        <button type="button" aria-pressed={wind} onClick={() => setWind((w) => !w)}>
+          {wind ? "停止風聲" : "播放風聲"}
+        </button>
       </nav>
-      {surface === "screen" ? (
-        <div className="page screen freeze-demo-screen" key="screen">{stage}</div>
-      ) : (
-        <div className="freeze-demo-phone" key="phone">{stage}</div>
-      )}
-    </div>
+    </main>
   );
 }

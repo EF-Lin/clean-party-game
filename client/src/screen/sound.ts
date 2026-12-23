@@ -32,7 +32,9 @@ export type SoundName =
   | "drum" // 總結算：揭曉一個名次
   | "fanfare" // 總結算：冠軍
   | "join" // 大廳：有人加入
-  | "rouletteTick" // 抽籤：拉霸滾輪、水晶球轉一格
+  | "rouletteTick" // 抽籤：拉霸滾輪轉一格
+  | "shaker" // 知識王抽代表：雪克杯搖冰塊（沙沙聲）
+  | "pour" // 知識王抽代表：倒酒入高腳杯（咕嚕聲）
   | "bang"; // 抽籤：晶洞敲開的「砰」
 
 /** 一個音符：開始時間（秒，相對於播放瞬間）、頻率、長度、波形、音量 */
@@ -51,7 +53,7 @@ const E5 = 659.25;
 const G5 = 783.99;
 const C6 = 1046.5;
 
-const SOUNDS: Record<Exclude<SoundName, "bang">, Note[]> = {
+const SOUNDS: Record<Exclude<SoundName, "bang" | "shaker" | "pour">, Note[]> = {
   slotStop: [
     { at: 0, freq: 740, slideTo: 310, dur: .07, wave: "square", gain: .19 },
     { at: .07, freq: 122, dur: .12, wave: "triangle", gain: .21 },
@@ -218,6 +220,8 @@ export function playSound(name: SoundName, volume = 1) {
   if (!enabled || !ctx || !master || !isUnlocked() || volume <= 0) return;
   const t0 = ctx.currentTime + 0.01;
   if (name === "bang") return playNoise(t0, 0.35, volume);
+  if (name === "shaker") return playShaker(t0, volume);
+  if (name === "pour") return playPour(t0, volume);
   for (const n of SOUNDS[name]) {
     const osc = ctx.createOscillator();
     const g = ctx.createGain();
@@ -247,6 +251,82 @@ function playNoise(t0: number, dur: number, volume: number) {
   g.gain.value = 0.8 * volume;
   src.connect(g).connect(master);
   src.start(t0);
+}
+
+/** 沙沙搖冰塊：短促高頻帶通噪音疊上一點清脆冰塊撞擊聲 */
+function playShaker(t0: number, volume: number) {
+  if (!ctx || !master) return;
+  const dur = 0.095;
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    const env = Math.sin((i / len) * Math.PI);
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(4800, t0);
+  filter.Q.value = 1.6;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.34 * volume, t0);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(filter).connect(g).connect(master);
+  src.start(t0);
+
+  // 細微冰塊輕敲杯壁
+  const osc = ctx.createOscillator();
+  const og = ctx.createGain();
+  osc.type = "triangle";
+  osc.frequency.setValueAtTime(3400, t0 + 0.015);
+  osc.frequency.exponentialRampToValueAtTime(2200, t0 + 0.045);
+  og.gain.setValueAtTime(0.055 * volume, t0 + 0.015);
+  og.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.05);
+  osc.connect(og).connect(master);
+  osc.start(t0 + 0.015);
+  osc.stop(t0 + 0.06);
+}
+
+/** 咕嚕倒酒：頻率逐漸升高的帶通噪音（模擬液面上升）疊上幾顆輕柔氣泡聲 */
+function playPour(t0: number, volume: number) {
+  if (!ctx || !master) return;
+  const dur = 0.76;
+  const len = Math.floor(ctx.sampleRate * dur);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  const filter = ctx.createBiquadFilter();
+  filter.type = "bandpass";
+  filter.frequency.setValueAtTime(620, t0);
+  filter.frequency.exponentialRampToValueAtTime(1650, t0 + dur);
+  filter.Q.value = 3.0;
+  const g = ctx.createGain();
+  g.gain.setValueAtTime(0.001, t0);
+  g.gain.linearRampToValueAtTime(0.28 * volume, t0 + 0.06);
+  g.gain.setValueAtTime(0.24 * volume, t0 + dur - 0.14);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(filter).connect(g).connect(master);
+  src.start(t0);
+
+  // 柔和氣泡咕嚕音
+  [0.08, 0.21, 0.33, 0.45, 0.56, 0.66].forEach((at, i) => {
+    if (!ctx || !master) return;
+    const osc = ctx.createOscillator();
+    const og = ctx.createGain();
+    osc.type = "sine";
+    const base = 360 + i * 48;
+    osc.frequency.setValueAtTime(base, t0 + at);
+    osc.frequency.exponentialRampToValueAtTime(base * 1.65, t0 + at + 0.065);
+    og.gain.setValueAtTime(0.05 * volume, t0 + at);
+    og.gain.exponentialRampToValueAtTime(0.0001, t0 + at + 0.075);
+    osc.connect(og).connect(master);
+    osc.start(t0 + at);
+    osc.stop(t0 + at + 0.08);
+  });
 }
 
 /** 角標要不要顯示：有開音效、但使用者還沒點過頁面 */

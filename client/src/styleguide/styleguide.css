@@ -3,36 +3,280 @@
  */
 
 .styleguide {
-  padding: var(--s-4);
+  padding: var(--s-4) var(--s-4) var(--s-8, 3rem);
 }
 
 .sg-header,
 .sg-main {
   width: 100%;
-  max-width: 64rem;
+  max-width: 72rem;
   margin-inline: auto;
 }
 
 .sg-header {
   display: flex;
   flex-direction: column;
-  gap: var(--s-2);
+  gap: var(--s-3);
   margin-bottom: var(--s-6);
+  padding: var(--s-4);
+  background: var(--color-panel);
+  box-shadow:
+    var(--edge),
+    inset 0 var(--px) 0 0 var(--color-panel-hi),
+    var(--drop);
 }
 
 .sg-header p {
   margin: 0;
 }
 
+.sg-header code {
+  font-family: inherit;
+  color: var(--color-signal);
+}
+
+.sg-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+
+.sg-title-row .title {
+  margin: 0;
+}
+
+.sg-motion-link {
+  --btn-bg: var(--color-panel-hi);
+  --btn-bg-hover: var(--color-panel);
+  --btn-fg: var(--color-paper);
+  --btn-lo: var(--color-panel-lo);
+  display: inline-flex;
+  align-items: center;
+  padding: var(--s-1) var(--s-3);
+  font-size: var(--fs-small);
+  text-decoration: none;
+}
+
+.sg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+/* 頁面目錄（快速跳轉） */
+.sg-toc {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  padding-top: var(--s-3);
+  border-top: 2px solid var(--color-panel-lo);
+  font-size: var(--fs-small);
+}
+
+.sg-toc-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-1) var(--s-3);
+}
+
+.sg-toc-label {
+  min-width: 4.5rem;
+  color: var(--color-paper-dim);
+}
+
+.sg-toc a {
+  color: var(--color-paper);
+  text-decoration: none;
+  padding: 2px var(--s-2);
+  background: var(--color-panel-lo);
+  box-shadow: var(--edge);
+}
+
+@media (hover: hover) {
+  .sg-toc a:hover {
+    background: var(--color-panel-hi);
+    color: var(--color-signal);
+  }
+}
+
 .sg-main {
   display: flex;
   flex-direction: column;
-  gap: var(--s-6);
+  gap: var(--s-5);
 }
 
 .sg-main code {
   font-family: inherit;
   color: var(--color-signal);
+}
+
+.sg-main .panel {
+  scroll-margin-top: var(--s-4);
+}
+
+.sg-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  padding: var(--s-2) var(--s-3);
+  background: color-mix(in srgb, var(--color-night) 85%, transparent);
+  box-shadow: var(--edge);
+}
+
+.sg-heading-spacer {
+  margin-top: var(--s-4);
+}
+
+.sg-heading {
+  margin: 0;
+  font-size: var(--fs-heading);
+  font-weight: normal;
+  color: var(--color-signal);
+}
+
+.sg-flow {
+  margin: 0;
+  font-size: var(--fs-small);
+}
+
+.sg-group-head,
+.sg-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-3);
+}
+
+.sg-group-head {
+  flex-direction: column;
+  gap: var(--s-1);
+}
+
+.sg-top-link {
+  font-size: var(--fs-small);
+  color: var(--color-paper-dim);
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .sg-top-link:hover {
+    color: var(--color-signal);
+  }
+}
+
+/* 畫面預覽卡片格線 */
+.sg-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--s-3);
+}
+
+.sg-grid li {
+  display: flex;
+}
+
+.sg-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  width: 100%;
+  padding: var(--s-3);
+  background: var(--color-panel-lo);
+  color: var(--color-paper);
+  text-decoration: none;
+  box-shadow:
+    var(--edge),
+    inset 0 calc(-1 * var(--px)) 0 0 var(--color-shadow);
+  transition: background-color var(--dur-micro) steps(1);
+}
+
+@media (hover: hover) {
+  .sg-card:hover {
+    background: var(--color-panel-hi);
+  }
+  .sg-card:hover .sg-card-head strong {
+    color: var(--color-signal-hi);
+  }
+}
+
+.sg-card:focus-visible {
+  outline: var(--px) dashed var(--color-paper);
+  outline-offset: calc(2 * var(--px));
+}
+
+.sg-card.muted {
+  opacity: 0.72;
+}
+
+.sg-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+
+.sg-card-head strong {
+  font-weight: normal;
+  font-size: var(--fs-body);
+  color: var(--color-signal);
+}
+
+.sg-card-desc {
+  font-size: var(--fs-small);
+  line-height: 1.45;
+  color: var(--color-paper-dim);
+}
+
+.sg-card-route {
+  margin-top: auto;
+  font-size: var(--fs-small);
+  color: var(--color-paper-dim);
+  overflow-wrap: anywhere;
+}
+
+.sg-main .sg-card-route {
+  color: var(--color-paper-dim);
+}
+
+.sg-badge-wip {
+  background: var(--color-warn);
+  color: var(--color-on-signal);
+}
+
+.sg-badge-old {
+  background: var(--color-panel);
+  color: var(--color-paper-dim);
+}
+
+/* 色票分組 */
+.sg-swatch-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-4);
+}
+
+.sg-swatch-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+}
+
+.sg-subhead {
+  margin: 0;
+  font-size: var(--fs-body);
+  font-weight: normal;
+  color: var(--color-paper-dim);
 }
 
 .sg-swatches,
@@ -98,16 +342,6 @@
   color: var(--color-signal);
 }
 
-/* 模擬投影畫面：黑底、24px 基準字級（1280×720 投影的大小） */
-.sg-stage {
-  display: grid;
-  place-items: center;
-  padding: 1em;
-  font-size: 24px;
-  background: var(--color-night);
-  box-shadow: var(--edge);
-}
-
 .sg-geologists {
   list-style: none;
   margin: 0;
@@ -125,63 +359,164 @@
   font-size: var(--fs-small);
 }
 
-/* 投影畫面預覽的控制列：浮在右上角，不擋到畫面中間 */
-.sg-preview-bar {
-  position: fixed;
-  top: 0;
-  right: 0;
-  z-index: 100;
+/* ───── 獨立預覽頁共用框架：上方為舞台，下方為固定控制列（不遮擋畫面） ───── */
+.sg-shell {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+  /* 保持透明，讓 ScreenPreview / GeodePreview 露出 body 的岩層背景 */
+  background: transparent;
+}
+
+.sg-shell-dark {
+  background: var(--color-ink);
+}
+
+.sg-shell-stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  container-type: size;
+}
+
+/* 讓內部的 position: fixed 疊層（例如冰封）留在舞台內，不蓋住底部控制列 */
+.sg-shell-contain {
+  transform: translateZ(0);
+}
+
+.sg-shell-center {
+  display: grid;
+  place-items: center;
+  padding: 12px;
+}
+
+.sg-shell-scroll {
+  overflow-y: auto;
+  overflow-x: hidden;
+  container-type: inline-size;
+}
+
+.sg-shell-scroll .page.player {
+  min-height: 100%;
+}
+
+.sg-shell-stage .page.screen {
+  --screen-width: 100cqw;
+  --screen-height: 100cqh;
+  --fs-screen: clamp(14px, min(2.2cqw, 3.8cqh), 44px);
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  font-size: var(--fs-screen);
+}
+
+.sg-shell-stage .explore-standby {
+  min-height: 100%;
+}
+
+/* 底部控制列：與新版預覽頁（StudyPreview / ReturnHandoffPreview）統一風格 */
+.sg-dock {
+  position: relative;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 4px;
-  max-width: 60vw;
-  padding: 4px;
-  font-size: 12px;
-  background: rgb(0 0 0 / 0.7);
-  opacity: 0.25;
-}
-
-.sg-preview-bar:hover,
-.sg-preview-bar:focus-within {
-  opacity: 1;
-}
-
-.sg-preview-bar a {
+  justify-content: center;
+  gap: 6px 8px;
+  padding: 8px 12px;
+  background: var(--color-panel-lo);
+  border-top: 2px solid var(--color-panel-hi);
   color: var(--color-paper);
+  font-size: 13px;
+  line-height: 1.3;
 }
 
-/* 手機寬度：控制列改到畫面最下面，不擋住頂端的狀態框 */
-@media (max-width: 600px) {
-  .sg-preview-bar {
-    top: auto;
-    bottom: 0;
-    left: 0;
-    max-width: none;
-  }
+.sg-dock a {
+  color: var(--color-signal);
+  text-decoration: none;
+  padding: 4px 6px;
+  white-space: nowrap;
+}
+
+.sg-dock a:hover {
+  text-decoration: underline;
+}
+
+.sg-dock label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-paper-dim);
+  white-space: nowrap;
+}
+
+.sg-dock :is(button, select) {
+  min-height: 30px;
+  min-width: 0;
+  padding: 4px 10px;
+  border: 1px solid var(--color-panel-hi);
+  border-radius: 0;
+  background: var(--color-panel);
+  color: var(--color-paper);
+  box-shadow: none;
+  font: inherit;
+  line-height: 1.2;
+}
+
+.sg-dock select {
+  padding-right: 6px;
+}
+
+.sg-dock button:hover:not(:disabled) {
+  background: var(--color-panel-hi);
+}
+
+.sg-dock button:active:not(:disabled) {
+  translate: none;
+  box-shadow: none;
+}
+
+.sg-dock button.active,
+.sg-dock button[aria-pressed="true"] {
+  background: var(--color-signal);
+  color: var(--color-on-signal);
+  border-color: var(--color-signal-hi);
+}
+
+.sg-dock button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.sg-dock-sep {
+  width: 1px;
+  height: 20px;
+  background: var(--color-panel-hi);
+  margin-inline: 2px;
+}
+
+/* ───── 老胡敲晶洞獨立預覽（GeodePreview.tsx） ───── */
+.sg-geode-stage {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  width: min(100%, 720px);
+  padding: 28px 24px 20px;
+  font-size: clamp(18px, min(2.2cqw, 3.8cqh), 28px);
+  background: var(--color-night);
+  box-shadow: var(--edge);
+}
+
+.sg-geode-log {
+  margin: 0;
+  font-size: 13px;
+  color: var(--color-paper-dim);
+  min-height: 1.4em;
+  text-align: center;
 }
 
 /* ───── 冰封暫停預覽（FreezePreview.tsx） ───── */
-.freeze-preview-controls {
-  position: fixed;
-  top: 8px;
-  left: 8px;
-  z-index: 2147483600; /* 比冰封還上層，冰封時也按得到 */
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  font-size: 14px;
-}
-
-.freeze-preview-controls :is(a, button) {
-  padding: 4px 10px;
-  background: var(--color-panel);
-  color: var(--color-paper);
-  border: 1px solid var(--color-panel-hi);
-  font: inherit;
-}
-
 .freeze-demo {
   position: relative;
   display: grid;
@@ -217,9 +552,8 @@
 
 /* 手機框：transform 讓裡面 position: fixed 的冰封只蓋住這個框 */
 .freeze-demo-phone {
-  width: 375px;
-  height: 740px;
-  margin: 48px auto 16px;
+  width: min(375px, 100%);
+  height: min(740px, 100%);
   transform: translateZ(0);
   overflow: hidden;
   background: var(--color-night);

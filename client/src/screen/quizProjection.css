@@ -6,19 +6,7 @@
   padding: clamp(5px, 2cqh, 18px);
 }
 
-.quiz-projection :is(.crystal-stage, .arcade-cabinet, .quiz-tv-stage) { width: min(100%, 1260px); }
-.quiz-projection .crystal-table { height: clamp(120px, 61cqh, 470px); }
-.quiz-projection .crystal-orb { width: min(34cqw, 48cqh, 360px); }
-.quiz-projection .crystal-host { left: 6%; }
-.quiz-projection .crystal-winner { right: 3%; max-width: 33%; }
-.quiz-projection .crystal-lineup {
-  width: 94%;
-  height: clamp(105px, 50cqh, 385px);
-  grid-template-columns: repeat(var(--crystal-teams, 2), minmax(0, 1fr));
-  gap: 5px;
-}
-.quiz-projection .crystal-lineup svg { max-width: 100%; max-height: 25cqh; }
-.quiz-projection .crystal-name { max-width: 100%; overflow-wrap: anywhere; }
+.quiz-projection :is(.arcade-cabinet, .quiz-tv-stage) { width: min(100%, 1260px); }
 
 .quiz-tv-preview.quiz-projection .quiz-tv-stage {
   display: grid;
@@ -59,11 +47,7 @@
 .handoff-projection .handoff-stage { min-height: 0; width: min(100cqw, calc(100cqh * 16 / 9)); }
 
 @container game-screen (max-height: 420px) {
-  .quiz-projection :is(.crystal-stage, .quiz-tv-stage, .arcade-cabinet) { padding-block: 5px; }
-  .quiz-projection .crystal-stage h1 { font-size: clamp(17px, 8cqh, 34px); }
-  .quiz-projection .crystal-stage header p { margin: 2px 0; font-size: clamp(12px, 5cqh, 24px); }
-  .quiz-projection :is(.crystal-host svg, .crystal-winner svg) { max-height: 27cqh; }
-  .quiz-projection .crystal-base { height: clamp(12px, 7cqh, 24px); }
+  .quiz-projection :is(.quiz-tv-stage, .arcade-cabinet) { padding-block: 5px; }
   .quiz-projection .quiz-tv-header p, .quiz-projection .quiz-tv-clock { font-size: clamp(14px, 8cqh, 31px); }
   .quiz-projection :is(.quiz-tv-lights, .arcade-lights) { padding-block: 4px; }
   .quiz-projection :is(.quiz-tv-floor, .quiz-results) { padding-top: 4px; }
@@ -104,26 +88,8 @@
   .screen .slot-screen .slot-reels { --row: clamp(81px, 29cqh, 230px); }
 }
 
-/* ───── 水晶球：舞台撐滿畫面；代表到齊時，吉祥物同高、名牌對齊同一條線 ───── */
-.screen .crystal-preview.quiz-projection .crystal-stage {
-  height: 100%;
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-.screen .crystal-preview.quiz-projection :is(.crystal-table, .crystal-lineup) {
-  height: auto;
-  min-height: 0;
-  align-self: stretch;
-  margin-block: 0;
-}
-.screen .crystal-preview.quiz-projection .crystal-lineup { align-items: end; padding-bottom: 6cqh; }
-.screen .crystal-preview.quiz-projection .crystal-lineup > div { gap: 10px; align-content: end; }
-.screen .crystal-preview.quiz-projection .crystal-lineup svg {
-  width: auto;
-  height: clamp(56px, 27cqh, 210px);
-  max-height: none;
-  max-width: 100%;
-}
+/* ───── 抽代表吧台：自身已是 16:9 size container，在投影裡貼齊容器即可 ───── */
+.screen .crystal-preview.quiz-projection { padding: 0; }
 
 /* ───── 復古電視：標題與代表列不要貼到兩側的紅色邊條；主持的小岩石放大 ───── */
 .screen .quiz-projection .quiz-tv-stage { padding-inline: calc(2% + clamp(8px, 1.4vw, 18px)); }

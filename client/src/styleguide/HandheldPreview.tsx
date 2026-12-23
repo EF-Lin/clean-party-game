@@ -45,7 +45,7 @@ export function HandheldPreview() {
   }
 
   return <main className="handheld-preview" data-stage={stage}>
-    <nav><a href="/styleguide?preview=arcade-standings">‹ 復古街機排行榜</a></nav>
+    <nav><a href="/styleguide">‹ 樣式預覽</a>　<a href="/styleguide?preview=arcade-standings">‹ 復古街機排行榜</a></nav>
     <section className="handheld-shell" aria-label="掌上遊戲機手機預覽">
       <header className="handheld-title"><h1>{quiz ? "酒精知識王" : "地質探勘"}</h1><span>● 已連線</span></header>
       <div className="handheld-screen" data-view={step} data-group={rep.group.id}>

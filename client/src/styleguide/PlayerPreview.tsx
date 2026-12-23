@@ -1,14 +1,14 @@
 import { useState } from "react";
 import { GROUPS } from "../../../shared/config.ts";
 import type { MapPoint } from "../../../shared/scoring.ts";
-import type { PlayerView } from "../../../shared/types.ts";
+import type { FinalKind, PlayerView } from "../../../shared/types.ts";
 import { FloorMap, type Marker } from "../components/FloorMap.tsx";
 import { Standings } from "../components/Standings.tsx";
 import { Stereonet } from "../components/Stereonet.tsx";
 import { Clinometer, FieldTitle, GeoGuide, Gear } from "../geologist/PlayerGeo.tsx";
 import { groupColor, groupName } from "../groups.ts";
-import { THEMES, setTheme, useTheme } from "../theme/theme.ts";
 import { PlayerRoll, PlayerStar } from "../player/PlayerCredits.tsx";
+import { FinaleHandheld } from "../player/FinaleHandheld.tsx";
 
 /**
  * 手機畫面預覽（/styleguide?preview=player）：用假資料把玩家畫面的幾個階段排出來，
@@ -24,8 +24,8 @@ const STEPS: { id: Step; name: string }[] = [
   { id: "draw", name: "抽籤中" },
   { id: "leaderboard", name: "排行榜" },
   { id: "final", name: "總結算" },
-  { id: "roll", name: "片尾：製作名單" },
-  { id: "star", name: "片尾：Star" },
+  { id: "roll", name: "製作名單" },
+  { id: "star", name: "專案 QR" },
 ];
 
 /** 揭曉時要預覽的幾種結果 */
@@ -41,9 +41,10 @@ const OUTCOMES = [
 
 const ANSWER: MapPoint = { floor: "2F", x: 0.55, y: 0.45 };
 
-function fakeView(step: Step, outcome: (typeof OUTCOMES)[number]): PlayerView {
+function fakeView(step: Step, outcome: (typeof OUTCOMES)[number], finalRevealed: number, finalKind: FinalKind): PlayerView {
   const phase = step === "sent" ? "question" : step === "roll" || step === "star" ? "final" : step;
   const guess: MapPoint | null = outcome.floor ? { floor: outcome.floor, x: 0.48, y: 0.5 } : null;
+  const standings = GROUPS.map((g, i) => ({ group: g.id, total: 12000 - i * 1500, rank: i + 1 }));
   return {
     serverNow: Date.now(),
     phase,
@@ -58,13 +59,24 @@ function fakeView(step: Step, outcome: (typeof OUTCOMES)[number]): PlayerView {
     practice: false,
     reveal: step === "reveal" ? { answer: ANSWER, answerName: "二樓地質陳列室", best: [] } : null,
     draws: [],
-    standings: GROUPS.map((g, i) => ({ group: g.id, total: 12000 - i * 1500, rank: i + 1 })),
+    standings,
     lastRound: null,
     history: [],
-    finalRevealed: 0,
+    finalRevealed: phase === "final" ? finalRevealed : 0,
     finalScene: "standings",
     interlude: null,
-    exploreLobby: false,
+    stageLobby: false,
+    finalKind,
+    breakNext: null,
+    finale:
+      phase === "final" && finalKind === "overall"
+        ? standings.map((s) => ({
+            ...s,
+            explore: s.total - 3000 - (s.group === "y3" ? 500 : 0),
+            quiz: 3000,
+            adjust: s.group === "y3" ? 500 : 0,
+          }))
+        : null,
     frozen: false,
     attempt: 0,
     roster: null,
@@ -77,13 +89,14 @@ function fakeView(step: Step, outcome: (typeof OUTCOMES)[number]): PlayerView {
 }
 
 export function PlayerPreview() {
-  const [step, setStep] = useState<Step>("reveal");
+  const [step, setStep] = useState<Step>(() => {
+    const s = new URLSearchParams(window.location.search).get("step");
+    return STEPS.some((x) => x.id === s) ? (s as Step) : "reveal";
+  });
   const [o, setO] = useState(1);
-  const theme = useTheme();
-  /** 假裝是酒精知識王階段（新版伺服器的 stage 欄位）：地質元素應該全部不出現 */
-  const [quiz, setQuiz] = useState(false);
-  const baseView = fakeView(step, OUTCOMES[o]);
-  const view = quiz ? ({ ...baseView, stage: "quiz" } as typeof baseView) : baseView;
+  const [finalRevealed, setFinalRevealed] = useState(3);
+  const [finalKind, setFinalKind] = useState<FinalKind>("overall");
+  const view = fakeView(step, OUTCOMES[o], finalRevealed, finalKind);
   const me = view.me!;
 
   let body: React.ReactNode;
@@ -152,14 +165,25 @@ export function PlayerPreview() {
       );
       break;
     case "leaderboard":
-    case "final":
       body = (
         <main className="center">
-          <h2>{step === "final" ? "最終結果" : "目前排名"}</h2>
+          <h2>目前排名</h2>
           <Standings standings={view.standings} highlight={me.group} />
-          <GeoGuide view={view} phase={step} />
+          <GeoGuide view={view} phase="leaderboard" />
         </main>
       );
+      break;
+    case "final":
+      body =
+        view.finalKind === "overall" && view.finale ? (
+          <FinaleHandheld rows={view.finale} revealed={view.finalRevealed} group={me.group} sound={false} />
+        ) : (
+          <main className="center">
+            <h2>地質探勘結算</h2>
+            <Standings standings={view.standings} highlight={me.group} revealed={view.finalRevealed} />
+            <GeoGuide view={view} phase="final" />
+          </main>
+        );
       break;
     // 片尾這兩段直接用玩家畫面的元件
     case "roll":
@@ -170,28 +194,49 @@ export function PlayerPreview() {
       break;
   }
 
+  const hasContext = step === "reveal" || step === "final";
+
   return (
-    <>
-      <div className="page player" key={`${step}-${o}`}>
-        <header className="me-bar">
-          <span>{me.name}</span>
-          <span style={{ color: groupColor(me.group) }}>{groupName(me.group)}</span>
-          {view.qIndex >= 0 && !["final", "roll", "star"].includes(step) && (
-            <span>
-              第 {view.qIndex + 1}/{view.qTotal} 題
-            </span>
-          )}
-          <Gear view={view} />
-        </header>
-        {body}
+    <main className="sg-shell" aria-label="手機畫面預覽">
+      <div className="sg-shell-stage sg-shell-scroll">
+        <div className="page player" key={`${step}-${o}`}>
+          <header className="me-bar">
+            <span>{me.name}</span>
+            <span style={{ color: groupColor(me.group) }}>{groupName(me.group)}</span>
+            {view.qIndex >= 0 && !["final", "roll", "star"].includes(step) && (
+              <span>
+                第 {view.qIndex + 1}/{view.qTotal} 題
+              </span>
+            )}
+            <Gear view={view} />
+          </header>
+          {body}
+        </div>
       </div>
-      <nav className="sg-preview-bar" aria-label="預覽控制">
-        <a href="/styleguide">← 樣式預覽</a>
+
+      <nav className="sg-dock" aria-label="預覽控制">
+        <a href="/styleguide">‹ 樣式預覽</a>
+        <span className="sg-dock-sep" aria-hidden="true" />
         {STEPS.map((s) => (
-          <button key={s.id} className={`small${s.id === step ? " active" : ""}`} onClick={() => setStep(s.id)}>
+          <button key={s.id} type="button" className={s.id === step ? "active" : undefined} onClick={() => setStep(s.id)}>
             {s.name}
           </button>
         ))}
+        {hasContext && <span className="sg-dock-sep" aria-hidden="true" />}
+        {step === "final" && (
+          <>
+            <button
+              type="button"
+              className={finalKind === "explore" ? "active" : undefined}
+              onClick={() => setFinalKind((k) => (k === "overall" ? "explore" : "overall"))}
+            >
+              {finalKind === "overall" ? "整場總結算" : "探勘結算"}
+            </button>
+            <button type="button" onClick={() => setFinalRevealed((n) => (n >= GROUPS.length ? 0 : n + 1))}>
+              揭曉下一名（{finalRevealed}/{GROUPS.length}）
+            </button>
+          </>
+        )}
         {step === "reveal" && (
           <select value={o} onChange={(e) => setO(Number(e.target.value))} aria-label="結果">
             {OUTCOMES.map((x, i) => (
@@ -201,19 +246,7 @@ export function PlayerPreview() {
             ))}
           </select>
         )}
-        <button className={`small${quiz ? " active" : ""}`} onClick={() => setQuiz(!quiz)}>
-          知識王階段
-        </button>
-        {THEMES.map((t) => (
-          <button
-            key={t.id}
-            className={`small${t.id === theme ? " active" : ""}`}
-            onClick={() => setTheme(t.id, { force: true })}
-          >
-            {t.name}
-          </button>
-        ))}
       </nav>
-    </>
+    </main>
   );
 }

@@ -27,7 +27,7 @@ export function ArcadeStandingsPreview() {
   const finish = useCallback(() => setRunning(false), []);
   const reduce = motionMode() === "reduce";
   return <main className="arcade-rank" data-reduce={reduce}>
-    <nav><a href="/styleguide?preview=tv-question">‹ 復古電視出題與揭曉</a>　<a href="/styleguide?preview=handheld">玩家手機</a>　<a href="/styleguide?preview=handoff">交接動畫 ›</a></nav>
+    <nav><a href="/styleguide">‹ 樣式預覽</a>　<a href="/styleguide?preview=tv-question">‹ 復古電視出題與揭曉</a>　<a href="/styleguide?preview=grand-finale">新版總結算 ›</a></nav>
     <ArcadeBoard key={`${tie}-${run}`} rows={tie ? tieSample : sample} playback={played ? "animate" : "ready"} onDone={finish} />
     <div className="arcade-controls">
       <label>示範排名 <select value={tie ? "tie" : "change"} disabled={running} onChange={event => {

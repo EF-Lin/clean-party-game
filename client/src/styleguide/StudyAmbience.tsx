@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export const studySurprises = [
   {name: "sleigh", label: "麋鹿雪橇飛過"},
   {name: "star", label: "樹頂星星亮起"},
@@ -16,14 +18,18 @@ const flakes = Array.from({length: 34}, (_, i) => ({
 }));
 
 export function StudyAmbience({surprise}: {surprise: {name: StudySurprise; id: number} | null}) {
+  // 反向銜接動畫會疊在 StudyRoom 上方，用 useId 避免同頁的 clipPath id 相撞
+  const id = useId();
+  const windowClip = `${id}-window`;
+  const hearthClip = `${id}-hearth`;
   return <g aria-hidden="true" pointerEvents="none">
     <defs>
-      <clipPath id="study-window">
+      <clipPath id={windowClip}>
         <path d="M26 27h18v32H20z M49 27h14l10 32H49z M18 62h26v32H22z M49 62h25l-5 32H49z" />
       </clipPath>
-      <clipPath id="study-hearth"><path d="M24 159h46v35H24z" /></clipPath>
+      <clipPath id={hearthClip}><path d="M24 159h46v35H24z" /></clipPath>
     </defs>
-    <g clipPath="url(#study-window)" fill="#edfaff">
+    <g clipPath={`url(#${windowClip})`} fill="#edfaff">
       {flakes.map(({x,y,delay,speed},i) => (
         <rect key={i} className="study-snow" x={x} y={y} width={i % 5 === 0 ? 2 : 1} height="1"
           style={{animationDelay: `${delay}s`, animationDuration: `${speed}s`}} />
@@ -34,7 +40,7 @@ export function StudyAmbience({surprise}: {surprise: {name: StudySurprise; id: n
         <path fill="#ffd36f" d="M7 58h11v1H7z M1 51h2v1H1z" />
       </g>}
     </g>
-    <g clipPath="url(#study-hearth)">
+    <g clipPath={`url(#${hearthClip})`}>
       <g className="study-fire">
         <path fill="#ff8029" d="M27 194v-6h5v-9h3v4h3v-10h3v-6h2v-8h2v6h3v5h3v13h4v-6h3v-6h2v9h4v7h3v7z" />
         <path fill="#ffd058" d="M31 194v-4h5v-7h4v-6h3v-7h2v6h3v10h4v-5h3v3h4v7h4v3z" />

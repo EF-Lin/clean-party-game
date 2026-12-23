@@ -7,6 +7,7 @@ import { GROUPS, QUIZ, TIMING, type GroupId } from "../shared/config.ts";
 import type { MapPoint } from "../shared/scoring.ts";
 import type {
   DrawResult,
+  FinalKind,
   FinalScene,
   Interlude,
   Phase,
@@ -44,11 +45,13 @@ export interface Persisted {
   players: PlayerRec[];
   /** 本場地質探勘的題目 */
   playlist: string[];
-  /** 本場地質知識王的題目（排在地質探勘前面） */
+  /** 本場酒精知識王的題目 */
   quizList: string[];
+  /** 這場是知識王先玩（對調前開始的舊存檔）；現在開始的遊戲一律 false = 地質探勘先 */
+  quizFirst: boolean;
   phase: Phase;
   /**
-   * 目前題目的「唯一編號」：先是知識王的題目（0 ~ quizList.length-1），接著是地質探勘的題目。
+   * 目前題目的「唯一編號」：先玩的階段從 0 開始編，接著是後玩的階段（順序見 quizFirst）。
    * answers、draws、modes 等都用這個編號當 key。送到畫面時會換算成「該階段的第幾題」。
    */
   qIndex: number;
@@ -78,6 +81,10 @@ export interface Persisted {
   finalRevealed: number;
   /** 總結算的片尾播到哪一段 */
   finalScene: FinalScene;
+  /** 總結算的種類（探勘結算 / 整場總結算） */
+  finalKind: FinalKind;
+  /** 地質探勘結算已經播過（重玩或補出探勘的題目不會再播） */
+  stageFinalDone: boolean;
   /** 片尾 Star 停幾秒後自動回到排行榜（0 = 一直停著；新遊戲不會清掉） */
   starSeconds: number;
   /** 知識王出題設定（新遊戲不會清掉） */
@@ -106,8 +113,8 @@ export interface Persisted {
   attempt: number;
   /** 地質探勘：揭曉後主持人已經按過「顯示本題最佳」 */
   bestShown: boolean;
-  /** 中場休息結束、停在地質探勘大廳（phase 仍是 break），等主持人開始第一題 */
-  exploreLobby: boolean;
+  /** 中場休息結束、停在下一個階段的大廳（phase 仍是 break），等主持人開始第一題 */
+  stageLobby: boolean;
 }
 
 /** 退回上一步時要還原的欄位（題目順序、玩家、出題設定、手動加減分不在裡面） */
@@ -121,6 +128,8 @@ export const UNDO_FIELDS = [
   "voided",
   "finalRevealed",
   "finalScene",
+  "finalKind",
+  "stageFinalDone",
   "quizGroups",
   "quizJudge",
   "quizNominees",
@@ -129,7 +138,7 @@ export const UNDO_FIELDS = [
   "omitted",
   "attempt",
   "bestShown",
-  "exploreLobby",
+  "stageLobby",
 ] as const satisfies readonly (keyof Persisted)[];
 /** 最多記住幾步 */
 export const UNDO_LIMIT = 30;
@@ -178,8 +187,12 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       unbound: saved.unbound ?? [],
       finalRevealed: saved.finalRevealed ?? 0,
       finalScene: normalizeFinalScene(saved.finalScene),
+      finalKind: saved.finalKind === "explore" ? "explore" : "overall",
+      stageFinalDone: saved.stageFinalDone ?? false,
       starSeconds: normalizeStarSeconds(saved.starSeconds),
       quizList: saved.quizList ?? [],
+      // 沒有這個欄位 = 對調前的存檔：進行中的遊戲照原本的順序（知識王先）玩完
+      quizFirst: saved.quizFirst ?? saved.phase !== "lobby",
       quizPlan: saved.quizPlan ?? { ids: [], shuffle: false, count: null },
       quizPick: saved.quizPick ?? DEFAULT_QUIZ_PICK,
       quizGroups: saved.quizGroups ?? {},
@@ -199,7 +212,7 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       frozen: saved.frozen ?? null,
       attempt: saved.attempt ?? 0,
       bestShown: saved.bestShown ?? false,
-      exploreLobby: saved.exploreLobby ?? false,
+      stageLobby: saved.stageLobby ?? false,
     };
     // 名單有新增的人就補進來；既有的人保留綁定狀態
     const known = new Set(saved.players.map((p) => p.id));
@@ -231,8 +244,11 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       unbound: [],
       finalRevealed: 0,
       finalScene: "standings",
+      finalKind: "overall",
+      stageFinalDone: false,
       starSeconds: TIMING.starSeconds,
       quizList: [],
+      quizFirst: false,
       quizPlan: { ids: [], shuffle: false, count: null },
       quizPick: DEFAULT_QUIZ_PICK,
       quizGroups: {},
@@ -246,7 +262,7 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       frozen: null,
       attempt: 0,
       bestShown: false,
-      exploreLobby: false,
+      stageLobby: false,
     },
   };
 }

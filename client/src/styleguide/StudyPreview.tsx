@@ -16,6 +16,7 @@ export function StudyPreview() {
   return <main className="study-preview" aria-label="酒精知識王・聖誕研究室預覽">
     <StudyRoom playerUrl={playerUrl} joined={counts} playing={playing} manualSurprise={manualSurprise} preview />
     <div className="study-controls">
+      <a href="/styleguide">‹ 樣式預覽</a>
       <button type="button" onClick={() => {
         setPlaying(value => !value);
         setManualSurprise(null);

@@ -11,7 +11,7 @@ export function SlotPreview() {
   const [active, setActive] = useState(false);
   const finish = useCallback(() => setActive(false), []);
   return <main className="slot-preview">
-    <nav><a href="/styleguide?preview=study">‹ 聖誕研究室</a> <a href="/styleguide?preview=crystal">水晶球抽代表 ›</a></nav>
+    <nav><a href="/styleguide">‹ 樣式預覽</a>　<a href="/styleguide?preview=study">‹ 聖誕研究室</a>　<a href="/styleguide?preview=crystal">雪克杯抽代表 ›</a></nav>
     <SlotMachine key={run} groups={run ? demoOrder.slice(0, count) : []} animate={run > 0}
       placeholderCount={count} onFinished={finish} />
     <div className="slot-controls">

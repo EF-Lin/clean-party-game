@@ -21,6 +21,7 @@ import { fill, Rich } from "../content/text.tsx";
 import { FreezeOverlay } from "../components/freeze/FreezeOverlay.tsx";
 import { MathText } from "../components/MathText.tsx";
 import { PlayerRoll, PlayerStar } from "./PlayerCredits.tsx";
+import { FinaleHandheld } from "./FinaleHandheld.tsx";
 
 /**
  * 抽籤結果在「抽出時間 + 抽籤動畫長度 + 這段緩衝」之後才在手機公布。
@@ -43,7 +44,14 @@ export function PlayerApp() {
   const { socket, status, state: raw, clockOffset, snapshotConnection } = useGame<PlayerView>("player", { token });
   // 插播時手機也跟著投影顯示那一段（見 interlude.ts）
   const state = useMemo(() => raw && withInterlude(raw), [raw]);
-  useStageTheme(state?.stage);
+  // 整場總結算的掌機畫面用聖誕主題；片尾製作名單與 Star 切回地質風
+  const grandHandheld =
+    state?.phase === "final" &&
+    state.finalKind === "overall" &&
+    state.finale !== null &&
+    state.finalScene !== "roll" &&
+    state.finalScene !== "star";
+  useStageTheme(grandHandheld ? "quiz" : state?.stage);
 
   // 遊戲進行中螢幕常亮（總結算後就不需要了）
   useWakeLock(!!state?.me && state.phase !== "final");
@@ -428,6 +436,7 @@ function Game({ socket, view, clockOffset, online, snapshotConnection }: {
         <HandheldStatus group={me.group} festive={false}>
           <h2>{P.break.title}</h2>
           <p>{P.break.body}</p>
+          {view.breakNext && <p>{fill(P.break.next, { stage: P.stage[view.breakNext] })}</p>}
           <p className="hint">{P.break.hint}</p>
           <Standings standings={view.standings} highlight={me.group} />
           <GeoGuide view={view} phase="lobby" />
@@ -841,17 +850,23 @@ function MyStanding({
 /** 總結算：跟著投影一名一名揭曉（還沒揭曉的組藏起來，手機不能先爆雷） */
 function FinalResult({ view }: { view: PlayerView }) {
   const me = view.me!;
+  // 地質探勘結算：只顯示名次，不宣布冠軍
+  const stageOnly = view.finalKind === "explore";
+  // 整場總結算：聖誕掌機外框（顯示兩關分數與加減分）
+  if (!stageOnly && view.finale) {
+    return <FinaleHandheld rows={view.finale} revealed={view.finalRevealed} group={me.group} />;
+  }
   const sorted = [...view.standings].sort((a, b) => a.rank - b.rank);
   const n = sorted.length;
   const myIndex = sorted.findIndex((s) => s.group === me.group);
   const mine = sorted[myIndex];
   const revealed = view.finalRevealed;
   const myShown = myIndex >= n - revealed;
-  const champ = myShown && mine?.rank === 1;
+  const champ = myShown && mine?.rank === 1 && !stageOnly;
 
   return (
     <main className={`center final${champ ? " picked champ" : ""}`} style={champ ? pickedStyle(me.group) : undefined}>
-      <h2>{P.final.title}</h2>
+      <h2>{stageOnly ? P.final.exploreTitle : P.final.title}</h2>
       {!mine ? null : myShown ? (
         <div className="final-mine">
           <p>{groupName(me.group)}</p>
@@ -862,7 +877,7 @@ function FinalResult({ view }: { view: PlayerView }) {
         <p className="final-wait">{P.final.wait}</p>
       )}
       <Standings standings={view.standings} highlight={me.group} revealed={revealed} />
-      {revealed >= n && <p className="hint">{P.final.thanks}</p>}
+      {revealed >= n && <p className="hint">{stageOnly ? P.final.exploreDone : P.final.thanks}</p>}
       <GeoGuide view={view} phase="final" />
     </main>
   );

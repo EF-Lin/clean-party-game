@@ -10,10 +10,10 @@ AI 程式助理的專案說明。安裝、指令與部署的完整說明見 [`RE
 
 | 階段 | 程式代號 | 主題 | 玩法 |
 |---|---|---|---|
-| 酒精知識王 | `quiz` | `christmas` | 抽組、抽代表上台作答，主持人判定對錯 |
 | 地質探勘 | `explore` | `geology` | 玩家在樓層平面圖標記照片拍攝位置；每題各組隨機抽一名作答者，其得分即為該組得分 |
+| 酒精知識王 | `quiz` | `christmas` | 抽組、抽代表上台作答，主持人判定對錯 |
 
-流程：大廳 → 知識王 → 中場休息（`break`）→ 地質探勘大廳（仍是 `break`，`exploreLobby`）→ 地質探勘 → 總結算（`final`）→ 片尾，全部由管理畫面的 `advance` 推進。
+流程：大廳 → 地質探勘 → 中場休息（`break`）→ 知識王大廳（仍是 `break`，`stageLobby`）→ 知識王 → 總結算（`final`）→ 片尾，全部由管理畫面的 `advance` 推進。
 
 ## 參考文件
 
@@ -42,7 +42,7 @@ npm run bots -- 20 [網址] [--flaky]  # 模擬玩家；會佔用名單並寫入
 npm run check      # 檢查存檔一致性
 ```
 
-開發用網址（`localhost:5173`）：`/` 玩家、`/screen` 投影、`/admin` 管理、`/styleguide` 樣式預覽。`/admin` 與 `/styleguide` 僅限本機（見規則 7）。
+開發用網址（`localhost:5173`）：`/` 玩家、`/screen` 投影、`/admin` 管理、`/styleguide` 樣式預覽。`/admin` 限本機與同一個區域網路，`/styleguide` 僅限本機（見規則 7）。
 
 網址參數：`?motion=reduce|full` 強制動畫開關、`?theme=christmas|geology` 強制主題（所有畫面）；`?sound=off` 關閉投影的音效與配樂。
 
@@ -77,7 +77,7 @@ docs/              規格文件
 | `server/game.ts` | 遊戲狀態機；`advance()` 定義各階段的下一步，所有管理員動作都在這裡（時間軸、插播、冰封、退回上一步也是） |
 | `server/state.ts` | 存檔格式（`Persisted`）、讀取舊存檔時補預設值（`loadPersisted`）、退回上一步要還原的欄位 |
 | `server/index.ts` | Express 路由、Socket.IO 連線與身分驗證、圖片上傳 |
-| `server/access.ts` | 本機判定（`isLocalRequest`）與僅本機路徑（`isLocalOnlyPath`） |
+| `server/access.ts` | 連線來源判定（`isLocalRequest`、`adminAllowed`）與各路徑的存取範圍（`pathAllowed`） |
 | `server/tunnel.ts` | 啟動 cloudflared、解析對外網址、異常結束時重啟 |
 | `shared/types.ts` | 前後端傳輸的資料型別（`PlayerView`、`ScreenView`、`AdminView`） |
 | `shared/config.ts` | 組別、計分常數、倒數秒數、動畫長度 |
@@ -93,8 +93,8 @@ docs/              規格文件
 4. **答案延後送出。** 地質探勘的正解座標只在 `reveal` 階段送出；知識王的答案只在「顯示答案」後送出。
 5. **假設網路不穩。** 每次狀態變更都推送完整快照；前端重連後以快照為準，不依賴先前的事件。
 6. **玩家個資最小化。** 送到玩家裝置的玩家資料只含姓名與組別。
-7. **外部只開放 `/` 與 `/screen`。** `/admin`、`/api/admin/*`、`/styleguide` 僅限本機：
-   - 新增管理用 HTTP 路徑放在 `/api/admin/` 之下；新增僅本機頁面加進 `isLocalOnlyPath()`（正式版伺服器與開發用 Vite 共用）。
+7. **外部只開放 `/` 與 `/screen`。** `/admin`、`/api/admin/*` 限本機與同一個區域網路（預設密碼時僅限本機），`/styleguide` 僅限本機：
+   - 新增管理用 HTTP 路徑放在 `/api/admin/` 之下；新增受限頁面加進 `pathAllowed()`（正式版伺服器與開發用 Vite 共用）。
    - 管理員 Socket 連線必須經過 `adminAllowed()`。
    - 拒絕時只回應 `Error 403: Forbidden`，不說明原因。
 8. **存檔向下相容。** 狀態寫入 `data/state.json`，重啟後接續；新增狀態欄位時，在 `server/state.ts` 的 `loadPersisted()` 給讀取舊存檔的預設值。
@@ -108,7 +108,7 @@ docs/              規格文件
 - **版面**：
   - 玩家畫面以手機直式為主。
   - 投影以 1280×720 為基準，1920 寬時等比放大，字級與對比需足以遠距閱讀。
-  - 管理畫面以筆電為主，版面仍需支援手機（`ADMIN_ALLOW_REMOTE=1` 時使用）。
+  - 管理畫面以筆電為主，版面仍需支援手機（同一個區域網路可以用手機開）。
 - **預覽**：新畫面或新動畫先在 `/styleguide` 以假資料建立預覽，再接上遊戲。
 - **管理員動作**：改變狀態的動作需附帶目前進度（`expect`），防止網路重送造成重複推進；破壞性動作需經確認對話框。
 

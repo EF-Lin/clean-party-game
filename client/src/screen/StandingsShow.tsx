@@ -6,6 +6,7 @@ import { groupColor, groupName } from "../groups.ts";
 import { motionReduced } from "./ScreenOverlays.tsx";
 import { playSound } from "./sound.ts";
 import { Credits } from "./FinalCredits.tsx";
+import { GrandFinaleBoard } from "./GrandFinale.tsx";
 import S from "../content/screen.json";
 import { fill } from "../content/text.tsx";
 
@@ -32,6 +33,19 @@ export function LeaderboardShow({ view }: { view: ScreenView }) {
  * 第一名揭曉時：冠軍橫幅＋像素彩帶＋勝利音效。之後的片尾見 FinalCredits.tsx。
  */
 export function FinalShow({ view, showCredits = true }: { view: ScreenView; showCredits?: boolean }) {
+  // 地質探勘結算：只揭曉名次，不宣布冠軍（冠軍留給整場的總結算）
+  const stageOnly = view.finalKind === "explore";
+  // 整場總結算：改用新版聖誕夜排行板（顯示兩關分數與加減分）；片尾蓋在上面
+  if (!stageOnly && view.finale) {
+    return (
+      <>
+        <main className="gf-screen">
+          <GrandFinaleBoard rows={view.finale} revealed={view.finalRevealed} />
+        </main>
+        {showCredits && view.finalScene !== "standings" && <Credits page={view.finalScene} />}
+      </>
+    );
+  }
   const n = view.standings.length;
   const revealed = Math.min(view.finalRevealed, n);
   const done = revealed >= n;
@@ -39,14 +53,16 @@ export function FinalShow({ view, showCredits = true }: { view: ScreenView; show
 
   const onStep = (step: StandingsStep) => {
     if (step !== "reveal") return;
-    playSound(revealed >= n ? "fanfare" : "drum");
+    playSound(revealed >= n && !stageOnly ? "fanfare" : "drum");
   };
 
   return (
     <>
       <main className="center standings-show final-show">
-        <h1 className="title big">{S.standings.final}</h1>
-        {done ? (
+        <h1 className="title big">{stageOnly ? S.standings.exploreFinal : S.standings.final}</h1>
+        {done && stageOnly ? (
+          <p className="standings-sub">{S.standings.exploreDone}</p>
+        ) : done ? (
           <div className="champion" key="champ">
             <span className="crown" aria-hidden="true" />
             <span className="champion-label">{S.standings.champion}</span>
@@ -63,7 +79,7 @@ export function FinalShow({ view, showCredits = true }: { view: ScreenView; show
           <p className="standings-sub">{revealed === 0 ? S.standings.first : S.standings.next}</p>
         )}
         <Standings standings={view.standings} revealed={revealed} onStep={onStep} fieldMascots={view.stage !== "quiz"} />
-        {done && <Confetti />}
+        {done && !stageOnly && <Confetti />}
       </main>
       {/* 名次都揭曉後，主持人每按一次「下一步」換一段：製作名單 → 退休動畫 → 專案 QR code */}
       {showCredits && view.finalScene !== "standings" && <Credits page={view.finalScene} />}

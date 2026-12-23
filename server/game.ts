@@ -4,6 +4,8 @@ import type {
   AdminView,
   CommonView,
   DrawResult,
+  FinaleRow,
+  FinalKind,
   GroupProgress,
   GroupStanding,
   Interlude,
@@ -147,20 +149,32 @@ export class Game {
     return this.s.quizList.length + this.s.playlist.length;
   }
 
+  /** 某個階段的題目編號從幾號開始（先玩的階段從 0，後玩的接在後面） */
+  private stageStart(stage: Stage): number {
+    if (this.s.quizFirst) return stage === "quiz" ? 0 : this.s.quizList.length;
+    return stage === "explore" ? 0 : this.s.playlist.length;
+  }
+
+  /** 某個階段本場的題目 id */
+  private stageList(stage: Stage): string[] {
+    return stage === "quiz" ? this.s.quizList : this.s.playlist;
+  }
+
   /** 某個題目編號屬於哪個階段 */
   private stageOf(key: number): Stage {
-    return key < this.s.quizList.length ? "quiz" : "explore";
+    const [first, second]: Stage[] = this.s.quizFirst ? ["quiz", "explore"] : ["explore", "quiz"];
+    return key < this.stageStart(second) ? first : second;
   }
 
   /** 題目編號 → 該階段的第幾題 */
   private relIndex(key: number) {
-    return this.stageOf(key) === "quiz" ? key : key - this.s.quizList.length;
+    return key - this.stageStart(this.stageOf(key));
   }
 
   /** 地質探勘的題目（知識王的題目編號回傳 null） */
   private questionAt(key: number): Question | null {
     if (this.stageOf(key) !== "explore") return null;
-    const id = this.s.playlist[key - this.s.quizList.length];
+    const id = this.s.playlist[this.relIndex(key)];
     return id ? (this.bank.find((q) => q.id === id) ?? null) : null;
   }
 
@@ -171,7 +185,7 @@ export class Game {
   /** 知識王的題目 */
   private quizAt(key: number): QuizQuestion | null {
     if (key < 0 || this.stageOf(key) !== "quiz") return null;
-    const id = this.s.quizList[key];
+    const id = this.s.quizList[this.relIndex(key)];
     return id ? (this.quizBank.find((q) => q.id === id) ?? null) : null;
   }
 
@@ -191,9 +205,14 @@ export class Game {
 
   /** 目前的階段；大廳時是接下來要開始的階段 */
   private get stage(): Stage {
-    if (this.s.phase === "lobby") return this.quizPlanIds(false).length ? "quiz" : "explore";
-    // 中場休息：知識王已經結束，畫面先換成地質探勘
-    if (this.s.phase === "break" || this.s.qIndex < 0) return "explore";
+    if (this.s.phase === "lobby") return this.planIds(false).length || !this.quizPlanIds(false).length ? "explore" : "quiz";
+    if (this.s.phase === "break") {
+      // 中場營地是地質風格；停在下一個階段的大廳時，換成那個階段
+      const next = this.s.stageLobby ? this.nextKey() : null;
+      return next === null ? "explore" : this.stageOf(next);
+    }
+    // 總結算與片尾固定用地質風格
+    if (this.s.phase === "final" || this.s.qIndex < 0) return "explore";
     return this.stageOf(this.s.qIndex);
   }
 
@@ -345,7 +364,7 @@ export class Game {
 
   /** 某個題目編號上的題目 id */
   private idAt(key: number): string | undefined {
-    return key < this.s.quizList.length ? this.s.quizList[key] : this.s.playlist[key - this.s.quizList.length];
+    return this.stageList(this.stageOf(key))[this.relIndex(key)];
   }
 
   private isOmitted(key: number) {
@@ -361,15 +380,21 @@ export class Game {
     return null;
   }
 
-  /** 中場休息的下一步是不是地質探勘大廳：接著要出探勘的題目，而且探勘還沒開始過 */
-  private get exploreLobbyNext(): boolean {
-    if (this.s.phase !== "break" || this.s.exploreLobby) return false;
+  /** 中場休息之後是哪一關：跟中場之前不同階段才有（中場排在同一個階段中間時為 null） */
+  private get breakNext(): Stage | null {
     const next = this.nextKey();
-    return (
-      next !== null &&
-      this.stageOf(next) === "explore" &&
-      !Object.keys(this.s.draws).some((k) => this.stageOf(Number(k)) === "explore")
-    );
+    if (next === null) return null;
+    const stage = this.stageOf(next);
+    return this.s.qIndex >= 0 && this.stageOf(this.s.qIndex) === stage ? null : stage;
+  }
+
+  /** 中場休息的下一步要先進哪個階段的大廳：接下來的題目屬於還沒開始過的階段才有，否則為 null */
+  private get stageLobbyNext(): Stage | null {
+    if (this.s.phase !== "break" || this.s.stageLobby) return null;
+    const next = this.nextKey();
+    if (next === null) return null;
+    const stage = this.stageOf(next);
+    return Object.keys(this.s.draws).some((k) => this.stageOf(Number(k)) === stage) ? null : stage;
   }
 
   /**
@@ -378,11 +403,24 @@ export class Game {
    */
   private gotoNext() {
     const next = this.nextKey();
+    // 地質探勘的題目出完、後面還有別的階段：先播探勘結算（只播一次）
+    if (
+      !this.s.stageFinalDone &&
+      this.s.phase !== "final" &&
+      this.s.qIndex >= 0 &&
+      this.stageOf(this.s.qIndex) === "explore" &&
+      next !== null &&
+      this.stageOf(next) !== "explore"
+    ) {
+      this.s.stageFinalDone = true;
+      this.enterFinal("explore");
+      return;
+    }
     const target = next ?? this.totalCount;
     const { breakAt } = this.s;
     if (breakAt !== null && !this.s.breakDone && this.s.qIndex < breakAt && target >= breakAt) {
       this.s.phase = "break";
-      this.s.exploreLobby = false;
+      this.s.stageLobby = false;
       this.s.breakDone = true;
       this.s.deadline = null;
       this.scheduleLock();
@@ -391,12 +429,18 @@ export class Game {
     if (next !== null) {
       this.beginQuestion(next);
     } else {
-      this.s.phase = "final";
-      this.s.deadline = null;
-      this.s.finalRevealed = 0;
-      this.s.finalScene = "standings";
-      this.scheduleLock();
+      this.enterFinal("overall");
     }
+  }
+
+  /** 進入總結算（探勘結算或整場總結算），名次從最後一名開始揭曉 */
+  private enterFinal(kind: FinalKind) {
+    this.s.phase = "final";
+    this.s.finalKind = kind;
+    this.s.deadline = null;
+    this.s.finalRevealed = 0;
+    this.s.finalScene = "standings";
+    this.scheduleLock();
   }
 
   /**
@@ -437,7 +481,7 @@ export class Game {
     };
   }
 
-  /** 知識王：推派的代表（不抽籤；投影只播簡短的亮名字動畫） */
+  /** 知識王：推派的代表（不抽籤、不播動畫，直接進代表集合） */
   private makeNominatedDraw(group: GroupId, playerId: string): StoredDraw {
     const p = this.player(playerId);
     return {
@@ -553,10 +597,11 @@ export class Game {
         const quiz = this.quizPlanIds(true);
         const ids = this.planIds(true);
         if (quiz.length + ids.length === 0) return fail("沒有可以出的題目，請先在題庫新增題目");
+        this.s.quizFirst = false;
         this.s.quizList = quiz;
         this.s.playlist = ids;
         // 中場預設排在兩個階段之間；主持人之後可以在時間軸上移動
-        this.s.breakAt = quiz.length > 0 && ids.length > 0 ? quiz.length : null;
+        this.s.breakAt = quiz.length > 0 && ids.length > 0 ? ids.length : null;
         this.s.breakDone = false;
         this.s.omitted = [];
         this.undoStack = [];
@@ -590,6 +635,11 @@ export class Game {
           if (this.s.phase === "reveal") {
             const missing = this.missingJudge();
             if (missing.length) return fail(`還沒判定對錯：${missing.join("、")}`);
+            // 最後一題知識王不再先播一次每題排行榜（避免結算兩次），直接進總結算
+            if (this.nextKey() === null) {
+              this.gotoNext();
+              break;
+            }
             this.s.phase = "leaderboard";
             break;
           }
@@ -599,17 +649,24 @@ export class Game {
             this.s.quizGroups[this.s.qIndex] = this.pickQuizGroups();
             break;
           }
-          // 一次公布一組：有推派的直接亮出名字，沒有的抽籤。
-          // 剩下的組全都推派好了：一次全部公布，直接到「本題代表到齊」
+          // 抽人只抽還沒推派的組；推派的組不播抽籤動畫，等最後一個沒推派的組抽完
+          // （或剩下的組都已推派）時一併補進名單，直接進入「本題代表到齊」。
           const nominees = this.s.quizNominees[this.s.qIndex] ?? {};
           const remaining = groups.filter((g) => !draws.some((d) => d.group === g));
-          if (remaining.length > 0 && remaining.every((g) => nominees[g])) {
-            // 公布時間設成一樣：投影靠它認出是一次公布，不逐組播動畫
+          const pending = remaining.filter((g) => !nominees[g]);
+          if (pending.length > 0) {
+            const next = pending[0];
+            if (pending.length === 1) {
+              // 放在本次抽籤前面，讓最後一筆維持新抽出的組，投影播完這一組動畫後直接進到齊頁
+              const at = Date.now();
+              for (const g of remaining) {
+                if (g !== next) draws.push({ ...this.makeNominatedDraw(g, nominees[g]!), at });
+              }
+            }
+            draws.push(this.makeDraw(next));
+          } else if (remaining.length > 0) {
             const at = Date.now();
             for (const g of remaining) draws.push({ ...this.makeNominatedDraw(g, nominees[g]!), at });
-          } else if (remaining.length > 0) {
-            const g = remaining[0];
-            draws.push(nominees[g] ? this.makeNominatedDraw(g, nominees[g]!) : this.makeDraw(g));
           } else {
             this.startCountdown();
           }
@@ -639,16 +696,21 @@ export class Game {
         this.gotoNext();
         break;
       case "break":
-        // 探勘第一題之前先停在地質探勘大廳，再按一次才開始
-        if (this.exploreLobbyNext) this.s.exploreLobby = true;
+        // 新階段的第一題之前先停在那個階段的大廳，再按一次才開始
+        if (this.stageLobbyNext) this.s.stageLobby = true;
         else this.gotoNext();
         break;
       case "final": {
         // 由最後一名往第一名，一次揭曉一個名次（並列的同時揭曉）
-        const order = [...this.standings()].sort((a, b) => b.rank - a.rank);
+        const order = [...this.finalStandings()].sort((a, b) => b.rank - a.rank);
         if (this.s.finalRevealed < order.length) {
           const rank = order[this.s.finalRevealed].rank;
           this.s.finalRevealed += order.filter((x) => x.rank === rank).length;
+          break;
+        }
+        // 探勘結算揭完名次：繼續出題（中場排在這裡就先進中場）
+        if (this.s.finalKind === "explore") {
+          this.gotoNext();
           break;
         }
         // 名次都揭曉了：接著一段一段播片尾（製作名單 → 退休動畫 → 專案 QR code）
@@ -667,17 +729,15 @@ export class Game {
 
   /** 某個階段的題目編號範圍 */
   private stageKeys(stage: Stage): number[] {
-    const start = stage === "quiz" ? 0 : this.s.quizList.length;
-    const end = stage === "quiz" ? this.s.quizList.length : this.totalCount;
-    return Array.from({ length: end - start }, (_, i) => start + i);
+    const start = this.stageStart(stage);
+    return this.stageList(stage).map((_, i) => start + i);
   }
 
   /** 把某個階段還沒出過的題目排成 ids 的順序（出過的、正在出的題目位置不動） */
   private placeUnplayed(stage: Stage, ids: string[]) {
     const keys = this.stageKeys(stage).filter((k) => !this.begun(k));
     keys.forEach((k, i) => {
-      if (stage === "quiz") this.s.quizList[k] = ids[i];
-      else this.s.playlist[k - this.s.quizList.length] = ids[i];
+      this.stageList(stage)[this.relIndex(k)] = ids[i];
     });
   }
 
@@ -741,7 +801,7 @@ export class Game {
       const list = quiz ? this.s.quizList : this.s.playlist;
       const i = list.indexOf(id);
       if (i >= 0) {
-        const key = quiz ? i : this.s.quizList.length + i;
+        const key = this.stageStart(quiz ? "quiz" : "explore") + i;
         if (this.begun(key)) return "這題已經出過了（有分數紀錄），不能移除；不想算分可以改成測試題或作廢";
         list.splice(i, 1);
         this.shiftKeys(key);
@@ -1136,6 +1196,9 @@ export class Game {
       board: {},
       finalRevealed: 0,
       finalScene: "standings",
+      finalKind: "overall",
+      stageFinalDone: false,
+      quizFirst: false,
       quizList: [],
       quizGroups: {},
       quizJudge: {},
@@ -1147,7 +1210,7 @@ export class Game {
       frozen: null,
       attempt: 0,
       bestShown: false,
-      exploreLobby: false,
+      stageLobby: false,
     } satisfies Partial<Persisted>);
     this.undoStack = [];
     this.scheduleLock();
@@ -1382,11 +1445,13 @@ export class Game {
   // ───────── 各畫面的狀態快照 ─────────
 
   /** 各組累計分數與名次。exclude：不算這一題（用來求「上一輪名次」） */
-  private standings(exclude?: number): GroupStanding[] {
+  /** 各組總分與名次。stage：只算某個階段的題目（不含手動加減分） */
+  private standings(exclude?: number, stage?: Stage): GroupStanding[] {
     const totals = GROUPS.map((g) => {
-      let total = this.s.adjustments[g.id] ?? 0;
+      let total = stage ? 0 : (this.s.adjustments[g.id] ?? 0);
       for (const [qi, list] of Object.entries(this.s.draws)) {
         if (this.noScore(Number(qi)) || Number(qi) === exclude) continue;
+        if (stage && this.stageOf(Number(qi)) !== stage) continue;
         // 目前這題揭曉前不算分，免得抽人時分數提早送出
         if (Number(qi) === this.s.qIndex && !this.scoresOpen()) continue;
         for (const d of list) if (d.group === g.id) total += d.score;
@@ -1397,6 +1462,26 @@ export class Game {
       ...t,
       rank: 1 + totals.filter((o) => o.total > t.total).length,
     }));
+  }
+
+  /** 總結算要揭曉的名次：探勘結算只算探勘的分數 */
+  private finalStandings(): GroupStanding[] {
+    return this.s.phase === "final" && this.s.finalKind === "explore" ? this.standings(undefined, "explore") : this.standings();
+  }
+
+  /** 整場總結算：各組兩關的分數與加減分（名次跟 finalStandings() 同一套），第 1 名在前；不是整場總結算時為 null */
+  private finale(): FinaleRow[] | null {
+    if (this.s.phase !== "final" || this.s.finalKind !== "overall") return null;
+    const explore = this.standings(undefined, "explore");
+    const quiz = this.standings(undefined, "quiz");
+    return this.finalStandings()
+      .map((s) => ({
+        ...s,
+        explore: explore.find((x) => x.group === s.group)!.total,
+        quiz: quiz.find((x) => x.group === s.group)!.total,
+        adjust: this.s.adjustments[s.group] ?? 0,
+      }))
+      .sort((a, b) => a.rank - b.rank);
   }
 
   /** 某一題各組的得分（作廢 = 0；揭曉前一律 0） */
@@ -1455,7 +1540,8 @@ export class Game {
   /** 本題所屬的主題：第幾個主題、主題內第幾題；該主題第一題還沒抽組時，投影顯示主題卡 */
   private quizTopicInfo(): QuizTopicInfo | null {
     const topics = this.s.quizList.map((id) => this.quizBank.find((q) => q.id === id)?.topic ?? UNTITLED_TOPIC);
-    const k = this.s.qIndex;
+    // k = 知識王的第幾題（不是題目編號）
+    const k = this.relIndex(this.s.qIndex);
     const name = topics[k];
     if (!name) return null;
     const named = [...new Set(topics.filter((t) => t))];
@@ -1466,7 +1552,7 @@ export class Game {
       rounds: named.length,
       index: before + 1,
       count: topics.filter((t) => t === name).length,
-      intro: this.s.phase === "draw" && (this.s.quizGroups[k] ?? []).length === 0 && topics[k - 1] !== name,
+      intro: this.s.phase === "draw" && (this.s.quizGroups[this.s.qIndex] ?? []).length === 0 && topics[k - 1] !== name,
     };
   }
 
@@ -1566,7 +1652,7 @@ export class Game {
     const showAnswer = this.revealed() && q;
     const stage = this.stage;
     const lobby = this.s.phase === "lobby";
-    // 中場休息：知識王結束、地質探勘還沒開始，畫面像大廳一樣等主持人開始下一階段
+    // 中場休息：畫面像大廳一樣等主持人繼續
     const pause = this.s.phase === "break";
     const stageTotals = lobby
       ? {
@@ -1582,12 +1668,18 @@ export class Game {
       serverNow: Date.now(),
       phase: this.s.phase,
       interlude: this.s.interlude?.kind ?? null,
-      exploreLobby: pause && this.s.exploreLobby,
+      stageLobby: pause && this.s.stageLobby,
       frozen: this.s.frozen !== null,
       attempt: this.s.attempt,
       stage,
       mode: lobby || pause ? (stage === "quiz" ? "quiz" : this.s.boardMode ? "board" : "phone") : this.mode,
-      qIndex: lobby || pause || this.s.qIndex < 0 ? -1 : this.relIndex(this.s.qIndex),
+      // 總結算的 stage 固定是地質探勘，題號配合它算（當作探勘全部挖完）
+      qIndex:
+        lobby || pause || this.s.qIndex < 0
+          ? -1
+          : this.s.phase === "final"
+            ? stageTotals[stage] - 1
+            : this.relIndex(this.s.qIndex),
       qTotal: stageTotals[stage],
       stageTotals,
       quiz: this.quizView(),
@@ -1604,11 +1696,14 @@ export class Game {
           }
         : null,
       draws: pause ? [] : this.publicDraws(),
-      standings: this.standings(),
+      standings: this.finalStandings(),
       lastRound: this.lastRound(),
       history: this.history(),
       finalRevealed: this.s.phase === "final" ? this.s.finalRevealed : 0,
       finalScene: this.s.phase === "final" ? this.s.finalScene : "standings",
+      finalKind: this.s.phase === "final" ? this.s.finalKind : "overall",
+      breakNext: pause ? this.breakNext : null,
+      finale: this.finale(),
     };
   }
 
@@ -1659,7 +1754,7 @@ export class Game {
       question: this.question,
       best: this.revealed() ? this.best() : [],
       bestShown: this.s.bestShown,
-      exploreLobbyNext: this.exploreLobbyNext,
+      stageLobbyNext: this.stageLobbyNext,
       quizQuestion: this.quizAt(this.s.qIndex),
       quizBank: this.quizBank,
       quizPlan: this.s.quizPlan,

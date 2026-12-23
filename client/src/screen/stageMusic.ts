@@ -10,7 +10,10 @@ function backgroundTrack(view: ScreenView | null) {
   if (view?.frozen) return null;
   // 酒精知識王從大廳到最後一題的排行榜都播同一首，切畫面時不會中斷
   if (view?.stage === "quiz" && view.phase !== "break" && view.phase !== "final") return "study";
-  if (view?.stage === "explore" && view.phase !== "lobby" && view.phase !== "break" && view.phase !== "final") {
+  // 整場總結算的名次表沿用聖誕配樂（從知識王最後一題接過來不中斷；進片尾後切回地質風）
+  if (view?.phase === "final" && view.finalKind === "overall" && view.finalScene === "standings") return "study";
+  // 地質探勘從開場大廳一路播到最後一題的排行榜（中場、探勘結算不放）
+  if (view?.stage === "explore" && view.phase !== "break" && view.phase !== "final") {
     return "explore";
   }
   // 片尾的製作名單沿用地質探勘的配樂（退休動畫有自己的配樂）

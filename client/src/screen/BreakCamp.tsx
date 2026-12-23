@@ -5,7 +5,7 @@ import { FieldNotebook } from "../components/FieldNotebook.tsx";
 import { groupMascots } from "../components/FieldMascot.tsx";
 import { PixelSprite } from "../components/PixelSprite.tsx";
 import { portraits } from "../components/characterArt.ts";
-import { FIRE, TENT } from "../geologist/GeoLayer.tsx";
+import { FIRE, TENT_OPEN } from "../geologist/GeoLayer.tsx";
 import { motionMode } from "../theme/motion.ts";
 import { Geologist } from "../components/Geologist.tsx";
 import S from "../content/screen.json";
@@ -55,8 +55,49 @@ const NEAR = profile(NEAR_RIDGE);
 const wrap = (x: number) => ((Math.round(x) % RIDGE_W) + RIDGE_W) % RIDGE_W;
 const lerp = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 
+/** 遠山與近山的配色；預設為中場營地的月夜配色，清晨大廳（MorningCamp）另傳日出配色 */
+export interface RidgePalette {
+  litBase: string;
+  litLine: string;
+  midBase: string;
+  midLine: string;
+  shadowBase: string;
+  shadowLine: string;
+  snowLit: string;
+  snowMid: string;
+  snowShadow: string;
+  edgeLit: string;
+  edgeDark: string;
+  edgeSpur: string;
+  fog: string;
+  near: string;
+  nearRim: string;
+  treeA: string;
+  treeB: string;
+}
+
+const NIGHT_RIDGES: RidgePalette = {
+  litBase: "#5b6b96",
+  litLine: "#4e5d88",
+  midBase: "#4a5781",
+  midLine: "#3f4b74",
+  shadowBase: "#38426a",
+  shadowLine: "#2e375c",
+  snowLit: "#e3e9f5",
+  snowMid: "#c9d3e8",
+  snowShadow: "#aab6d0",
+  edgeLit: "#8394bd",
+  edgeDark: "#2a3254",
+  edgeSpur: "#3a4570",
+  fog: "#323d60",
+  near: "#24314a",
+  nearRim: "#33425f",
+  treeA: "#1b273b",
+  treeB: "#172234",
+};
+
 /** 一座山拆成幾塊面，每塊面有自己的顏色或排線花紋；edges 是要描的稜線 */
-function facesOf({ px, py, lx, rx }: Mountain) {
+function facesOf({ px, py, lx, rx }: Mountain, p: RidgePalette) {
   const h = BASE_Y - py;
   const peak: Point = [px, py];
   const hook: Point = [px + 3, py + 3];
@@ -69,6 +110,11 @@ function facesOf({ px, py, lx, rx }: Mountain) {
   const shoulder = lerp(peak, left, 0.5);
   const spurKink: Point = [shoulder[0] + (px - lx) * 0.12, shoulder[1] + (BASE_Y - shoulder[1]) * 0.4];
   const spurFoot: Point = [shoulder[0] + (px - lx) * 0.2, BASE_Y];
+  // 受光面：淡色底，斷斷續續的橫向排線；山腰：較密橫線；陰影面：交叉斜線點
+  const litHatch = (x: number, y: number) => (y % 4 === 0 && (x * 3 + y) % 11 < 6 ? p.litLine : p.litBase);
+  const midHatch = (x: number, y: number) => (y % 3 === 0 && (x + y) % 7 < 5 ? p.midLine : p.midBase);
+  const shadowHatch = (x: number, y: number) =>
+    (x + y) % 4 === 0 || ((x - y) % 6 === 0 && y % 2 === 0) ? p.shadowLine : p.shadowBase;
   const faces: { poly: Point[]; paint: (x: number, y: number) => string }[] = [
     { poly: [left, peak, kink, foot], paint: litHatch },
     { poly: [shoulder, spurKink, spurFoot, left], paint: midHatch },
@@ -81,24 +127,17 @@ function facesOf({ px, py, lx, rx }: Mountain) {
     const onShadow = (x: number, y: number) => (x - px) * (kink[1] - py) - (y - py) * (kink[0] - px) > 0;
     faces.push({
       poly: [peak, hook, snowR, [px + 1, py + h * 0.14], [px - 3, py + h * 0.1], [kink[0] + 2, py + h * 0.18], snowL],
-      paint: (x, y) => (onShadow(x, y) ? "#aab6d0" : (y + x) % 9 === 0 ? "#c9d3e8" : "#e3e9f5"),
+      paint: (x, y) => (onShadow(x, y) ? p.snowShadow : (y + x) % 9 === 0 ? p.snowMid : p.snowLit),
     });
   }
   const edges: [Point, Point, string][] = [
-    [left, peak, "#8394bd"], [peak, hook, "#2a3254"], [hook, right, "#2a3254"],
-    [peak, kink, "#2d365a"], [kink, foot, "#2d365a"], [shoulder, spurKink, "#3a4570"], [spurKink, spurFoot, "#3a4570"],
+    [left, peak, p.edgeLit], [peak, hook, p.edgeDark], [hook, right, p.edgeDark],
+    [peak, kink, p.edgeDark], [kink, foot, p.edgeDark], [shoulder, spurKink, p.edgeSpur], [spurKink, spurFoot, p.edgeSpur],
   ];
   return { faces, edges };
 }
-/** 朝月光的面：淡色底，斷斷續續的橫向排線 */
-const litHatch = (x: number, y: number) => (y % 4 === 0 && (x * 3 + y) % 11 < 6 ? "#4e5d88" : "#5b6b96");
-/** 山腰：中間色，比較密的橫線 */
-const midHatch = (x: number, y: number) => (y % 3 === 0 && (x + y) % 7 < 5 ? "#3f4b74" : "#4a5781");
-/** 陰影面：深色底，交叉的斜線點 */
-const shadowHatch = (x: number, y: number) =>
-  (x + y) % 4 === 0 || ((x - y) % 6 === 0 && y % 2 === 0) ? "#2e375c" : "#38426a";
 
-function drawRidges(ctx: CanvasRenderingContext2D, width: number) {
+function drawRidges(ctx: CanvasRenderingContext2D, width: number, p: RidgePalette) {
   let seed = 211;
   const random = () => {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -144,7 +183,7 @@ function drawRidges(ctx: CanvasRenderingContext2D, width: number) {
   };
   for (const dx of shifts) {
     for (const mountain of MOUNTAINS) {
-      const { faces, edges } = facesOf(mountain);
+      const { faces, edges } = facesOf(mountain, p);
       faces.forEach(face => fill(face.poly, face.paint, dx));
       edges.forEach(([a, b, color]) => line(a, b, color, dx));
     }
@@ -159,15 +198,15 @@ function drawRidges(ctx: CanvasRenderingContext2D, width: number) {
     const sx = x - offset;
     // 山腳的霧：用平滑的波浪線分界，只畫在山的範圍裡
     const fog = 148 + Math.round(3 * Math.sin(sx / 23) + 2 * Math.sin(sx / 9));
-    if (top[x] < RIDGE_H) pixel("#323d60", x, Math.max(top[x] + 2, fog), 1, RIDGE_H);
+    if (top[x] < RIDGE_H) pixel(p.fog, x, Math.max(top[x] + 2, fog), 1, RIDGE_H);
     // 近山
-    pixel("#24314a", x, near[x], 1, RIDGE_H - near[x]);
-    pixel("#33425f", x, near[x], 1, rim(near, x));
+    pixel(p.near, x, near[x], 1, RIDGE_H - near[x]);
+    pixel(p.nearRim, x, near[x], 1, rim(near, x));
   }
   // 近山上的松樹：一層一層變寬的小三角形
   for (let x = 3; x < width; x += 3 + Math.floor(random() * 5)) {
     const treeHeight = 4 + Math.floor(random() * 9);
-    const color = x % 3 === 0 ? "#1b273b" : "#172234";
+    const color = x % 3 === 0 ? p.treeA : p.treeB;
     for (let y = 0; y < treeHeight; y++) {
       const half = Math.min(3, Math.floor(y / 2));
       pixel(color, x - half, near[x] + 4 - treeHeight + y, half * 2 + 1);
@@ -175,8 +214,80 @@ function drawRidges(ctx: CanvasRenderingContext2D, width: number) {
   }
 }
 
+/** 星空畫布（1344×336，對齊天空上方 2/3，比 16:9 寬 1.5 倍讓超寬螢幕也能無縫延伸） */
+const STAR_W = 1344;
+const STAR_H = 336;
+interface StarPath { color: string; d: string; group: "base" | "a" | "b" }
+
+/** 用固定種子＋最小間距產生不規則像素星空（模組載入時算一次），避免 CSS repeat 網格感 */
+const STAR_PATHS: StarPath[] = (() => {
+  let seed = 7919;
+  const rand = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  const placed: { x: number; y: number; bright: boolean }[] = [];
+  const buckets = new Map<string, StarPath>();
+  const add = (group: StarPath["group"], color: string, x: number, y: number, s: number) => {
+    const key = `${group}:${color}`;
+    let entry = buckets.get(key);
+    if (!entry) buckets.set(key, entry = { group, color, d: "" });
+    entry.d += `M${x} ${y}h${s}v${s}h${-s}z`;
+  };
+  for (let tries = 0; tries < 2400 && placed.length < 210; tries++) {
+    const x = 6 + Math.floor(rand() * (STAR_W - 12));
+    // 越靠近天頂越密、靠近地平線越稀疏
+    const y = 4 + Math.floor(Math.pow(rand(), 1.35) * (STAR_H - 10));
+    const r = rand();
+    const bright = r > 0.78;
+    const minDist = bright ? 28 : 14;
+    if (placed.some(p => {
+      const d = bright && p.bright ? 48 : minDist;
+      const dx = p.x - x, dy = p.y - y;
+      return dx * dx + dy * dy < d * d;
+    })) continue;
+    placed.push({ x, y, bright });
+    if (r < 0.36) add("base", "#6f84b0", x, y, 1);
+    else if (r < 0.64) add("base", "#9cb6d9", x, y, 1);
+    else if (r < 0.78) add("base", r < 0.72 ? "#c2daf2" : "#fff0c4", x, y, 2);
+    else {
+      const group: StarPath["group"] = r < 0.89 ? "a" : "b";
+      const size = r > 0.965 || (r > 0.855 && r < 0.89) ? 3 : 2;
+      const color = rand() < 0.45 ? "#fff6d6" : rand() < 0.8 ? "#ffffff" : "#d4e8ff";
+      add(group, color, x, y, size);
+    }
+  }
+  return [...buckets.values()];
+})();
+
+/** 共用不規則像素星空（中場營地與反向銜接動畫共用）；兩組亮星錯開閃爍 */
+export function CampStars({ className }: { className?: string }) {
+  return (
+    <svg
+      className={className ? `camp-stars ${className}` : "camp-stars"}
+      viewBox={`0 0 ${STAR_W} ${STAR_H}`}
+      preserveAspectRatio="xMidYMin slice"
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      <g>
+        {STAR_PATHS.filter(p => p.group === "base").map(p => <path key={p.color} d={p.d} fill={p.color} />)}
+      </g>
+      <g className="camp-stars-a">
+        {STAR_PATHS.filter(p => p.group === "a").map(p => <path key={p.color} d={p.d} fill={p.color} />)}
+      </g>
+      <g className="camp-stars-b">
+        {STAR_PATHS.filter(p => p.group === "b").map(p => <path key={p.color} d={p.d} fill={p.color} />)}
+      </g>
+    </svg>
+  );
+}
+
 /** 山的畫布：量背景的寬高比決定畫布要幾格寬，螢幕大小改變時重畫 */
-function Ridges() {
+export function CampRidges({ palette = NIGHT_RIDGES, className = "break-camp-ridges" }: {
+  palette?: RidgePalette;
+  className?: string;
+}) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const [width, setWidth] = useState(RIDGE_W);
   useEffect(() => {
@@ -193,17 +304,17 @@ function Ridges() {
   }, []);
   useEffect(() => {
     const context = canvas.current?.getContext("2d");
-    if (context) drawRidges(context, width);
-  }, [width]);
-  return <canvas ref={canvas} className="break-camp-ridges" width={width} height={RIDGE_H} />;
+    if (context) drawRidges(context, width, palette);
+  }, [width, palette]);
+  return <canvas ref={canvas} className={className} width={width} height={RIDGE_H} />;
 }
 
 /**
  * 中場休息的投影畫面：夜晚的探勘營地（中場可以排在時間軸上任何地方，也可以隨時插播）。
- * 接在交接動畫最後的戶外場景後面：星空、月亮、遠山、長著松樹的近山、草地，營火的火星往上飄。
+ * 星空、月亮、遠山、長著松樹的近山、草地，營火的火星往上飄。
  * - 左：木頭告示牌，QR code 釘在板子上，下面是網址和已加入人數
  * - 中：帳篷、營火，老胡（跟其他探勘畫面同一套造型）和五隻探勘裝扮的吉祥物圍著營火
- * - 右：野外筆記本，記下目前的排名與答對題數
+ * - 右：野外筆記本，記下目前的排名與單題最高分的次數
  * 中場保持靜音（stageMusic.ts 在中場不放音樂）。
  */
 export function BreakCamp({ view, url, joined }: { view: ScreenView; url: string; joined: number }) {
@@ -223,11 +334,10 @@ export function BreakCamp({ view, url, joined }: { view: ScreenView; url: string
     {/* 背景鋪滿整個螢幕（比 16:9 寬時左右也有星空和山）；內容在中間的 16:9 舞台裡 */}
     <div className="break-camp-sky" aria-hidden="true">
       <i className="break-camp-band" />
-      <i className="break-camp-stars" />
-      <i className="break-camp-stars break-camp-stars-twinkle" />
+      <CampStars className="break-camp-stars" />
       <i className="break-camp-shooting" />
       <i className="break-camp-moon" />
-      <Ridges />
+      <CampRidges />
       <i className="break-camp-ground" />
     </div>
     <section className="break-camp-stage">
@@ -237,6 +347,7 @@ export function BreakCamp({ view, url, joined }: { view: ScreenView; url: string
         <header>
           <h1>{S.break.title}</h1>
           <p>{S.break.body}</p>
+          {view.breakNext && <p className="break-camp-next">{fill(S.break.next, { stage: S.stage[view.breakNext] })}</p>}
         </header>
         <div className="break-camp-board">
           <div className="break-camp-paper">
@@ -252,7 +363,7 @@ export function BreakCamp({ view, url, joined }: { view: ScreenView; url: string
       </section>
 
       <div className="break-camp-fire-glow" aria-hidden="true" />
-      <div className="break-camp-tent" aria-hidden="true"><PixelSprite sprite={TENT} /></div>
+      <div className="break-camp-tent" aria-hidden="true"><PixelSprite sprite={TENT_OPEN} /></div>
       <div className="break-camp-fire" aria-hidden="true"><PixelSprite sprite={FIRE[frame % 2]} /></div>
       <div className="break-camp-professor" role="img" aria-label="老胡在營火旁休息">
         {/* 跟其他探勘畫面同一套老胡；面向營火，每隔一陣子敲兩下地質鎚 */}
@@ -265,7 +376,7 @@ export function BreakCamp({ view, url, joined }: { view: ScreenView; url: string
       </div>
 
       <div className="break-camp-notes">
-        <FieldNotebook standings={view.standings} history={view.history} stage="quiz"
+        <FieldNotebook standings={view.standings} history={view.history}
           title={S.lobby.standings} note={S.break.notesNote} />
       </div>
     </section>

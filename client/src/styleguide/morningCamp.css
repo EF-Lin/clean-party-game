@@ -1,0 +1,406 @@
+/* ───── 開場大廳：清晨探勘營地（MorningCamp.tsx）─────
+ * 和中場休息（BreakCamp.tsx）是同一個營地，換成日出前的清晨配色：
+ * 舞台固定 16:9，自己是一個 size container（cqw/cqh），背景（日出天空、遠山、松林、草地）在舞台外鋪滿整個螢幕。 */
+.screen .morning-camp {
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  /* 螢幕比 16:9 高時，上下多出來的地方：上面接清晨天色、下面接泥土 */
+  background: linear-gradient(#35528d 50%, #66503f 50%);
+}
+.mc-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container: morning-camp / size;
+  color: #fff5dc;
+}
+.mc-stage :is(.mc-tent, .mc-fire, .mc-professor, .mc-mascots) svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  shape-rendering: crispEdges;
+}
+
+/* ── 背景：日出天空 → 雲 → 朝陽 → 遠山 → 近山與松林 → 晨露草地 ── */
+.mc-sky {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: min(100cqh, calc(100cqw * 9 / 16));
+  translate: 0 -50%;
+  container: morning-sky / size;
+  --u: calc(100cqh * 16 / 9 / 100);
+  overflow: hidden;
+  background: linear-gradient(
+    #35528d 0%,
+    #577ab4 20%,
+    #9f84a8 38%,
+    #df987c 54%,
+    #ffc782 68%,
+    #ffe6ae 78%
+  );
+}
+.mc-sky > i, .mc-sky > span { position: absolute; display: block; }
+
+/* 像素朝陽＋兩圈暖色光暈（藏在遠山左側後方微微升起） */
+.mc-sky::before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 26 * var(--u));
+  top: calc(36% - 10 * var(--u));
+  width: calc(24 * var(--u));
+  aspect-ratio: 1;
+  background: radial-gradient(
+    closest-side,
+    rgb(255 244 196 / .55),
+    rgb(255 206 130 / .24) 48%,
+    rgb(255 170 112 / .08) 72%,
+    transparent
+  );
+}
+.mc-sun {
+  left: calc(50% - 17.5 * var(--u));
+  top: 32%;
+  width: calc(7 * var(--u));
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle at 42% 40%, #fffdf0 0 42%, transparent 45%),
+    linear-gradient(#fff5c8 0 68%, #ffd77a 68%);
+  clip-path: polygon(
+    25% 0, 75% 0, 75% 12%, 90% 12%, 90% 26%, 100% 26%,
+    100% 76%, 88% 76%, 88% 90%, 76% 90%, 76% 100%,
+    25% 100%, 25% 90%, 12% 90%, 12% 76%, 0 76%, 0 26%, 12% 26%, 12% 12%, 25% 12%
+  );
+}
+
+/* 幾片淡淡的像素晨雲，慢慢往右飄 */
+.mc-cloud {
+  height: calc(1.8 * var(--u));
+  background: linear-gradient(#ffe9da 0 62%, #e6b3b2 62%);
+  opacity: .88;
+  box-shadow:
+    calc(1.2 * var(--u)) calc(-.8 * var(--u)) 0 0 #fff1e6,
+    calc(-1 * var(--u)) calc(.4 * var(--u)) 0 0 #e6b3b2;
+  animation: mc-cloud 48s steps(24) infinite;
+}
+.mc-cloud-1 { left: calc(50% - 24 * var(--u)); top: 24%; width: calc(6.8 * var(--u)); }
+.mc-cloud-2 { left: calc(50% + 10 * var(--u)); top: 24%; width: calc(5.8 * var(--u)); animation-delay: -19s; animation-duration: 58s; opacity: .76; }
+.mc-cloud-3 { left: calc(50% + 34 * var(--u)); top: 18%; width: calc(7.8 * var(--u)); animation-delay: -33s; animation-duration: 64s; opacity: .65; }
+
+/* 淡淡的幾顆將隱未隱的晨星 */
+.mc-stars {
+  inset: 0 0 72%;
+  background:
+    linear-gradient(#fff6dc 0 0) 22% 24% / calc(.22 * var(--u)) calc(.22 * var(--u)) no-repeat,
+    linear-gradient(#fff6dc 0 0) 41% 14% / calc(.2 * var(--u)) calc(.2 * var(--u)) no-repeat,
+    linear-gradient(#e4f0ff 0 0) 63% 20% / calc(.22 * var(--u)) calc(.22 * var(--u)) no-repeat,
+    linear-gradient(#fff6dc 0 0) 79% 12% / calc(.18 * var(--u)) calc(.18 * var(--u)) no-repeat;
+  opacity: .65;
+  animation: mc-twinkle 3.2s steps(2) infinite;
+}
+
+/* 遠山和近山畫布（共用 BreakCamp 的 CampRidges） */
+.mc-ridges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+/* 晨露草地：上緣一排明亮鋸齒草，下面是溫潤泥土和小石頭 */
+.mc-ground {
+  inset: auto 0 0;
+  height: 15%;
+  background:
+    radial-gradient(#8e7660 calc(.22 * var(--u)), transparent calc(.26 * var(--u))) calc(1.2 * var(--u)) calc(3.2 * var(--u)) / calc(9.3 * var(--u)) calc(4.1 * var(--u)),
+    radial-gradient(#4e3d30 calc(.3 * var(--u)), transparent calc(.34 * var(--u))) calc(5 * var(--u)) calc(5.5 * var(--u)) / calc(13.7 * var(--u)) calc(5.3 * var(--u)),
+    linear-gradient(#619b57 0 calc(.75 * var(--u)), #497845 calc(.75 * var(--u)) calc(1.5 * var(--u)), #66503f calc(1.5 * var(--u)));
+}
+.mc-ground::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: calc(.75 * var(--u));
+  background:
+    linear-gradient(90deg, #619b57 0 calc(.7 * var(--u)), transparent calc(.7 * var(--u)) calc(1.4 * var(--u))) 0 100% / calc(1.4 * var(--u)) calc(.35 * var(--u)) repeat-x,
+    linear-gradient(90deg, transparent 0 calc(2.1 * var(--u)), #82bd66 calc(2.1 * var(--u)) calc(2.5 * var(--u)), transparent calc(2.5 * var(--u))) 0 100% / calc(3.5 * var(--u)) calc(.75 * var(--u)) repeat-x;
+}
+/* 草地上緣一點淡淡的朝陽暖光 */
+.mc-ground::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - 26 * var(--u));
+  width: calc(36 * var(--u));
+  top: 0;
+  height: calc(1.6 * var(--u));
+  background: linear-gradient(90deg, transparent, rgb(255 232 166 / .28), transparent);
+}
+
+/* ── 中上：標題「地質探勘」 ── */
+.mc-title {
+  position: absolute;
+  left: 30%;
+  right: 36.5%;
+  top: 4.5%;
+  z-index: 2;
+  text-align: center;
+}
+.mc-title-tag {
+  display: inline-block;
+  margin: 0 0 .5cqh;
+  padding: .35cqh 1.1cqw;
+  background: #3d2416;
+  color: #ffe28c;
+  border: .25cqw solid #23140d;
+  box-shadow: inset 0 .2cqw #70472a, 0 .35cqw rgb(0 0 0 / .28);
+  font-size: 1.35cqw;
+  letter-spacing: .18em;
+}
+.mc-title h1 {
+  margin: 0;
+  color: #fff6d4;
+  font-size: 5.4cqw;
+  line-height: 1.08;
+  letter-spacing: .1em;
+  white-space: nowrap;
+  text-shadow:
+    -.22cqw 0 #2b1a14, .22cqw 0 #2b1a14,
+    0 -.22cqw #2b1a14, 0 .22cqw #2b1a14,
+    -.18cqw -.18cqw #2b1a14, .18cqw -.18cqw #2b1a14,
+    -.18cqw .18cqw #2b1a14, .18cqw .18cqw #2b1a14,
+    0 .52cqw #5e2f1e;
+}
+
+/* ── 左：木頭告示牌（QR code） ── */
+.mc-sign {
+  position: absolute;
+  left: 3.5%;
+  top: 5%;
+  width: 25.5%;
+  display: grid;
+  justify-items: center;
+  font-size: 2.1cqw;
+  z-index: 2;
+}
+.mc-sign header,
+.mc-sign footer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  text-align: center;
+  background: repeating-linear-gradient(0deg, #98643a 0 .5em, #865630 .5em .55em);
+  border: .14em solid #2b1a14;
+  box-shadow: 0 .2em #3d2416, inset 0 .12em #c48d5a;
+}
+.mc-sign header { padding: .35em .4em .4em; }
+.mc-sign header h2 { margin: 0; font-size: 1.35em; line-height: 1.15; color: #ffe391; text-shadow: .08em .1em #3d2416; }
+.mc-sign header p { margin: .15em 0 0; font-size: .68em; color: #fff2d1; }
+.mc-board {
+  width: 92%;
+  padding: .55em;
+  background: repeating-linear-gradient(90deg, #774b2a 0 2.2em, #664023 2.2em 2.3em);
+  border-inline: .14em solid #2b1a14;
+}
+.mc-paper {
+  position: relative;
+  padding: .35em;
+  background: #fbf6e8;
+  box-shadow: .15em .2em 0 rgb(0 0 0 / .28);
+  transform: rotate(-1.2deg);
+}
+.mc-paper img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.mc-paper i {
+  position: absolute;
+  width: .45em;
+  height: .45em;
+  background: #d9534f;
+  border: .08em solid #5b1d1d;
+  box-shadow: inset .08em .08em #f3a19a;
+}
+.mc-paper i:nth-of-type(1) { top: .1em; left: .1em; }
+.mc-paper i:nth-of-type(2) { top: .1em; right: .1em; }
+.mc-paper i:nth-of-type(3) { bottom: .1em; left: .1em; }
+.mc-paper i:nth-of-type(4) { bottom: .1em; right: .1em; }
+.mc-sign footer { padding: .35em .4em; }
+.mc-sign footer p { margin: 0; font-size: .7em; }
+.mc-sign footer b { color: #ffe391; }
+.mc-url { overflow-wrap: anywhere; color: #ffedc2; }
+.mc-post {
+  width: 1em;
+  height: 18cqh;
+  margin-top: -.1em;
+  background: linear-gradient(90deg, #664023 0 30%, #98643a 30% 70%, #664023 70%);
+  border-inline: .12em solid #2b1a14;
+}
+
+/* ── 中：帳篷（拉上門簾）、熄掉的營火、老胡與對話框、五隻吉祥物 ── */
+.mc-tent { position: absolute; left: 28%; bottom: 12%; width: 17%; }
+.mc-fire { position: absolute; left: 44.8%; bottom: 11%; width: 5.5%; z-index: 1; }
+/* 熄掉的營火冒出的幾縷淡煙 */
+.mc-smoke {
+  position: absolute;
+  left: 46.2%;
+  bottom: 18%;
+  width: 2.8cqw;
+  height: 11cqw;
+  pointer-events: none;
+  z-index: 1;
+}
+.mc-smoke i {
+  position: absolute;
+  bottom: 0;
+  width: .45cqw;
+  height: .45cqw;
+  background: #e9e4dc;
+  opacity: 0;
+  animation: mc-smoke 4.4s steps(9) infinite;
+}
+.mc-smoke i:nth-child(1) { left: 28%; }
+.mc-smoke i:nth-child(2) { left: 56%; animation-delay: 1.5s; width: .55cqw; height: .55cqw; background: #d5cfc6; }
+.mc-smoke i:nth-child(3) { left: 40%; animation-delay: 2.9s; width: .4cqw; height: .4cqw; }
+
+.mc-professor {
+  position: absolute;
+  left: 51.5%;
+  bottom: 10%;
+  width: 9%;
+  z-index: 2;
+}
+.mc-bubble {
+  position: absolute;
+  left: 39.5%;
+  bottom: 30%;
+  width: 22.5cqw;
+  z-index: 3;
+  margin: 0;
+  padding: 1.4cqh 1.1cqw;
+  background: #fff8e6;
+  color: #2b1f22;
+  border: .28cqw solid #2b1a14;
+  box-shadow: 0 .4cqw rgb(43 26 20 / .32), inset 0 -.25cqw #ebdcc0;
+  font-size: 1.5cqw;
+  line-height: 1.38;
+  text-align: center;
+  text-wrap: balance;
+  animation: mc-pop .32s steps(4);
+}
+.mc-bubble::after {
+  content: "";
+  position: absolute;
+  right: 4.4cqw;
+  bottom: -.78cqw;
+  width: 1.1cqw;
+  height: 1.1cqw;
+  background: #fff8e6;
+  border: solid #2b1a14;
+  border-width: 0 .28cqw .28cqw 0;
+  transform: rotate(45deg);
+}
+
+.mc-mascots {
+  position: absolute;
+  left: 23%;
+  right: 49%;
+  bottom: 1.5%;
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  z-index: 2;
+}
+.mc-mascots > div { width: 5cqw; animation: mc-idle 2.8s steps(2) infinite; }
+.mc-mascots > div:nth-child(even) { animation-duration: 3.4s; }
+
+/* ── 右：野外筆記本（各組加入人數） ── */
+.mc-notes {
+  position: absolute;
+  right: 3%;
+  top: 5.5%;
+  bottom: 6.5%;
+  width: 32.5%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  font-size: 2.35cqw;
+  transform: rotate(1.4deg);
+  z-index: 2;
+}
+.mc-roster .mc-roster-list {
+  list-style: none;
+  margin: 0;
+  padding: .3em 0 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+.mc-roster .mc-roster-list li {
+  display: grid;
+  grid-template-columns: 1.75em minmax(0, 1fr) 3.8em;
+  align-items: center;
+  column-gap: .35em;
+  min-height: 0;
+  border-bottom: .06em solid var(--color-notebook-row);
+}
+.mc-roster .mc-roster-list li:last-child { border-bottom: 0; }
+.mc-roster-info { min-width: 0; display: grid; gap: .22em; }
+.mc-roster-name {
+  font-size: .88em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--pencil);
+}
+.mc-roster-bar {
+  height: .36em;
+  background: color-mix(in srgb, var(--pencil-lo) 20%, transparent);
+  border: .07em solid color-mix(in srgb, var(--pencil) 55%, transparent);
+  overflow: hidden;
+}
+.mc-roster-bar > i {
+  display: block;
+  height: 100%;
+  width: var(--pct, 0%);
+  background: color-mix(in srgb, var(--group) 82%, var(--pencil));
+  transition: width .3s steps(6);
+}
+.mc-roster-count {
+  justify-self: end;
+  display: inline-flex;
+  align-items: baseline;
+  gap: .15em;
+  white-space: nowrap;
+  font-size: 1.02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--pencil);
+}
+.mc-roster-count small { font-size: .62em; color: var(--pencil-lo); }
+.mc-roster-list li[data-full] .mc-roster-count { color: var(--red-pencil); }
+.mc-roster-check { font-size: .65em; margin-left: .12em; color: var(--red-pencil); }
+.mc-roster header p b { color: var(--red-pencil); }
+
+@keyframes mc-twinkle { 50% { opacity: .2; } }
+@keyframes mc-cloud {
+  0%, 100% { translate: 0 0; }
+  50% { translate: calc(2.6 * var(--u)) 0; }
+}
+@keyframes mc-smoke {
+  0% { opacity: 0; translate: 0 0; }
+  18% { opacity: .48; }
+  75% { opacity: .26; }
+  100% { opacity: 0; translate: 1cqw -9cqw; }
+}
+@keyframes mc-idle { 50% { transform: translateY(-6%); } }
+@keyframes mc-pop { from { transform: scale(.78); opacity: 0; } }
+
+:root[data-motion="reduce"] .morning-camp * { animation: none !important; transition: none !important; }
+:root[data-motion="reduce"] .mc-smoke i { opacity: .28; }
+:root[data-motion="reduce"] .mc-smoke i:nth-child(1) { translate: .2cqw -1.8cqw; }
+:root[data-motion="reduce"] .mc-smoke i:nth-child(2) { translate: .5cqw -4.2cqw; }
+:root[data-motion="reduce"] .mc-smoke i:nth-child(3) { translate: .8cqw -6.8cqw; }

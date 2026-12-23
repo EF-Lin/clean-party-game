@@ -13,19 +13,28 @@ export function TopicCardPreview() {
   const [i, setI] = useState(0);
   const [run, setRun] = useState(0);
   return (
-    <div>
-      <nav className="slot-controls" style={{ position: "fixed", zIndex: 10, top: 8, left: 8 }}>
-        <a href="/styleguide?preview=slots">‹ 聖誕拉霸機</a>
+    <main className="sg-shell sg-shell-dark" aria-label="主題卡預覽">
+      <div className="sg-shell-stage">
+        {/* 和投影一樣放在 .page.screen 裡，尺寸才準 */}
+        <div className="page screen" data-stage="quiz">
+          <TopicCard key={`${i}-${run}`} topic={samples[i]} sound={run > 0} />
+        </div>
+      </div>
+      <nav className="sg-dock" aria-label="預覽控制">
+        <a href="/styleguide">‹ 樣式預覽</a>
+        <a href="/styleguide?preview=slots">聖誕拉霸機 ›</a>
+        <span className="sg-dock-sep" aria-hidden="true" />
         {samples.map((s, k) => (
-          <button key={s.name} type="button" onClick={() => { setI(k); setRun((r) => r + 1); }}>
-            {k === i ? "▶ " : ""}{s.name}
+          <button
+            key={s.name}
+            type="button"
+            className={k === i ? "active" : undefined}
+            onClick={() => { setI(k); setRun((r) => r + 1); }}
+          >
+            {s.name}
           </button>
         ))}
       </nav>
-      {/* 和投影一樣放在 .page.screen 裡，尺寸才準 */}
-      <div className="page screen" data-stage="quiz">
-        <TopicCard key={`${i}-${run}`} topic={samples[i]} sound={run > 0} />
-      </div>
-    </div>
+    </main>
   );
 }

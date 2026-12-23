@@ -54,7 +54,7 @@ export function TvQuestionPreview() {
 
   return <main className="quiz-tv-preview" data-urgent={urgent} data-ended={ended && !revealed} data-revealed={revealed}>
     {practice && <p className="practice-badge">{S.practice}</p>}
-    <nav><a href="/styleguide?preview=crystal">‹ 水晶球抽代表</a>　<a href="/styleguide?preview=arcade-standings">復古街機排行榜 ›</a></nav>
+    <nav><a href="/styleguide">‹ 樣式預覽</a>　<a href="/styleguide?preview=crystal">‹ 雪克杯抽代表</a>　<a href="/styleguide?preview=arcade-standings">復古街機排行榜 ›</a></nav>
     <TvStage number={questionIndex + 1} total={questions.length} text={question.text}
       picture={explaining
         ? <div key="explanation" className="quiz-tv-picture" role="img" aria-label="解說圖片示意：酸液與方解石"><span className="quiz-tv-rock" /><PixelIcon name="acid" /></div>

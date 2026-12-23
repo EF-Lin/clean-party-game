@@ -23,16 +23,26 @@
     "joinedTitle": "已加入人數",
     "people": " 人"
   },
+  "morningCamp": {
+    "stage": "STAGE 1",
+    "full": "全員到齊",
+    "professorAlt": "老胡在營地迎接大家",
+    "mascotsAlt": "五組吉祥物"
+  },
   "break": {
     "title": "中場休息",
     "body": "休息一下，等等繼續",
-    "notesNote": "「正」＝答對題數"
+    "next": "下一關：{stage}",
+    "notesNote": "「正」＝單題最高分次數"
   },
   "handoff": {
     "stage2": "STAGE 2",
     "clear": "STAGE 1 CLEAR!",
     "go": "Allez！該出發了。",
-    "thanks": "謝謝大家！"
+    "thanks": "謝謝大家！",
+    "returnGo": "收工！回小屋暖暖身子！",
+    "changed": "換好聖誕裝囉！",
+    "cheers": "乾杯！"
   },
   "topic": {
     "label": "酒精知識王 第 {round} 回合：{name}",
@@ -66,10 +76,8 @@
     "goUp": "請上台！",
     "scoreLater": "分數揭曉時公布！",
     "groupNoAnswer": "這組無人作答",
-    "crystal": "水晶球抽代表",
-    "nominated": "推派代表",
-    "repBy": "代表",
-    "nominatedBy": "推派"
+    "crystal": "抽各組代表",
+    "repBy": "代表"
   },
   "question": {
     "number": "第 {n} / {total} 題",
@@ -136,6 +144,8 @@
     "title": "目前排名",
     "sub": "{stage} 第 {n} / {total} 題結束",
     "final": "最終結果",
+    "exploreFinal": "地質探勘結算",
+    "exploreDone": "探勘收工！",
     "champion": "冠軍",
     "first": "名次即將揭曉…",
     "next": "下一個名次是…？",
@@ -171,7 +181,26 @@
   "notebook": {
     "rank": "第 {rank} 名",
     "points": "分",
-    "tally": "答對 {n} 題",
+    "tally": "單題最高分 {n} 次",
     "rankUp": "名次上升"
+  },
+  "grandFinale": {
+    "sub": "地質探勘 & 酒精知識王",
+    "title": "總結算",
+    "legend": {
+      "explore": "地質探勘",
+      "quiz": "酒精知識王",
+      "adjust": "加減分"
+    },
+    "hidden": "？？？",
+    "champion": "冠軍",
+    "join": "、",
+    "label": "兩關總分排名",
+    "lines": {
+      "first": "從最後一名開始揭曉！",
+      "next": "下一個名次是……？",
+      "top": "最後剩下兩組了……",
+      "done": "恭喜 {group}！今晚的冠軍！"
+    }
   }
 }

@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { GROUPS, TIMING, type GroupId } from "../../../shared/config.ts";
-import type { AdminView, FinalScene } from "../../../shared/types.ts";
+import type { AdminView, FinalScene, Stage } from "../../../shared/types.ts";
 import { creditLabel } from "../../../shared/scoring.ts";
 import { groupColor, groupName } from "../groups.ts";
 import type { Act } from "./AdminApp.tsx";
+
+const STAGE_NAME: Record<Stage, string> = { quiz: "酒精知識王", explore: "地質探勘" };
 
 const PHASE_LABEL: Record<AdminView["phase"], string> = {
   lobby: "大廳",
@@ -38,7 +40,7 @@ function nextQuestionLabel(v: AdminView) {
   if (!it) return "進入總結算";
   const nextBoard = it.stage === "explore" && v.boardMode ? "（黑板模式）" : "";
   if (it.stage !== v.stage || v.phase === "break") {
-    return `開始${it.stage === "quiz" ? "酒精知識王" : "地質探勘"}第 ${it.number} 題${nextBoard}`;
+    return `開始${STAGE_NAME[it.stage]}第 ${it.number} 題${nextBoard}`;
   }
   return `下一題（第 ${it.number} 題）${nextBoard}`;
 }
@@ -49,19 +51,19 @@ function quizLabel(v: AdminView): string | null {
   switch (v.phase) {
     case "draw": {
       if (groups.length === 0) return `抽出上台的組（${Math.min(v.quizPick.count, v.quizPick.groups.length)} 組）`;
-      // 和伺服器同一個規則：剩下的組都推派好了就一次公布（到齊頁）；否則一次一組（推派的直接公布）
+      // 和伺服器同一個規則：推派的組不抽籤，只抽還沒推派的組；剩下的組都推派好了就直接進到齊頁
       const remaining = GROUPS.filter((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id));
       if (remaining.length === 0) return "顯示題目，開始倒數";
-      if (remaining.every((g) => v.quizNominees[g.id])) return "公布推派的代表";
-      const next = remaining[0];
-      return v.quizNominees[next.id] ? `公布 ${next.name} 推派的代表` : `抽 ${next.name} 代表`;
+      const pending = remaining.filter((g) => !v.quizNominees[g.id]);
+      if (pending.length === 0) return "顯示代表集合";
+      return `抽 ${pending[0].name} 代表`;
     }
     case "question":
       return "提早結束倒數";
     case "locked":
       return "顯示答案";
     case "reveal":
-      return "顯示排行榜";
+      return v.timeline.next === null ? nextQuestionLabel(v) : "顯示排行榜";
     case "leaderboard":
       return nextQuestionLabel(v);
     default:
@@ -72,18 +74,26 @@ function quizLabel(v: AdminView): string | null {
 function quizHint(v: AdminView): string | null {
   const groups = v.quiz?.groups ?? [];
   switch (v.phase) {
-    case "draw":
+    case "draw": {
       if (groups.length === 0) return "依下面「抽組設定」抽組；上台次數少的組優先";
-      if (v.draws.length === 0) return "各組推派好代表就在下面「本題」選人；沒推派的組按下一步時抽籤";
-      return GROUPS.some((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id))
-        ? "代表不在現場？在下面按重抽"
-        : "投影停在「本題代表到齊」；準備好再按，按下後顯示題目並立刻開始倒數";
+      const remaining = GROUPS.filter((g) => groups.includes(g.id) && !v.draws.some((d) => d.group === g.id));
+      if (remaining.length === 0) {
+        return "投影停在「本題代表到齊」；準備好再按，按下後顯示題目並立刻開始倒數";
+      }
+      if (remaining.every((g) => v.quizNominees[g.id])) {
+        return "所有上台的組都已推派完成，按下後直接進「本題代表到齊」（不播抽籤動畫）";
+      }
+      if (v.draws.length === 0) {
+        return "各組有推派就在下面「本題」選人；推派的組不抽籤，按下一步只抽沒推派的組";
+      }
+      return "代表不在現場？在下面按重抽；還沒抽的組現在仍可改為推派";
+    }
     case "question":
       return "倒數結束會自動停止";
     case "locked":
       return "可以先在下面判定對錯，再顯示答案";
     case "reveal":
-      return null;
+      return v.timeline.next === null ? "這是最後一題，接著直接進入總結算（由最後一名往前揭曉名次）" : null;
     case "leaderboard":
       return v.timeline.next === null ? "這是最後一題，接著由最後一名往前揭曉名次" : null;
     default:
@@ -125,8 +135,8 @@ function nextLabel(v: AdminView): string | null {
   switch (v.phase) {
     case "lobby": {
       const { quiz, explore } = v.stageTotals;
-      if (quiz > 0) return `開始酒精知識王（${quiz} 題${explore ? `，接著地質探勘 ${explore} 題` : ""}）`;
-      return `開始遊戲（共 ${explore} 題）${nextBoard}`;
+      if (explore > 0) return `開始地質探勘（${explore} 題${quiz ? `，接著酒精知識王 ${quiz} 題` : ""}）${nextBoard}`;
+      return `開始酒精知識王（${quiz} 題）`;
     }
     case "question":
       return v.deadline === null && !board ? "顯示照片，開始倒數" : "提早鎖定";
@@ -142,10 +152,12 @@ function nextLabel(v: AdminView): string | null {
     case "leaderboard":
       return nextQuestionLabel(v);
     case "break":
-      return v.exploreLobbyNext ? "進入地質探勘大廳" : nextQuestionLabel(v);
+      return v.stageLobbyNext ? `進入${STAGE_NAME[v.stageLobbyNext]}大廳` : nextQuestionLabel(v);
     case "final": {
       const f = nextFinal(v);
       if (f) return `揭曉下一名（第 ${f.rank} 名${f.tied > 1 ? `，${f.tied} 組並列` : ""}）`;
+      // 探勘結算揭完名次：繼續下一關
+      if (v.finalKind === "explore") return nextQuestionLabel(v);
       return FINAL_LABEL[v.finalScene];
     }
   }
@@ -184,17 +196,19 @@ function nextHint(v: AdminView): string | null {
     case "leaderboard": {
       const next = v.timeline.next;
       if (next === null) return "這是最後一題，接著由最後一名往前揭曉名次";
-      if (next < v.quizList.length) return null;
-      const id = v.playlist[next - v.quizList.length];
+      const item = v.timeline.items.find((x) => x.pos === next);
+      if (item?.stage !== "explore") return null;
+      const id = v.playlist[item.number - 1];
       const q = v.bank.find((x) => x.id === id);
       return q ? `下一題：${q.answerName}（${q.floor}）` : null;
     }
     case "break":
-      if (v.exploreLobby) return "投影顯示地質探勘大廳和 QR code。準備好再按，按下後進入第一題的待機畫面";
+      if (v.stageLobby) return `投影顯示${STAGE_NAME[v.stage]}大廳和 QR code。準備好再按，按下後開始第一題`;
       return "休息時間：投影顯示營地和 QR code，還沒加入的人可以先掃碼。準備好再按";
     case "final": {
       const f = nextFinal(v);
-      if (f) return `還剩 ${f.left} 組沒揭曉`;
+      if (f) return `還剩 ${f.left} 組沒揭曉${v.finalKind === "explore" ? "（只算地質探勘的分數，不宣布冠軍）" : ""}`;
+      if (v.finalKind === "explore") return "地質探勘的名次都揭曉了；準備好再按";
       if (v.finalScene === "star" && v.starSeconds > 0) {
         return `片尾播完了；${v.starSeconds} 秒後投影和手機自動回到排行榜（秒數在「進階」改）`;
       }
@@ -306,7 +320,8 @@ export function ControlBar({
   if (quiz && view.phase === "question") status = "作答中";
   if (!quiz && !board && view.phase === "question" && view.deadline === null && !view.interlude) status = "待機";
   if (quiz && view.phase === "locked") status = "時間到";
-  if (view.exploreLobby) status = "地質探勘大廳";
+  if (view.stageLobby) status = `${STAGE_NAME[view.stage]}大廳`;
+  if (view.phase === "final" && view.finalKind === "explore") status = "地質探勘結算";
   if (view.frozen) status = "冰封中";
 
   return (
@@ -398,7 +413,7 @@ function useEnterToAdvance(enabled: boolean, advance: () => void) {
 function PhaseSummary({ view }: { view: AdminView }) {
   const board = view.mode === "board";
 
-  if (view.mode === "quiz" && view.phase !== "lobby" && view.phase !== "final" && view.phase !== "leaderboard") {
+  if (view.mode === "quiz" && !["lobby", "break", "final", "leaderboard"].includes(view.phase)) {
     const groups = view.quiz?.groups ?? [];
     if (groups.length === 0) return null;
     return (
@@ -417,7 +432,7 @@ function PhaseSummary({ view }: { view: AdminView }) {
     );
   }
 
-  if (view.phase === "lobby" || view.exploreLobby) {
+  if (view.phase === "lobby" || view.stageLobby) {
     const joined = view.groups.reduce((n, g) => n + g.joined, 0);
     const total = view.groups.reduce((n, g) => n + g.total, 0);
     return (

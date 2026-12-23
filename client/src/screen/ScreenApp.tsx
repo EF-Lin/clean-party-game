@@ -1,12 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import QRCode from "qrcode";
+import { useEffect, useMemo, useRef } from "react";
 import { GROUPS } from "../../../shared/config.ts";
-import { FieldMascot } from "../components/FieldMascot.tsx";
-import type { GroupProgress, ScreenView } from "../../../shared/types.ts";
+import type { ScreenView } from "../../../shared/types.ts";
 import { joinUrl, useGame } from "../connection.ts";
 import { withInterlude } from "../interlude.ts";
 import { GeoLayer } from "../geologist/GeoLayer.tsx";
-import { groupColor, groupName } from "../groups.ts";
 import { DrawShow } from "./DrawShow.tsx";
 import { QuestionShow } from "./QuestionShow.tsx";
 import { RevealShow } from "./RevealShow.tsx";
@@ -16,16 +13,15 @@ import { StudyRoom } from "./StudyRoom.tsx";
 import { ArcadeLeaderboard } from "./ArcadeBoard.tsx";
 import { QuizTelevision } from "./QuizTelevision.tsx";
 import { useStageMusic } from "./stageMusic.ts";
-import { Standings } from "../components/Standings.tsx";
 import { FinalShow, LeaderboardShow } from "./StandingsShow.tsx";
 import { playSound } from "./sound.ts";
 import { useStageTheme } from "../theme/theme.ts";
 import "./quizProjection.css";
 import { BreakCamp } from "./BreakCamp.tsx";
+import { MorningCamp } from "./MorningCamp.tsx";
 import { ExploreStandby } from "./ExploreStandby.tsx";
 import { FreezeOverlay } from "../components/freeze/FreezeOverlay.tsx";
 import S from "../content/screen.json";
-import { fill, Rich } from "../content/text.tsx";
 
 /** 顯示「測試題」標籤的階段 */
 const PRACTICE_PHASES: readonly ScreenView["phase"][] = ["draw", "question", "locked", "reveal", "leaderboard"];
@@ -35,7 +31,13 @@ export function ScreenApp() {
   const { status, state: raw, clockOffset, snapshotConnection } = useGame<ScreenView>("screen");
   // 插播時照插播的那一段來畫（見 interlude.ts）
   const state = useMemo(() => raw && withInterlude(raw), [raw]);
-  useStageTheme(state?.stage);
+  // 整場總結算的名次表用聖誕主題，片尾切回地質風
+  const grandStandings =
+    state?.phase === "final" &&
+    state.finalKind === "overall" &&
+    state.finalScene === "standings" &&
+    state.finale !== null;
+  useStageTheme(grandStandings ? "quiz" : state?.stage);
   useStageMusic(state);
   const previous = useRef<{ phase: ScreenView["phase"]; connection: number } | null>(null);
   const animateLeaderboard = previous.current?.connection === snapshotConnection && previous.current.phase !== "leaderboard";
@@ -122,82 +124,7 @@ function Lobby({ view }: { view: ScreenView }) {
   // 中場休息：夜晚的探勘營地
   if (view.phase === "break") return <BreakCamp view={view} url={url} joined={joined} />;
 
-  return <StandardLobby view={view} url={url} joined={joined} />;
+  // 地質探勘大廳：清晨探勘營地
+  return <MorningCamp groups={view.groups} url={url} />;
 }
 
-function StandardLobby({ view, url, joined }: { view: ScreenView; url: string; joined: number }) {
-  const pause = view.phase === "break";
-  const [qr, setQr] = useState<string | null>(null);
-  useEffect(() => {
-    QRCode.toDataURL(url, { margin: 4, width: 600 }).then(setQr, () => setQr(null));
-  }, [url]);
-
-  return (
-    <main className={`lobby${pause ? " pause" : ""}`}>
-      <div className="lobby-illustrations" aria-hidden="true">
-        <span className="lobby-snowflake" />
-        <span className="lobby-snowflake lobby-snowflake-right" />
-        <span className="lobby-tree" />
-        <span className="lobby-santa" />
-        <span className="lobby-reindeer" />
-        <span className="lobby-snowman" />
-      </div>
-      <header className="lobby-heading">
-        <h1 className="title big">
-          {pause ? (
-            <>
-              {S.break.title} <small>{S.break.body}</small>
-            </>
-          ) : view.stage === "quiz" ? (
-            S.stage.quiz
-          ) : (
-            S.stage.explore
-          )}
-        </h1>
-      </header>
-      <div className="lobby-content">
-        <section className="lobby-join" aria-label={S.lobby.join}>
-          {qr && <img className="qr" src={qr} alt={S.lobby.qrAlt} />}
-          <p className="join-url">{url}</p>
-        </section>
-        {pause ? (
-          <section className="lobby-groups lobby-standings" aria-label={S.lobby.standings}>
-            <h2>{S.lobby.standings}</h2>
-            <Standings standings={view.standings} fieldMascots />
-            <p className="hint">
-              <Rich text={fill(S.lobby.notJoined, { n: joined })} />
-            </p>
-          </section>
-        ) : (
-          <section className="lobby-groups" aria-label={S.lobby.groupsLabel}>
-            <h2>
-              <Rich text={fill(S.lobby.joined, { n: joined })} />
-            </h2>
-            <GroupBars groups={view.groups} field="joined" explore={view.stage !== "quiz"} />
-          </section>
-        )}
-      </div>
-    </main>
-  );
-}
-
-/** 各組人數（已加入） */
-function GroupBars({ groups, field, explore }: { groups: GroupProgress[]; field: "joined" | "answered"; explore: boolean }) {
-  return (
-    <ul className="group-bars">
-      {groups.map((g) => (
-        <li key={g.group}>
-          <span
-            className="name"
-            style={{ color: `color-mix(in srgb, ${groupColor(g.group)} 75%, var(--color-paper))` }}
-          >
-            {explore && <FieldMascot group={g.group} />}{groupName(g.group)}
-          </span>
-          <span className="count">
-            {g[field]}/{g.total}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}

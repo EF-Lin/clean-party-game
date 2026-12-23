@@ -1,0 +1,504 @@
+/* ───── 銜接動畫（反向版）：中場營地 → 知識王大廳（ReturnHandoff.tsx）─────
+ * 以 1280×720（16:9）為基準，舞台本身是 size container，所有尺寸用 cqw/cqh 等比縮放。
+ * 三幕合計 10 秒：clear（營地 STAGE 1 CLEAR）→ march（背背包走回遠處小屋）→ toast（進屋換聖誕裝並於壁爐舉杯 STAGE 2）。 */
+.rh-preview {
+  min-height: 100dvh;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 14px;
+  background: #0e1222;
+  color: #fff2d1;
+}
+.rh-preview nav { width: min(100%, 1180px); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; font-size: 14px; }
+.rh-preview nav > div { display: flex; flex-wrap: wrap; gap: 16px; }
+.rh-preview a { color: #ffe3a4; }
+.rh-preview-frame {
+  position: relative;
+  width: min(100%, 1180px, calc((100dvh - 115px) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  container: rh-frame / size;
+  display: grid;
+  place-items: center;
+  background: #0b0f27;
+  border: 4px solid #d39252;
+  box-shadow: 0 8px #070a18, 0 0 0 3px #2c1828;
+  overflow: hidden;
+}
+.rh-preview-study {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #170f1c;
+  /* 對齊 tokens.css 聖誕主題的四個像素圖色票，避免預覽頁（預設地質主題）淡出時角色微幅偏色 */
+  --color-ink: #250c14;
+  --color-paper: #fff3db;
+  --color-signal: #ffdc90;
+  --color-signal-lo: #c9a45a;
+}
+.rh-preview-study .study-room { width: min(100cqw, calc(100cqh * 16 / 9)); }
+.rh-handoff-layer {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-items: center;
+  transition: opacity .85s ease-out;
+}
+.rh-handoff-layer .rh-stage { width: min(100cqw, calc(100cqh * 16 / 9)); }
+.rh-handoff-layer[data-fading] { opacity: 0; }
+
+/* 正式投影疊層（由 StageTransition.tsx 掛載）：版面與 .study-screen 完全一致，淡出接上 StudyRoom 時零位移 */
+.rh-projection {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  place-items: center;
+  background: #0b0f27;
+  pointer-events: none;
+  transition: opacity .85s ease-out;
+}
+.rh-projection[data-scene="toast"] { background: #170f1c; }
+.rh-projection[data-fading] { opacity: 0; }
+.rh-projection .rh-stage { width: min(100cqw, calc((100cqh - 1.6em) * 16 / 9)); }
+.rh-url-spacer { visibility: hidden; }
+
+.rh-stage {
+  --color-ink: #181326;
+  --color-paper: #fff5d9;
+  --color-signal: #ffd45a;
+  --color-signal-lo: #c99a2a;
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  container: return-handoff / size;
+  overflow: hidden;
+  background: #0b0f27;
+  color: #fff5d9;
+}
+.rh-stage svg { display: block; shape-rendering: crispEdges; }
+
+/* ── 戶外背景（clear / march）：沿用 BreakCamp 的夜空、月亮、遠山 ── */
+.rh-outdoors {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(#0b0f27 0%, #161a3d 38%, #2a2b58 64%, #3d3765 76%);
+  --u: 1cqw;
+}
+.rh-outdoors > i { position: absolute; display: block; }
+/* 星空樣式由 breakCamp.css 的 .camp-stars 共用（兩組亮星錯開閃爍） */
+.rh-moon {
+  left: 14cqw;
+  top: 9cqh;
+  width: 5.5cqw;
+  aspect-ratio: 1;
+  background:
+    radial-gradient(circle at 34% 38%, #e3c98a 0 .55cqw, transparent .6cqw),
+    radial-gradient(circle at 62% 64%, #e3c98a 0 .38cqw, transparent .42cqw),
+    #fbe3ab;
+  box-shadow: 0 0 3.5cqw rgb(251 227 171 / .26);
+  clip-path: polygon(
+    25% 0, 75% 0, 75% 12%, 90% 12%, 90% 26%, 100% 26%,
+    100% 76%, 88% 76%, 88% 90%, 76% 90%, 76% 100%,
+    25% 100%, 25% 90%, 12% 90%, 12% 76%, 0 76%, 0 26%, 12% 26%, 12% 12%, 25% 12%
+  );
+  transition: left .4s steps(4);
+}
+.rh-stage[data-scene="clear"] .rh-moon { left: 78cqw; top: 10cqh; }
+.rh-ridges {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.rh-ground {
+  inset: auto 0 0;
+  height: 18cqh;
+  background:
+    radial-gradient(#7d7062 .24cqw, transparent .28cqw) 1.5cqw 4cqh / 9.3cqw 6cqh,
+    radial-gradient(#5e554a .32cqw, transparent .36cqw) 5cqw 7cqh / 13.7cqw 7cqh,
+    linear-gradient(#3e6b4a 0 .8cqw, #2f5139 .8cqw 1.6cqw, #4b4038 1.6cqw);
+}
+.rh-ground::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: .75cqw;
+  background:
+    linear-gradient(90deg, #3e6b4a 0 .7cqw, transparent .7cqw 1.4cqw) 0 100% / 1.4cqw .35cqw repeat-x,
+    linear-gradient(90deg, transparent 0 2.1cqw, #3e6b4a 2.1cqw 2.45cqw, transparent 2.45cqw) 0 100% / 3.5cqw .75cqw repeat-x;
+}
+/* 走向小屋的泥土小徑與淡淡飄雪 */
+.rh-trail-path {
+  position: absolute;
+  inset: auto 0 0;
+  height: 13cqh;
+  background: repeating-linear-gradient(0deg, #776448 0 .45cqh, #665640 .45cqh 1.6cqh);
+  border-top: .5cqh solid #8c7758;
+}
+.rh-snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.rh-snow-near { animation: rh-snow 9s linear infinite; }
+.rh-snow-far { animation: rh-snow 13s linear -5.5s infinite; }
+
+/* ── 第一幕（clear）：營地帳篷與營火 ── */
+.rh-fire-glow {
+  position: absolute;
+  left: 34%;
+  bottom: 4cqh;
+  width: 30cqw;
+  height: 30cqh;
+  background: radial-gradient(closest-side, rgb(255 190 90 / .36), rgb(255 150 70 / .14) 60%, transparent);
+  animation: rh-glow 1.4s steps(4) infinite;
+}
+.rh-tent { position: absolute; left: 22cqw; bottom: 15cqh; width: 22cqw; }
+.rh-tent svg { width: 100%; height: auto; }
+.rh-fire { position: absolute; left: 45cqw; bottom: 14cqh; width: 7cqw; z-index: 1; }
+.rh-fire svg { width: 100%; height: auto; }
+.rh-sparks { position: absolute; left: 46.8cqw; bottom: 25cqh; width: 3.4cqw; height: 15cqh; }
+.rh-sparks i {
+  position: absolute;
+  bottom: 0;
+  width: .4cqw;
+  height: .4cqw;
+  background: #ffd45a;
+  opacity: 0;
+  animation: rh-spark 2.1s steps(7) infinite;
+}
+.rh-sparks i:nth-child(2) { left: 55%; animation-delay: .6s; background: #ff9d4a; }
+.rh-sparks i:nth-child(3) { left: 30%; animation-delay: 1.2s; }
+
+/* ── 第二幕（march）：遠處的小木屋 ── */
+.rh-cabin {
+  position: absolute;
+  right: 5cqw;
+  bottom: 13cqh;
+  width: 22cqw;
+  z-index: 1;
+}
+.rh-cabin svg { width: 100%; height: auto; }
+.rh-cabin-glow {
+  position: absolute;
+  right: 2cqw;
+  bottom: 5cqh;
+  width: 28cqw;
+  height: 28cqh;
+  background: radial-gradient(closest-side, rgb(255 212 106 / .4), rgb(255 170 72 / .12) 58%, transparent);
+  animation: rh-glow 1.8s steps(4) infinite;
+}
+.rh-cabin-smoke {
+  position: absolute;
+  right: 10.6cqw;
+  bottom: 43cqh;
+  width: 3cqw;
+  height: 12cqh;
+}
+.rh-cabin-smoke i {
+  position: absolute;
+  bottom: 0;
+  left: 30%;
+  width: .65cqw;
+  height: .65cqw;
+  background: #eef4fa;
+  opacity: 0;
+  animation: rh-smoke 3s steps(8) infinite;
+}
+.rh-cabin-smoke i:nth-child(2) { animation-delay: 1s; width: .85cqw; height: .85cqw; }
+.rh-cabin-smoke i:nth-child(3) { animation-delay: 2s; width: .55cqw; height: .55cqw; }
+
+/* 遠方剛離開的小帳篷縮影 */
+.rh-far-tent { position: absolute; left: 2.5cqw; bottom: 16cqh; width: 9cqw; opacity: .7; }
+.rh-far-tent svg { width: 100%; height: auto; }
+
+/* ── 室內背景（toast）：直接共用聖誕研究室的 480×270 畫布與壁爐／飄雪動畫 ── */
+.rh-stage[data-scene="toast"] { background: #170f1c; }
+.rh-indoors {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #613036;
+  /* 對齊正式遊戲聖誕主題（StudyRoom）的像素圖色票，淡出時零色差 */
+  --color-ink: #250c14;
+  --color-paper: #fff3db;
+  --color-signal: #ffdc90;
+  --color-signal-lo: #c9a45a;
+  animation: rh-cut .35s steps(4) both;
+}
+.rh-indoors > canvas,
+.rh-indoors > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+.rh-indoors[data-playing="false"] :is(.study-snow, .study-fire) { animation-play-state: paused; }
+/* 對齊 StudyRoom.tsx（study.css）的 SVG 文字設定，讓招牌字淡出時零位移 */
+.rh-study-svg text {
+  font-family: inherit;
+  letter-spacing: 0;
+  text-shadow: none;
+  font-weight: normal;
+}
+.rh-study-title {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rh-title-fade .4s steps(5) .4s both;
+}
+/* SVG 內的老胡、小岩石：換裝彈出後輕晃兩次，接著停在 StudyRoom 的精準座標 */
+.rh-svg-prof {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: rh-swap .38s steps(4) both, rh-toast-bob .95s steps(2) .5s 2;
+}
+.rh-svg-rock {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: rh-svg-rock-hop .55s steps(4) both, rh-svg-idle 1s steps(2) .65s 2;
+}
+/* 五組吉祥物：先在地毯中央換裝彈出（rh-seat-pop），接著跳成拋物線回到 StudyRoom 座位（rh-seat-mover） */
+.rh-seat-pop {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: rh-swap .38s steps(4) both;
+}
+.rh-seat-mover {
+  animation: rh-scatter .95s steps(10) both;
+}
+
+/* 只有銜接動畫才有的元素（STAGE 2、台詞泡泡、壁爐安全帽、閃光）：在自動播放淡出前先柔和淡掉 */
+.rh-stage:not([data-hold]) .rh-ephemeral {
+  animation-name: rh-fade-out;
+  animation-duration: .55s;
+  animation-delay: 2.85s;
+  animation-fill-mode: forwards;
+}
+.rh-stage:not([data-hold]) .rh-heading-inner.rh-ephemeral {
+  animation: rh-title-pop .4s steps(5) .4s backwards, rh-fade-out .55s ease-out 2.85s forwards;
+}
+.rh-stage:not([data-hold]) .rh-toast-bubble-prof {
+  animation: rh-pop .32s steps(4) .45s backwards, rh-fade-out .55s ease-out 2.75s forwards;
+}
+.rh-stage:not([data-hold]) .rh-toast-bubble-rock {
+  animation: rh-pop .32s steps(4) .15s backwards, rh-fade-out .55s ease-out 2.6s forwards;
+}
+
+/* ── 標題（clear / toast） ── */
+.rh-heading {
+  position: absolute;
+  top: 7cqh;
+  left: 5cqw;
+  right: 5cqw;
+  z-index: 5;
+  text-align: center;
+}
+.rh-heading-inner { animation: rh-pop .42s steps(5) both; }
+.rh-heading p {
+  display: inline-block;
+  margin: 0 0 .8cqh;
+  padding: .4cqh 1.4cqw;
+  background: #2b1824cc;
+  border: .3cqw solid #ffd76a;
+  color: #ffeab8;
+  font-size: 2.3cqw;
+  letter-spacing: .16em;
+}
+.rh-heading h1 {
+  margin: 0;
+  color: #ffe082;
+  font-size: 6.2cqw;
+  line-height: 1.08;
+  letter-spacing: .08em;
+  text-shadow:
+    -.24cqw 0 #261420, .24cqw 0 #261420,
+    0 -.24cqw #261420, 0 .24cqw #261420,
+    0 .6cqw #5c2234;
+}
+
+/* ── 角色：老胡、小岩石、五組吉祥物 ── */
+.rh-professor {
+  position: absolute;
+  z-index: 3;
+  line-height: 0;
+}
+.rh-professor .geologist,
+.rh-professor .geologist svg,
+.rh-professor > svg { height: 100%; width: auto; }
+
+/* 1. 營地 CLEAR：老胡站在營火旁歡呼 */
+.rh-stage[data-scene="clear"] .rh-professor { left: 53cqw; bottom: 16cqh; height: 24cqh; }
+/* 2. 走回小屋：老胡背背包（含小岩石探頭）在前面帶隊往右走 */
+.rh-stage[data-scene="march"] .rh-professor {
+  left: 54cqw;
+  bottom: 11cqh;
+  height: 29cqh;
+  animation: rh-march-lead 3s steps(20) both;
+}
+
+.rh-companions {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+.rh-companions > div { position: relative; width: 6.4cqw; }
+.rh-companions > div > svg { width: 100%; height: auto; }
+
+.rh-stage[data-scene="clear"] .rh-companions { left: 26cqw; right: 26cqw; bottom: 2cqh; }
+.rh-stage[data-scene="clear"] .rh-companions > div { animation: rh-hop .7s steps(3) infinite; }
+
+.rh-stage[data-scene="march"] .rh-companions {
+  left: 11cqw;
+  right: 47cqw;
+  bottom: 12cqh;
+  animation: rh-march-team 3s steps(20) both;
+}
+.rh-stage[data-scene="march"] .rh-companions > div { animation: rh-hop .42s steps(3) infinite; }
+
+/* 第 3 幕：STAGE 2 標牌疊在紅金招牌頂端兩塊積雪之間 */
+.rh-stage[data-scene="toast"] .rh-heading { top: 1.4cqh; }
+.rh-stage[data-scene="toast"] .rh-heading p {
+  margin: 0;
+  padding: .25cqh 1.1cqw;
+  font-size: 1.6cqw;
+}
+
+/* 換裝與舉杯的金色像素閃光 */
+.rh-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.rh-sparkles i {
+  position: absolute;
+  width: 1.4cqw;
+  height: 1.4cqw;
+  background: #fff4b8;
+  clip-path: polygon(42% 0, 58% 0, 58% 42%, 100% 42%, 100% 58%, 58% 58%, 58% 100%, 42% 100%, 42% 58%, 0 58%, 0 42%, 42% 42%);
+  animation: rh-sparkle .8s steps(3) infinite;
+}
+.rh-sparkles i:nth-child(1) { left: 16cqw; bottom: 42cqh; }
+.rh-sparkles i:nth-child(2) { left: 27cqw; bottom: 28cqh; animation-delay: .2s; }
+.rh-sparkles i:nth-child(3) { left: 50cqw; bottom: 25cqh; animation-delay: .35s; }
+.rh-sparkles i:nth-child(4) { left: 64cqw; bottom: 28cqh; animation-delay: .5s; }
+.rh-sparkles i:nth-child(5) { left: 76cqw; bottom: 24cqh; animation-delay: .15s; }
+
+/* 角色台詞泡泡 */
+.rh-bubble {
+  position: absolute;
+  bottom: calc(100% + 2.2cqh);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: .9cqh 1.2cqw;
+  background: #fff6de;
+  color: #2d1b28;
+  border: .28cqw solid #331a29;
+  box-shadow: 0 .38cqh #a86c48;
+  font-size: 1.9cqw;
+  line-height: 1.25;
+  white-space: nowrap;
+  z-index: 6;
+  animation: rh-pop .32s steps(4) both;
+}
+.rh-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -.75cqw;
+  width: 1cqw;
+  height: 1cqw;
+  background: #fff6de;
+  border: solid #331a29;
+  border-width: 0 .28cqw .28cqw 0;
+  transform: translateX(-50%) rotate(45deg);
+}
+/* 第 3 幕的老胡「乾杯！」與小岩石「換好聖誕裝囉！」泡泡（寫在 .rh-bubble 之後以覆寫位置與延遲） */
+.rh-toast-bubble-prof {
+  left: 19.8cqw;
+  bottom: 42cqh;
+  animation-delay: .45s;
+}
+.rh-toast-bubble-rock {
+  left: 36.2cqw;
+  bottom: 29.5cqh;
+  font-size: 1.65cqw;
+  animation-delay: .15s;
+}
+.rh-toast-bubble-rock::after { left: 22%; }
+
+/* ── 預覽控制列 ── */
+.rh-controls {
+  width: min(100%, 1180px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.rh-controls button {
+  padding: 5px 10px;
+  min-height: 34px;
+  font-size: 14px;
+  background: #382940;
+  color: #fff0cc;
+  border: 1px solid #bd8f59;
+}
+.rh-controls button.active {
+  background: #ffd45a;
+  color: #1e1320;
+  border-color: #fff2c2;
+}
+.rh-controls button:disabled { opacity: .5; }
+.rh-status { font-size: 14px; color: #ffe09c; }
+.rh-divider { width: 1px; height: 22px; background: #bd8f5966; margin-inline: 2px; }
+
+@keyframes rh-glow { 50% { opacity: .68; transform: scale(.96); } }
+@keyframes rh-spark { 0% { opacity: 0; translate: 0 0; } 25% { opacity: 1; } 100% { opacity: 0; translate: 1cqw -12cqh; } }
+@keyframes rh-smoke { 0% { opacity: 0; translate: 0 0; } 20% { opacity: .55; } 100% { opacity: 0; translate: 1.4cqw -11cqh; } }
+@keyframes rh-snow {
+  0% { opacity: 0; transform: translate(10px, -28px); }
+  12%, 86% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-22px, 118px); }
+}
+@keyframes rh-cut { from { opacity: .25; filter: brightness(1.4); } to { opacity: 1; filter: none; } }
+@keyframes rh-pop { from { opacity: 0; transform: translateX(-50%) scale(.75); } to { opacity: 1; transform: translateX(-50%) scale(1); } }
+.rh-heading-inner { animation-name: rh-title-pop; }
+@keyframes rh-title-pop { from { opacity: 0; transform: translateY(-2cqh) scale(.92); } to { opacity: 1; transform: none; } }
+@keyframes rh-title-fade { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@keyframes rh-fade-out { to { opacity: 0; } }
+@keyframes rh-swap { 0% { opacity: 0; transform: scale(.65, 1.25); } 60% { opacity: 1; transform: scale(1.08, .92); } 100% { transform: none; } }
+@keyframes rh-hop { 50% { transform: translateY(-1.8cqh); } }
+@keyframes rh-svg-rock-hop { 0% { opacity: 0; transform: translate(-26px, -22px); } 70% { opacity: 1; transform: none; } 85% { transform: translateY(-5px); } 100% { transform: none; } }
+@keyframes rh-svg-idle { 50% { transform: translateY(-2.5px); } }
+@keyframes rh-scatter {
+  0% { transform: translate(var(--dx), var(--dy)); }
+  50% { transform: translate(calc(var(--dx) * .5), calc(var(--dy) * .5 - 26px)); }
+  88% { transform: translate(0, -3px); }
+  100% { transform: none; }
+}
+@keyframes rh-march-lead { from { transform: translateX(-18cqw); } to { transform: translateX(8cqw); } }
+@keyframes rh-march-team { from { transform: translateX(-16cqw); } to { transform: translateX(8cqw); } }
+@keyframes rh-toast-bob { 50% { transform: translateY(-2px); } }
+@keyframes rh-sparkle { 0%, 100% { opacity: 0; transform: scale(.5); } 50% { opacity: 1; transform: scale(1.1); } }
+
+.rh-stage[data-reduce="true"] *,
+:root[data-motion="reduce"] .rh-stage * { animation: none !important; transition: none !important; }
+:root[data-motion="reduce"] :is(.rh-handoff-layer, .rh-projection) { transition: none !important; }

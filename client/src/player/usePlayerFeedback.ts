@@ -55,7 +55,7 @@ export function usePlayerFeedback(
       playerFeedback("submit");
     } else if (view.phase === "locked" && old.phase === "question" && sameRound) {
       if (view.mode !== "quiz" || groupShown) playerFeedback("timeUp");
-    } else if (view.phase === "final" && view.finalRevealed >= view.standings.length) {
+    } else if (view.phase === "final" && view.finalKind === "overall" && view.finalRevealed >= view.standings.length) {
       const justRevealed = old.phase !== "final" || old.finalRevealed < old.standings.length;
       if (justRevealed && view.standings.find(standing => standing.group === group)?.rank === 1) playerFeedback("champion");
     } else if (view.phase === "leaderboard" && (old.phase !== "leaderboard" || !sameRound)) {

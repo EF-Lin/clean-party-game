@@ -15,7 +15,7 @@
 - **geology（地質探勘，預設）**：深成岩配色、岩層背景、老胡戴黃色安全帽。
 - **christmas（酒精知識王）**：酒紅＋墨綠的聖誕配色、投影大廳的聖誕插畫與針織紋、老胡戴聖誕帽。
 
-正式遊戲時主題會跟著階段自動換：酒精知識王用聖誕，中場休息之後（地質探勘、總結算、片尾）用地質。
+正式遊戲時主題會跟著階段自動換：酒精知識王（含它的大廳）與整場總結算的名次表（及手機掌機結算）用聖誕，其他（地質探勘、探勘結算、中場休息、片尾）用地質。
 想強制看另一套：網址後面加 `?theme=christmas` 或 `?theme=geology`（三個畫面都可以），樣式預覽頁上方也有切換按鈕。
 
 | 我想改 | 檔案 |
@@ -34,13 +34,17 @@
 | 知識王大廳（聖誕研究室） | `../screen/StudyRoom.tsx` | `../styleguide/study.css` | `?preview=study` |
 | 新主題的主題卡（沿用拉霸機外框） | `../screen/TopicCard.tsx` | `../styleguide/topicCard.css` | `?preview=topic-card` |
 | 抽組：拉霸機 | `../screen/SlotMachine.tsx` | `../styleguide/slots.css` | `?preview=slots` |
-| 抽代表：水晶球 | `../screen/CrystalDraw.tsx` | `../styleguide/crystal.css` | `?preview=crystal` |
+| 抽代表：雪克杯吧台 | `../screen/CrystalDraw.tsx` | `../styleguide/crystal.css` | `?preview=crystal` |
 | 出題與倒數：復古電視 | `../screen/QuizTelevision.tsx` | `../styleguide/tvQuestion.css` | `?preview=tv-question` |
 | 顯示答案、對錯印章 | `../screen/QuizAnswer.tsx` | `../styleguide/quizReveal.css` | 電視出題預覽裡 |
 | 排行榜：復古街機 | `../screen/ArcadeBoard.tsx` | `../styleguide/arcadeStandings.css` | `?preview=arcade-standings` |
+| 整場總結算：兩關合計（街機機台 × 地質探勘風格） | `../screen/GrandFinale.tsx` | `../styleguide/grandFinale.css` | `?preview=grand-finale` |
+| 整場總結算：手機掌機版 | `../player/FinaleHandheld.tsx` | `../styleguide/grandFinale.css` | 同上 |
+| 開場大廳：清晨探勘營地 | `../screen/MorningCamp.tsx` | `../styleguide/morningCamp.css` | `?preview=morning-camp` |
 | 換畫面的針織緞帶 | `../screen/StageTransition.tsx` | `../screen/quizProjection.css` | |
 | 知識王投影在大螢幕（1920 寬）的放大比例 | | `../screen/quizProjection.css` | |
-| 銜接動畫（老胡背背包出發） | `../screen/Handoff.tsx` | `../styleguide/handoff.css` | `?preview=handoff` |
+| 銜接動畫（反向版：中場營地 → 知識王大廳） | `../screen/ReturnHandoff.tsx` | `../styleguide/returnHandoff.css` | `?preview=return-handoff` |
+| 銜接動畫（舊版：知識王 → 探勘，順序對調後先停用） | `../screen/Handoff.tsx` | `../styleguide/handoff.css` | `?preview=handoff` |
 | 中場休息：夜晚探勘營地 | `../screen/BreakCamp.tsx` | `../screen/breakCamp.css` | `?preview=screen` 選「中場」 |
 | 野外筆記本排名（營地右邊） | `../components/FieldNotebook.tsx` | `../components/fieldNotebook.css` | 同上 |
 | 玩家手機的掌機外框 | `../player/HandheldScene.tsx` | `../styleguide/handheld.css` | `?preview=handheld` |
@@ -70,7 +74,7 @@
 | 老胡的台詞、構造的名稱 | `../content/geologist.json` | 一行一句 |
 | 投影上的老胡、地層柱、「地殼抬升！」（只在地質主題出現） | `../geologist/GeoLayer.tsx`、`themes.css` 的「GeoLayer」段落 | 預覽：<http://localhost:5173/styleguide?preview=screen> |
 | 投影的頭燈電量、野帳本、標本箱、HP 條（只在地質主題） | `themes.css` 的「地質主題：投影畫面的 RPG 外觀」 | 用 `:root[data-theme="geology"]` 開頭 |
-| 關卡開場卡、岩層轉場、野外營地、標本箱寶箱、海灘球徽章、片尾（只在地質主題） | `../geologist/GeoLayer.tsx`、`themes.css` 的「第 4 階段補完」段落 | 預覽頁右上角的「片尾1～3」可以直接看片尾 |
+| 關卡開場卡、岩層轉場、野外營地、標本箱寶箱、海灘球徽章、片尾（只在地質主題） | `../geologist/GeoLayer.tsx`、`themes.css` 的「第 4 階段補完」段落 | 預覽頁底部控制列的「片尾」下拉選單可以直接看片尾 |
 | 片尾工作人員名單、片尾各段文字（含退休台詞） | `../content/credits.local.json`（從 `credits.json` 複製，不會上傳） | 格式見下面「片尾名單」；預設內容在 `../content/credits.json` |
 | 手機的老胡、稱號、傾斜儀、裝備欄（只在地質主題） | `../geologist/PlayerGeo.tsx`、`themes.css` 的「手機」段落 | 預覽：<http://localhost:5173/styleguide?preview=player> |
 | 對話框、赤平投影載入動畫的外觀 | `components.css` | 「對話框」「赤平投影」段落 |

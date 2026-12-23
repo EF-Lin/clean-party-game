@@ -33,7 +33,7 @@ export const SCORING = {
   perfectRadius: 0.01,
 };
 
-/** 地質知識王（第一階段） */
+/** 酒精知識王（第二階段） */
 export const QUIZ = {
   /** 答對得分（答錯、放棄 0 分） */
   correctScore: 3000,

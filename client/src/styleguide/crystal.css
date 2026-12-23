@@ -1,134 +1,538 @@
+/* ───── 酒精知識王抽代表：復古聖誕小酒館吧台（CrystalDraw.tsx）─────
+ * 以 1280×720（16:9）為基準，舞台本身是 size container，所有位置與字級用 cqw/cqh 等比縮放。
+ * 吧台桌面在 480×270 SVG 的 y = 176（畫面由上往下 65.2%），老胡在吧台後、高腳杯與小岩石在吧台上、名牌在吧台正面。 */
+
 .crystal-preview {
-  min-height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  justify-items: center;
-  padding: 16px 14px 22px;
-  gap: 14px;
-  background: #10152e;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(ellipse at 50% 42%, #241936 0%, #11162b 72%);
   color: #fff0cb;
   --color-ink: #171326;
   --color-paper: #fff5d9;
   --color-signal: #ffd45a;
 }
-.crystal-preview nav { width: min(100%, 1000px); }
-.crystal-preview a { color: #ffe3a0; }
+
 .crystal-stage {
-  width: min(100%, 1000px);
-  align-self: center;
-  overflow: hidden;
-  text-align: center;
-  border: 4px solid #643149;
-  padding: clamp(15px, 3vw, 36px) 8px 20px;
-  background:
-    linear-gradient(0deg,#28182f 0 15%,transparent 15%),
-    linear-gradient(90deg,#74263e 0 5%,#a0394d 5% 8%,transparent 8% 92%,#a0394d 92% 95%,#74263e 95%),
-    radial-gradient(ellipse at 50% 64%,#334874,#171c38 69%);
-  box-shadow: inset 0 0 0 3px #ce8d51, 0 6px #0a0e20;
-}
-.crystal-stage h1 { margin: 0; color: #ffe188; font-size: clamp(27px, 5.5vw, 64px); text-shadow: 0 4px #793149; }
-.crystal-stage header p { font-size: clamp(17px, 3vw, 33px); margin: 9px 0 5px; }
-.crystal-table, .crystal-lineup {
   position: relative;
-  width: min(100%, 735px);
-  height: clamp(230px, 42vw, 404px);
-  margin: auto;
+  isolation: isolate;
+  container-type: size;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  box-shadow: 0 0.6cqh #0c1022;
+  background: #1b0d18;
+  color: #fff5d9;
+}
+/* 復古酒紅與金色內框：疊在背景與吧台 SVG 之上，呼應拉霸機與排行榜 */
+.crystal-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  border: 0.42cqw solid #2e192d;
+  box-shadow:
+    inset 0 0 0 0.24cqw #d69a5f,
+    inset 0 0 0 0.54cqw #9d463e,
+    inset 0 0 0 0.72cqw #2e192d;
+}
+
+.crystal-stage svg {
+  display: block;
+  shape-rendering: crispEdges;
+}
+
+/* ── 背景與前景吧台（480×270 像素 SVG） ── */
+.bar-bg,
+.bar-counter {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+.bar-bg { z-index: 0; }
+.bar-counter { z-index: 3; }
+
+.bar-bulb { animation: bar-bulb 1.6s steps(2) infinite; }
+.bar-bulb-even { animation-delay: 0.8s; }
+.bar-flame {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: bar-flame 0.9s steps(3) infinite;
+}
+
+/* ── 頂部標題與組別徽章 ── */
+.bar-header {
+  position: relative;
+  z-index: 6;
+  display: grid;
+  justify-items: center;
+  gap: 0.8cqh;
+  padding-top: 5.8cqh;
+  text-align: center;
+}
+.bar-header h1 {
+  margin: 0;
+  color: #ffdc78;
+  font-size: 7cqh;
+  line-height: 1.04;
+  letter-spacing: 0.1em;
+  text-shadow:
+    -0.2cqw 0 #2a1220, 0.2cqw 0 #2a1220,
+    0 -0.2cqw #2a1220, 0 0.2cqw #2a1220,
+    0 0.55cqh #4a1c30;
+}
+.bar-group-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7cqw;
+  margin: 0;
+  padding: 0.55cqh 1.8cqw;
+  background: #170d1ae6;
+  border: 0.26cqw solid var(--team);
+  box-shadow: 0 0.35cqh #0c0712, 0 0 1.4cqw color-mix(in srgb, var(--team) 42%, transparent);
+  font-size: 3.1cqh;
+  line-height: 1.1;
+  color: #fff6e0;
+  letter-spacing: 0.08em;
+}
+.bar-group-pill i {
+  width: 1.1cqw;
+  aspect-ratio: 1;
+  background: var(--team);
+  box-shadow: 0 0 0 0.16cqw #170d1a;
+}
+
+/* ── 單組抽籤舞台 ── */
+.bar-scene {
+  position: absolute;
+  inset: 0;
+}
+
+/* 老胡：站在吧台後方（z-index: 2，下半身自然被 BarCounter 遮住） */
+.bar-prof {
+  position: absolute;
+  z-index: 2;
+  left: 31.5cqw;
+  bottom: 31.8cqh;
+  width: 16.5cqw;
+  transform: translateX(-50%);
+  transition: left 0.28s steps(5);
+}
+.bar-prof > svg {
+  width: 100%;
+  height: auto;
+}
+.crystal-stage[data-phase="shake"] .bar-prof {
+  left: 31cqw;
+}
+.crystal-stage[data-phase="shake"] .bar-prof[data-step="1"] > svg {
+  transform: translateY(-1cqh);
+}
+.crystal-stage[data-phase="pour"] .bar-prof {
+  left: 34.5cqw;
+}
+.crystal-stage:is([data-phase="reveal"], [data-phase="landed"]) .bar-prof {
+  left: 31.5cqw;
+}
+.crystal-stage:is([data-phase="reveal"], [data-phase="landed"]) .bar-prof > svg {
+  animation: bar-prof-cheer 0.56s steps(2) infinite;
+}
+
+/* 雪克杯（獨立層級 z-index: 5，以自身中心為座標原點定位，避免倒酒時壓在酒液下或碰到杯口） */
+.bar-shaker {
+  position: absolute;
+  z-index: 5;
+  left: 40.5cqw;
+  bottom: 44cqh;
+  width: 5.4cqw;
+  transform-origin: center center;
+  transform: translate(-50%, 50%) rotate(-12deg);
+  transition: transform 0.22s steps(4), left 0.22s steps(4), bottom 0.22s steps(4);
+  pointer-events: none;
+}
+.bar-shaker > svg {
+  width: 100%;
+  height: auto;
+}
+.crystal-stage[data-phase="shake"] .bar-shaker {
+  transition: none;
+  left: 39.8cqw;
+  bottom: 52cqh;
+  transform: translate(-50%, 50%) rotate(-28deg);
+}
+.crystal-stage[data-phase="shake"] .bar-shaker[data-step="1"] {
+  left: 40.2cqw;
+  bottom: 46.5cqh;
+  transform: translate(-50%, 50%) rotate(18deg);
+}
+/* 倒酒：雪克杯高舉傾斜 128 度，杯口位於 (46.8cqw, 62.6cqh)，高出高腳杯緣（51.8cqh） */
+.crystal-stage[data-phase="pour"] .bar-shaker {
+  left: 44.3cqw;
+  bottom: 66cqh;
+  transform: translate(-50%, 50%) rotate(128deg);
+}
+
+/* 搖晃速度線 */
+.bar-shaker-lines i {
+  position: absolute;
+  left: -1.4cqw;
+  top: -0.8cqw;
+  width: 0.45cqw;
+  height: 2.2cqh;
+  background: #fff4d2;
+  transform: rotate(-28deg);
+}
+.bar-shaker-lines i:last-child {
+  left: auto;
+  right: -1.4cqw;
+  top: 2cqh;
+  transform: rotate(24deg);
+}
+
+/* 倒酒酒液弧線（頂端藏入傾斜雪克杯口內，底端落進中央 50cqw 高腳杯腹） */
+.bar-stream {
+  position: absolute;
+  z-index: 4;
+  left: 49.55cqw;
+  bottom: 44.5cqh;
+  width: 0.9cqw;
+  height: 19.2cqh;
+  transform: rotate(-18deg);
+  transform-origin: bottom center;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    180deg,
+    var(--team) 0 1.2cqh,
+    color-mix(in srgb, var(--team) 60%, #ffffff) 1.2cqh 1.8cqh
+  );
+  box-shadow: 0 0 0.9cqw color-mix(in srgb, var(--team) 80%, #fff);
+  animation: bar-stream 0.22s linear infinite;
+}
+
+/* 中央高腳杯區 */
+.bar-center {
+  position: absolute;
+  z-index: 4;
+  left: 50cqw;
+  bottom: 30.8cqh;
+  width: 24cqw;
+  height: 44cqh;
+  transform: translateX(-50%);
   display: grid;
   justify-items: center;
   align-items: end;
 }
-.crystal-stage svg { shape-rendering: crispEdges; }
-.crystal-orb { width: clamp(153px, 34vw, 313px); margin-bottom: 15px; }
-.crystal-glass {
+
+.bar-glass {
   position: relative;
-  isolation: isolate;
+  z-index: 2;
+  width: 11.5cqw;
+  filter: drop-shadow(0 0.4cqh 0 #1b0d08);
+}
+.bar-glass[data-filled="true"] {
+  filter:
+    drop-shadow(0 0.4cqh 0 #1b0d08)
+    drop-shadow(0 0 1.4cqw color-mix(in srgb, var(--team) 70%, #fff));
+}
+.bar-glass svg {
+  width: 100%;
+  height: auto;
+}
+.bar-liquid {
+  transform: translateY(15px);
+}
+.bar-glass[data-pouring="true"] .bar-liquid {
+  animation: bar-fill 0.72s steps(12) forwards;
+}
+.bar-glass[data-filled="true"] .bar-liquid {
+  transform: translateY(0);
+}
+
+/* 揭曉時的柔和聚光燈、上升氣泡與金色星芒 */
+.bar-spotlight {
+  position: absolute;
+  bottom: 4cqh;
+  width: 24cqw;
+  height: 52cqh;
+  background: linear-gradient(
+    0deg,
+    color-mix(in srgb, var(--team) 36%, transparent) 0%,
+    rgb(255 224 128 / 0.16) 55%,
+    transparent 100%
+  );
+  clip-path: polygon(22% 0, 78% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  z-index: 0;
+  animation: bar-fade-in 0.3s steps(4) both;
+}
+
+.bar-bubbles {
+  position: absolute;
+  inset: 0;
+  bottom: 18cqh;
+  pointer-events: none;
+  z-index: 1;
+}
+.bar-bubbles i {
+  position: absolute;
+  bottom: 0;
+  width: calc(var(--s, 1) * 0.65cqw);
   aspect-ratio: 1;
+  background: color-mix(in srgb, var(--team) 50%, #ffffff);
+  box-shadow: 0 0 0.45cqw color-mix(in srgb, var(--team) 75%, #fff);
+  opacity: 0;
+  animation: bar-bubble 1.25s steps(8) infinite;
+}
+
+.bar-sparkles {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.bar-sparkles i {
+  position: absolute;
+  width: 1.5cqw;
+  aspect-ratio: 1;
+  background: #fff4b8;
+  clip-path: polygon(42% 0, 58% 0, 58% 42%, 100% 42%, 100% 58%, 58% 58%, 58% 100%, 42% 100%, 42% 58%, 0 58%, 0 42%, 42% 42%);
+  animation: bar-sparkle 0.9s steps(3) infinite;
+}
+.bar-sparkles i:nth-child(1) { left: 10%; bottom: 26cqh; }
+.bar-sparkles i:nth-child(2) { right: 8%; bottom: 28cqh; animation-delay: 0.25s; }
+.bar-sparkles i:nth-child(3) { left: 18%; bottom: 13cqh; animation-delay: 0.5s; width: 1.1cqw; }
+.bar-sparkles i:nth-child(4) { right: 16%; bottom: 15cqh; animation-delay: 0.7s; width: 1.2cqw; }
+
+/* 中選者吉祥物：從高腳杯口上方冒泡彈出 */
+.bar-winner-mascot {
+  position: absolute;
+  z-index: 3;
+  bottom: 20.5cqh;
+  width: 11.2cqw;
+  filter: drop-shadow(0 0.45cqh 0 #1b0d14);
+}
+.bar-winner-mascot svg {
+  width: 100%;
+  height: auto;
+  max-height: 22cqh;
+}
+.crystal-stage[data-phase="reveal"] .bar-winner-mascot {
+  animation: bar-winner-pop 0.52s steps(6) both;
+}
+.crystal-stage[data-phase="landed"] .bar-winner-mascot {
+  animation: bar-winner-float 1.4s steps(3) infinite;
+}
+
+/* 右側吧台上的小岩石 */
+.bar-rock {
+  position: absolute;
+  z-index: 4;
+  left: 69cqw;
+  bottom: 31.8cqh;
+  width: 9.2cqw;
+  transform: translateX(-50%);
+}
+.bar-rock svg {
+  width: 100%;
+  height: auto;
+}
+.crystal-stage:is([data-phase="reveal"], [data-phase="landed"]) .bar-rock svg {
+  animation: bar-rock-cheer 0.6s steps(2) infinite;
+}
+
+/* ── 吧台正面中央的名牌／輪轉框 ── */
+.bar-front-slot {
+  position: absolute;
+  z-index: 6;
+  left: 50cqw;
+  top: 72.5cqh;
+  bottom: 3.5cqh;
+  transform: translateX(-50%);
   display: grid;
   place-items: center;
-  overflow: hidden;
-  background: #a3ccf4;
-  clip-path: polygon(31% 0,69% 0,69% 4%,79% 4%,79% 10%,87% 10%,87% 17%,94% 17%,94% 28%,100% 28%,100% 72%,94% 72%,94% 83%,87% 83%,87% 90%,79% 90%,79% 96%,69% 96%,69% 100%,31% 100%,31% 96%,21% 96%,21% 90%,13% 90%,13% 83%,6% 83%,6% 72%,0 72%,0 28%,6% 28%,6% 17%,13% 17%,13% 10%,21% 10%,21% 4%,31% 4%);
+  width: 82cqw;
 }
-.crystal-glass::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 5px;
-  clip-path: inherit;
-  background: radial-gradient(ellipse at 43% 35%, #3a5c90 10%,#283e68 61%,#151f40 92%);
-  box-shadow: inset 0 0 0 4px #658dcc;
-}
-.crystal-base {
-  width: 82%;
-  height: clamp(20px, 5vw, 47px);
-  margin: -6px auto 0;
-  border: 4px solid #241524;
-  background: linear-gradient(#ffd87a 0 20%,#a04b38 20% 65%,#733045 65%);
-  box-shadow: 0 6px #0d1022;
-}
-.crystal-shine {
-  position: absolute;
-  top: 18%;
-  left: 16%;
-  width: 17%;
-  height: 13%;
-  background: #d9edff;
-  clip-path: polygon(0 72%,23% 72%,23% 45%,50% 45%,50% 24%,75% 24%,75% 0,100% 0,100% 48%,75% 48%,75% 71%,50% 71%,50% 100%,0 100%);
-}
-.crystal-question { font-size: clamp(43px, 9vw, 96px); color: #b8daff; }
-.crystal-candidate {
-  z-index: 1;
-  font-size: clamp(18px, 4vw, 42px);
-  color: #fff0cc;
-  text-shadow: 0 2px #182844;
-}
-.crystal-flakes { position: absolute; inset: 0; display: none; }
-.crystal-preview:is([data-phase="snow"],[data-phase="glow"]) .crystal-flakes { display: block; }
-.crystal-flakes b {
-  position: absolute;
-  width: clamp(3px, .6vw, 7px);
-  aspect-ratio: 1;
-  background: #d9ecff;
-  animation: crystal-snow .91s steps(9) infinite;
-}
-.crystal-flakes b:nth-child(even) { background: #85b4fa; }
-.crystal-silhouette { width: 47%; height: auto; filter: brightness(0) saturate(100%); opacity: .77; }
-.crystal-preview[data-phase="glow"] .crystal-glass { background: #a5c7ff; animation: crystal-glow .27s steps(2) 3 alternate; }
-.crystal-preview[data-phase="glow"] .crystal-glass::before { background: radial-gradient(#dcecff,#789cdd 76%,#4e75b2); }
-.crystal-preview[data-phase="wake"] .crystal-glass { animation: crystal-glow .42s steps(4); }
-.crystal-host, .crystal-winner { position: absolute; bottom: 1%; z-index: 1; }
-.crystal-host { left: 10%; }
-.crystal-host svg { width: clamp(44px, 12vw, 124px); height: auto; }
-.crystal-winner { right: 5%; display: grid; justify-items: center; }
-.crystal-winner svg, .crystal-lineup svg { width: clamp(53px, 13vw, 140px); height: auto; max-height: 150px; }
-.crystal-preview[data-phase="jump"] .crystal-winner { animation: crystal-jump .68s steps(7) both; }
-.crystal-name {
+
+.bar-plate {
   display: grid;
-  background: #fff0cb;
-  color: #30213a;
-  border: 3px solid #27162d;
-  box-shadow: 0 0 0 2px #d79956;
-  padding: 3px 7px;
-  font-size: clamp(14px, 2.9vw, 31px);
+  justify-items: center;
+  gap: 0.25cqh;
+  min-width: 24cqw;
+  max-width: 100%;
+  padding: 1.1cqh 2.8cqw 1.3cqh;
+  background: #fff5dc;
+  color: #241424;
+  border: 0.34cqw solid #241424;
+  box-shadow:
+    inset 0 0.7cqh 0 0 var(--team),
+    0 0 0 0.26cqw #e0a958,
+    0 0.6cqh #160a08;
+  text-align: center;
+}
+.bar-plate small {
+  font-size: 2.3cqh;
+  color: #6b3b2e;
+  letter-spacing: 0.08em;
+}
+.bar-plate strong {
+  font-size: 6.4cqh;
+  line-height: 1.08;
+  font-weight: normal;
   white-space: nowrap;
 }
-.crystal-name small { font-size: .61em; }
-.crystal-lineup { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; height: clamp(220px, 38vw, 352px); }
-.crystal-lineup > div { display: grid; justify-items: center; animation: crystal-arrive .72s steps(7) var(--entrance) both; }
-.crystal-preview[data-reduce="true"] .crystal-lineup > div { animation: none; }
-.crystal-controls { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.crystal-controls button { padding: 8px 14px; border: 1px solid #bd8f59; background: #382940; color: #fff0cb; }
-.crystal-controls button:disabled { opacity: .55; }
-@keyframes crystal-snow { from { transform: translate(-30px,-30px); opacity: .22; } 28% { opacity: 1; } to { transform: translate(30px,25px); opacity: 0; } }
-@keyframes crystal-glow { 50% { transform: translateX(2px); background: #cadcff; } }
-@keyframes crystal-jump {
-  from { transform: translate(-85%, -60%) scale(.55); opacity: 0; }
-  40% { transform: translate(-30%, -36%) scale(.9); opacity: 1; }
-  to { transform: none; opacity: 1; }
+
+.bar-plate-idle {
+  background: #2b1824;
+  color: #d9c4a3;
+  box-shadow:
+    inset 0 0.55cqh 0 0 var(--team),
+    0 0 0 0.22cqw #a87b48,
+    0 0.55cqh #160a08;
 }
-@keyframes crystal-arrive { from { transform: translateY(60px); opacity: 0; } 55% { transform: translateY(-13px); opacity: 1; } to { transform: none; } }
-@media (max-width: 540px) {
-  .crystal-orb { margin-bottom: 34px; }
-  .crystal-host { left: 1%; bottom: 0; }
-  .crystal-winner { right: 1%; bottom: 0; }
+.bar-plate-idle small { color: #e8cfa0; }
+
+.bar-plate-roll strong {
+  font-size: 5.8cqh;
+  animation: bar-name-tick 0.09s steps(2);
+}
+
+.bar-plate-pour {
+  background: #24152b;
+  color: #ffdf78;
+  box-shadow:
+    inset 0 0.7cqh 0 0 var(--team),
+    0 0 0 0.26cqw #ffdf78,
+    0 0 1.8cqw color-mix(in srgb, var(--team) 65%, transparent),
+    0 0.6cqh #160a08;
+  animation: bar-pulse 0.32s steps(2) infinite alternate;
+}
+.bar-plate-pour small { color: #ffe7b8; }
+.bar-plate-pour strong { letter-spacing: 0.24em; }
+
+.bar-plate-winner {
+  min-width: 28cqw;
+  padding: 1.2cqh 3.6cqw 1.4cqh;
+  box-shadow:
+    inset 0 0.85cqh 0 0 var(--team),
+    0 0 0 0.3cqw #ffdf78,
+    0 0 2.2cqw color-mix(in srgb, var(--team) 65%, #ffdf78),
+    0 0.65cqh #160a08;
+}
+.crystal-stage[data-phase="reveal"] .bar-plate-winner {
+  animation: bar-plate-pop 0.42s steps(5) both;
+}
+
+/* ── 「本題代表到齊！」（1～5 組排排站，各附一杯組別色小特調） ── */
+.bar-lineup {
+  position: absolute;
+  z-index: 5;
+  left: 10cqw;
+  right: 10cqw;
+  top: 20cqh;
+  bottom: 3.8cqh;
+  display: grid;
+  grid-template-columns: repeat(var(--crystal-teams, 2), minmax(0, 1fr));
+  gap: 1.4cqw;
+  align-items: end;
+}
+.bar-lineup-item {
+  position: relative;
+  height: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto 21.5cqh;
+  justify-items: center;
+  align-items: end;
+  animation: bar-arrive 0.56s steps(6) var(--entrance, 0ms) both;
+}
+.bar-lineup-mascot {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  display: grid;
+  place-items: end center;
+  width: min(14cqw, 78%);
+  max-height: 23cqh;
+  margin-bottom: -3.2cqh;
+  filter: drop-shadow(0 0.4cqh 0 #1b0d14);
+}
+.bar-lineup-mascot svg {
+  width: 100%;
+  height: auto;
+  max-height: 23cqh;
+}
+.bar-mini-glass {
+  position: relative;
+  z-index: 2;
+  width: min(4.8cqw, 34%);
+  margin-bottom: 5.4cqh;
+  filter:
+    drop-shadow(0 0.25cqh 0 #1b0d08)
+    drop-shadow(0 0 0.7cqw color-mix(in srgb, var(--team) 65%, #fff));
+}
+.bar-mini-glass svg {
+  width: 100%;
+  height: auto;
+}
+.bar-plate-sm {
+  align-self: center;
+  min-width: 0;
+  width: min(100%, 22cqw);
+  padding: 0.9cqh 1.1cqw 1cqh;
+}
+.bar-plate-sm small {
+  font-size: 2cqh;
+}
+.bar-plate-sm strong {
+  font-size: clamp(14px, 4.1cqh, 42px);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ── 關鍵影格 ── */
+@keyframes bar-bulb { 50% { opacity: 0.36; } }
+@keyframes bar-flame { 50% { transform: scale(1.2, 0.75); } }
+@keyframes bar-prof-cheer { 50% { transform: translateY(-1.2cqh); } }
+@keyframes bar-rock-cheer { 50% { transform: translateY(-1.4cqh); } }
+@keyframes bar-stream { to { background-position: 0 3.6cqh; } }
+@keyframes bar-fill { from { transform: translateY(15px); } to { transform: translateY(0); } }
+@keyframes bar-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes bar-bubble {
+  0% { opacity: 0; transform: translateY(0) scale(0.7); }
+  25% { opacity: 0.95; }
+  100% { opacity: 0; transform: translateY(-18cqh) scale(1.1); }
+}
+@keyframes bar-sparkle {
+  0%, 100% { opacity: 0; transform: scale(0.45); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+@keyframes bar-winner-pop {
+  0% { opacity: 0; transform: translateY(14cqh) scale(0.4); }
+  65% { opacity: 1; transform: translateY(-2.4cqh) scale(1.08); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes bar-winner-float { 50% { transform: translateY(-1.2cqh); } }
+@keyframes bar-name-tick { from { transform: scale(1.08); } to { transform: none; } }
+@keyframes bar-pulse { to { transform: scale(1.03); } }
+@keyframes bar-plate-pop {
+  0% { opacity: 0; transform: scale(0.72); }
+  65% { opacity: 1; transform: scale(1.06); }
+  100% { opacity: 1; transform: none; }
+}
+@keyframes bar-arrive {
+  0% { opacity: 0; transform: translateY(6cqh); }
+  65% { opacity: 1; transform: translateY(-1.2cqh); }
+  100% { opacity: 1; transform: none; }
+}
+
+/* ── 減少動態效果 ── */
+.crystal-preview[data-reduce="true"] *,
+:root[data-motion="reduce"] .crystal-stage * {
+  animation: none !important;
+  transition: none !important;
 }

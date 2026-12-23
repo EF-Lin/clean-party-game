@@ -62,7 +62,7 @@ function drawProfessorWithPack() {
   return toSprite(rows.map(row => row.join("")));
 }
 
-const professorWithPack = drawProfessorWithPack();
+export const professorWithPack = drawProfessorWithPack();
 
 export function useHandoff(run: number, skip: boolean) {
   const reduced = motionMode() === "reduce";

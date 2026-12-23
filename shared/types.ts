@@ -16,13 +16,16 @@ export type Phase =
   | "reveal" // 揭曉正解
   | "draw" // 一組一組抽人
   | "leaderboard" // 排行榜
-  | "break" // 中場休息：知識王結束、地質探勘還沒開始（主持人按了才開始；地質探勘大廳也在這個階段，見 exploreLobby）
+  | "break" // 中場休息（主持人按了才繼續；下一個階段的大廳也算在這裡，見 stageLobby）
   | "final"; // 總結算
 
 /**
  * 總結算之後的片尾，每一段都由主持人按「下一步」切換：
  * standings 名次逐一揭曉 → roll 製作名單 → farewell 老胡的退休動畫 → star 專案 QR code
  */
+/** 總結算：explore = 地質探勘結束後的探勘結算（只算探勘的分數、不宣布冠軍）；overall = 整場的總結算 */
+export type FinalKind = "explore" | "overall";
+
 export const FINAL_SCENES = ["standings", "roll", "farewell", "star"] as const;
 export type FinalScene = (typeof FINAL_SCENES)[number];
 
@@ -83,7 +86,7 @@ export type Role = "player" | "screen" | "admin";
  */
 export type QuestionMode = "phone" | "board" | "quiz";
 
-/** 遊戲分兩階段：quiz = 地質知識王（第一階段），explore = 地質探勘（第二階段，猜地點） */
+/** 遊戲分兩階段：explore = 地質探勘（第一階段，猜地點），quiz = 酒精知識王（第二階段） */
 export type Stage = "quiz" | "explore";
 
 /** 地質知識王的題目（完整版，只有伺服器與管理員看得到答案） */
@@ -231,6 +234,14 @@ export interface GroupStanding {
   rank: number;
 }
 
+/** 整場總結算的一列：兩關各自的分數、手動加減分與總分（名次與 standings 同一套） */
+export interface FinaleRow extends GroupStanding {
+  explore: number;
+  quiz: number;
+  /** 手動加減分（可能是負的） */
+  adjust: number;
+}
+
 /** 所有畫面共用的遊戲進度 */
 export interface CommonView {
   /** 伺服器送出這份狀態時的時間，前端用來校正時差 */
@@ -238,13 +249,13 @@ export interface CommonView {
   phase: Phase;
   /** 正在插播的畫面（投影顯示它，底下的遊戲停住）；沒有插播為 null */
   interlude: Interlude | null;
-  /** 中場休息結束、停在地質探勘大廳（phase 仍是 break）；投影和手機顯示大廳 */
-  exploreLobby: boolean;
+  /** 中場休息結束、停在下一個階段（stage）的大廳（phase 仍是 break）；投影和手機顯示大廳 */
+  stageLobby: boolean;
   /** 冰封暫停中：投影和手機蓋上冰封畫面，倒數停住（deadline 為 null），不能作答 */
   frozen: boolean;
   /** 這一題這次開始倒數的時間；手機用它（不是 deadline）辨認同一次作答，冰封、插播後點過的圖釘還在 */
   attempt: number;
-  /** 目前的階段；大廳時是「接下來要開始的階段」 */
+  /** 目前的階段；大廳時是「接下來要開始的階段」，中場營地、總結算與片尾固定是 explore（地質風格） */
   stage: Stage;
   /** 目前這一題的模式 */
   mode: QuestionMode;
@@ -277,6 +288,12 @@ export interface CommonView {
   finalRevealed: number;
   /** 總結算目前在片尾的哪一段；不是總結算時為 "standings" */
   finalScene: FinalScene;
+  /** 總結算的種類；不是總結算時為 "overall" */
+  finalKind: FinalKind;
+  /** 中場休息時，下一關是哪個階段（中場排在同一個階段中間時為 null） */
+  breakNext: Stage | null;
+  /** 整場總結算（finalKind 為 overall）時，各組的兩關分數與加減分，依名次排好（第 1 名在前）；其他時候為 null */
+  finale: FinaleRow[] | null;
 }
 
 /**
@@ -362,8 +379,8 @@ export interface AdminView extends CommonView {
   best: RevealInfo["best"];
   /** 已經在投影公布本題最佳 */
   bestShown: boolean;
-  /** 中場休息中，按「下一步」會先進地質探勘大廳 */
-  exploreLobbyNext: boolean;
+  /** 中場休息中，按「下一步」會先進哪個階段的大廳；直接出題或不在中場為 null */
+  stageLobbyNext: Stage | null;
   /** 知識王目前這題（含答案） */
   quizQuestion: QuizQuestion | null;
   /** 知識王題庫（含答案） */

@@ -1,0 +1,496 @@
+/* 正式投影的外框：置中維持 16:9，螢幕比例不同時用街機夜色補滿 */
+.gf-screen {
+  height: 100%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 42%, #241936 0%, #11162b 72%);
+}
+.gf-screen .gf-stage { width: min(100cqw, calc(100cqh * 16 / 9)); }
+
+/* 總結算（兩關合計）：沿用酒精知識王復古街機機台，融入地質探勘結算元素。以 1280×720 為基準，用 cqw/cqh 等比縮放 */
+.gf-stage {
+  --gf-explore: #c98a3c;
+  --gf-explore-lo: #7a4b19;
+  --gf-quiz: #d9443d;
+  --gf-quiz-lo: #851f24;
+  --gf-adjust: #ffd45a;
+  --gf-gold: #ffdc78;
+  --gf-paper: #fff5d9;
+  --color-ink: #161324;
+  --color-paper: #fff5d9;
+  --color-signal: #ffd45a;
+  --color-signal-lo: #c99a2a;
+  position: relative;
+  container-type: size;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  padding: 2.2cqh 2.8cqw;
+  background: transparent;
+  color: var(--gf-paper);
+}
+
+/* 街機機台外框（以 .gf-stage 提高權重，避免被後載入的 .arcade-cabinet 限寬 1060px 與 padding 蓋掉） */
+.gf-stage .gf-cabinet {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  display: grid;
+  grid-template-rows: 15.2cqh auto minmax(0, 1fr) 12.8cqh;
+  padding: 2.2cqh 2cqw 1.8cqh;
+  border-width: 0.42cqw;
+  box-shadow:
+    inset 0 0 0 0.25cqw #d69a5f,
+    inset 0 0 0 0.58cqw #9d463e,
+    0 0.6cqh #0c1022;
+}
+
+.gf-header {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  min-height: 0;
+}
+.gf-header p {
+  margin: 0 0 0.5cqh;
+  color: #ffe1ad;
+  font-size: 2.35cqh;
+  letter-spacing: 0.1em;
+}
+.gf-header h1 {
+  margin: 0;
+  color: var(--gf-gold);
+  font-size: 7.4cqh;
+  line-height: 1.04;
+  letter-spacing: 0.14em;
+  text-shadow: 0 0.52cqh #3e1d37;
+}
+
+/* 19 顆街機燈泡：沿用 .arcade-lights，改成隨容器等比縮放並微幅交替閃爍 */
+.gf-stage .gf-lights {
+  padding: 1.3cqh 2.4% 1.3cqh;
+  gap: 0.3cqw;
+}
+.gf-stage .gf-lights i {
+  width: 0.85cqw;
+  box-shadow: 0 0 0 0.16cqw #5b243e;
+}
+.gf-stage:not([data-reduce="true"]) .gf-lights i { animation: gf-bulb 1.5s steps(2) infinite; }
+.gf-lights i:nth-child(even) { animation-delay: 0.75s !important; }
+@keyframes gf-bulb { 50% { opacity: 0.42; } }
+
+/* CRT 排行螢幕（與 .arcade-screen 一致） */
+.gf-crt {
+  --gf-cols: 9.8cqw 10.6cqw minmax(0, 1fr) 15.2cqw;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: #151d34;
+  border: 0.25cqw solid #21172b;
+  border-radius: 1.4% / 2.8%;
+  padding: 1cqh 1.4cqw 1.3cqh;
+  box-shadow: inset 0 0 0 0.16cqw #586285;
+}
+
+.gf-headings,
+.gf-row {
+  display: grid;
+  grid-template-columns: var(--gf-cols);
+  gap: 1.1cqw;
+  align-items: center;
+}
+
+.gf-headings {
+  color: #e3d6bb;
+  font-size: 2.25cqh;
+  padding: 0.1cqh 0.6cqw 0.8cqh;
+}
+.gf-headings > span:last-child { text-align: right; }
+
+/* 兩關拆解圖例（置於分數條欄上方，與「累計分數」同一列） */
+.gf-legend {
+  display: flex;
+  justify-content: flex-end;
+  gap: 1.5cqw;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 2.15cqh;
+  color: #efe2c6;
+  white-space: nowrap;
+}
+.gf-legend li { display: inline-flex; align-items: center; gap: 0.45cqw; white-space: nowrap; }
+.gf-legend li::before {
+  content: "";
+  width: 1cqw;
+  aspect-ratio: 1;
+  background: var(--gf-explore);
+  border: 0.16cqw solid #0f1324;
+}
+.gf-legend li[data-part="quiz"]::before { background: var(--gf-quiz); }
+.gf-legend li[data-part="adjust"]::before { background: var(--gf-adjust); }
+
+.gf-rows {
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 0.9cqh;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gf-row {
+  padding: 0 0.8cqw;
+  background: #202946;
+  border: 0.14cqw solid #343f62;
+}
+
+/* 名次欄：左側固定寬度放前三名震源球徽章，#1～#5 垂直對齊 */
+.gf-rank {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55cqw;
+  color: #ffe49a;
+  font-size: 4.5cqh;
+  font-weight: normal;
+  white-space: nowrap;
+}
+.gf-medal-slot {
+  width: 2.7cqw;
+  height: 2.7cqw;
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.gf-medal-slot svg {
+  width: 100%;
+  height: 100%;
+  shape-rendering: crispEdges;
+}
+
+.gf-name {
+  min-width: 0;
+  color: var(--team);
+  font-size: 3.7cqh;
+  line-height: 1.05;
+  white-space: nowrap;
+  text-shadow: 0 0.28cqh #0f1324;
+}
+
+/* 分數條軌道：右側預留 3.4cqw 讓 100% 時尾端吉祥物不撞到分數 */
+.gf-track {
+  position: relative;
+  height: 52%;
+  margin-right: 3.4cqw;
+  min-width: 0;
+  background: #101628;
+  box-shadow: inset 0 0 0 0.16cqw #090d1a;
+}
+
+.gf-bar {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+.gf-bar i {
+  height: 100%;
+  flex: none;
+  box-shadow:
+    inset 0 -0.5cqh #00000045,
+    inset 0 0.35cqh #ffffff2b;
+}
+/* 街機分段刻痕＋兩關辨識色：探勘（暖赭岩層）、知識王（酒紅聖誕斜紋）、加減分（亮金） */
+.gf-bar i[data-part="explore"] {
+  width: var(--explore);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 0.9cqw, #1c162448 0.9cqw 1.12cqw),
+    linear-gradient(180deg, #d89b4a, var(--gf-explore) 58%, var(--gf-explore-lo));
+}
+.gf-bar i[data-part="quiz"] {
+  width: var(--quiz);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 0.9cqw, #1c162448 0.9cqw 1.12cqw),
+    repeating-linear-gradient(-45deg, var(--gf-quiz) 0 0.7cqw, #f2d9c9 0.7cqw 0.95cqw);
+  border-left: 0.14cqw solid #101628;
+}
+.gf-bar i[data-part="adjust"] {
+  width: var(--adjust);
+  background:
+    repeating-linear-gradient(90deg, transparent 0 0.9cqw, #1c162438 0.9cqw 1.12cqw),
+    var(--gf-adjust);
+  border-left: 0.14cqw solid #101628;
+}
+
+/* 站在分數條尾端的聖誕吉祥物（同 ArcadeBoard / 地質探勘結算） */
+.gf-runner {
+  position: absolute;
+  left: var(--fill);
+  bottom: -24%;
+  height: 148%;
+  aspect-ratio: 1;
+  transform: translateX(-22%);
+  display: grid;
+  justify-items: center;
+  align-items: end;
+  z-index: 2;
+}
+.gf-runner svg {
+  height: 100%;
+  width: auto;
+  shape-rendering: crispEdges;
+}
+.gf-crown {
+  position: absolute;
+  top: -28%;
+  width: 44%;
+  height: 30%;
+  background: #ffe47f;
+  border-bottom: 0.28cqh solid #d19040;
+  clip-path: polygon(0 0, 22% 35%, 49% 0, 73% 35%, 100% 0, 86% 100%, 14% 100%);
+  z-index: 3;
+}
+.gf-spotlight {
+  position: absolute;
+  left: var(--fill);
+  bottom: 0;
+  width: 5.8cqw;
+  height: 165%;
+  transform: translateX(-42%);
+  background: linear-gradient(0deg, #ffda6662, #ffda6610);
+  clip-path: polygon(16% 0, 76% 0, 100% 100%, 0 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.gf-score {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: 0.5cqw;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.gf-score strong { font-size: 4.1cqh; font-weight: normal; }
+.gf-score small { color: #ff9c94; font-size: 2.35cqh; }
+
+/* 未揭曉：虛線暗列＋禮物盒＋？？？ */
+.gf-row[data-hidden="true"] {
+  background: #1a223b;
+  border-style: dashed;
+  border-color: #343f62;
+}
+.gf-row[data-hidden="true"] .gf-rank,
+.gf-hidden-name,
+.gf-hidden-score {
+  color: #6b78a1;
+  text-shadow: none;
+}
+.gf-hidden-name { letter-spacing: 0.18em; font-size: 3.3cqh; }
+.gf-hidden-score { font-size: 3.8cqh; }
+.gf-track-hidden {
+  display: flex;
+  align-items: center;
+  padding-left: 1.2cqw;
+  background: #12182b;
+}
+.gf-gift {
+  width: 3.2cqh;
+  height: 3.2cqh;
+  background:
+    linear-gradient(90deg, transparent 40%, var(--gf-gold) 40% 60%, transparent 60%),
+    linear-gradient(transparent 40%, var(--gf-gold) 40% 60%, transparent 60%),
+    #b8323a;
+  border: 0.2cqh solid #161324;
+}
+
+/* 揭曉動畫：翻牌 → 三段分數條依序長出 → 吉祥物定位 → 總分浮現 */
+.gf-stage:not([data-reduce="true"]) .gf-row[data-hidden="false"] { animation: gf-flip 0.42s steps(5); }
+.gf-stage:not([data-reduce="true"]) .gf-row[data-hidden="false"] .gf-bar i {
+  transform-origin: left;
+  animation: gf-grow 0.65s steps(10) backwards;
+}
+.gf-stage:not([data-reduce="true"]) .gf-row[data-hidden="false"] .gf-bar i[data-part="explore"] { animation-delay: 0.42s; }
+.gf-stage:not([data-reduce="true"]) .gf-row[data-hidden="false"] .gf-bar i[data-part="quiz"] { animation-delay: 1.05s; }
+.gf-stage:not([data-reduce="true"]) .gf-row[data-hidden="false"] .gf-bar i[data-part="adjust"] { animation-delay: 1.65s; }
+.gf-stage:not([data-reduce="true"]) .gf-row[data-hidden="false"] .gf-runner {
+  animation: gf-runner-in 0.36s steps(4) 1.55s backwards;
+}
+.gf-stage:not([data-reduce="true"]) .gf-row[data-hidden="false"] .gf-score {
+  animation: gf-fade 0.28s 1.7s backwards;
+}
+@keyframes gf-flip { from { transform: rotateX(90deg); } }
+@keyframes gf-grow { from { transform: scaleX(0); } }
+@keyframes gf-runner-in { from { opacity: 0; transform: translateX(-22%) scale(0.7); } }
+@keyframes gf-fade { from { opacity: 0; } }
+
+/* 冠軍列：沿用 ArcadeBoard 的金框暖光 */
+.gf-row[data-champ="true"] {
+  border-color: #e9b85a;
+  background: linear-gradient(112deg, #5a4450, #252a43 56%);
+  box-shadow: inset 0 0 1.4cqw #fdcb6452;
+}
+
+/* 冠軍紅金緞帶橫幅（取代機台標題位置） */
+.gf-champion {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 1.3cqw;
+  padding: 0.9cqh 3.4cqw;
+  background: #b8323a;
+  border: 0.32cqw solid #2a1a22;
+  box-shadow:
+    inset 0 0 0 0.3cqw var(--gf-gold),
+    0 0.55cqh #2e192d;
+  white-space: nowrap;
+  z-index: 3;
+}
+.gf-champion::before,
+.gf-champion::after {
+  content: "";
+  position: absolute;
+  top: 1.2cqh;
+  width: 2.6cqw;
+  height: 100%;
+  background: #8e2430;
+  z-index: -1;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 30% 50%);
+}
+.gf-champion::before { left: -2.1cqw; }
+.gf-champion::after { right: -2.1cqw; transform: scaleX(-1); }
+.gf-champion-label { color: var(--gf-gold); font-size: 3.7cqh; }
+.gf-champion-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.9cqw;
+  color: var(--gf-paper);
+  font-size: 5.8cqh;
+  line-height: 1;
+  text-shadow: 0 0.4cqh #5a1520;
+}
+.gf-champion-name > span { display: inline-flex; align-items: center; gap: 0.55cqw; }
+.gf-champion-name svg { height: 6.2cqh; width: auto; shape-rendering: crispEdges; }
+.gf-stage:not([data-reduce="true"]) .gf-champion { animation: gf-drop 0.5s steps(5); }
+@keyframes gf-drop { from { transform: translateY(-10cqh); opacity: 0; } }
+
+/* 右下角：老胡（安全帽＋聖誕帽）＋地質探勘風格 RPG 對話框，獨立佔據機台底欄不遮擋第 5 名 */
+.gf-host {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 1cqw;
+  padding-right: 0.4cqw;
+  z-index: 4;
+}
+.gf-dialog {
+  position: relative;
+  display: grid;
+  gap: 0.15cqh;
+  min-width: 24cqw;
+  max-width: 44cqw;
+  padding: 0.85cqh 2.6cqw 0.85cqh 1.3cqw;
+  background: #0b0f18;
+  color: var(--gf-paper);
+  border: 0.24cqw solid var(--gf-paper);
+  box-shadow:
+    0 0 0 0.2cqw #161324,
+    0 0.45cqh #161324;
+  margin-bottom: 0.3cqh;
+}
+.gf-dialog-speaker {
+  color: var(--gf-gold);
+  font-size: 1.9cqh;
+  line-height: 1.1;
+}
+.gf-dialog-text {
+  margin: 0;
+  font-size: 2.6cqh;
+  line-height: 1.28;
+  white-space: nowrap;
+}
+.gf-dialog-caret {
+  position: absolute;
+  right: 0.85cqw;
+  bottom: 0.65cqh;
+  color: var(--gf-gold);
+  font-size: 1.5cqh;
+}
+.gf-stage:not([data-reduce="true"]) .gf-dialog-caret { animation: gf-caret 0.9s steps(2) infinite; }
+@keyframes gf-caret { 50% { opacity: 0; } }
+
+/* 老胡：1280 寬時 1 像素格 ≈ 3.1px，隨容器等比縮放並穩穩落在機台底欄內 */
+.gf-professor {
+  --gf-px: calc(3.1 * 100cqw / 1280);
+  position: relative;
+  flex: none;
+  line-height: 0;
+  margin-bottom: -0.2cqh;
+}
+.gf-professor .geologist { --scale: var(--gf-px); }
+.gf-professor .geologist svg { display: block; width: calc(22 * var(--gf-px)); height: auto; shape-rendering: crispEdges; }
+.gf-cap {
+  position: absolute;
+  display: block;
+  left: calc(5 * var(--gf-px));
+  top: calc(-4 * var(--gf-px));
+  width: calc(12 * var(--gf-px));
+  height: auto;
+  shape-rendering: crispEdges;
+}
+
+/* 冠軍彩帶 */
+.gf-confetti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.gf-confetti span {
+  position: absolute;
+  top: -2cqh;
+  width: calc(var(--size, 1) * 0.65cqw);
+  height: calc(var(--size, 1) * 0.65cqw);
+  animation: gf-confetti steps(24) infinite backwards;
+}
+@keyframes gf-confetti { to { transform: translateY(110cqh) rotate(540deg); } }
+
+/* ───── 預覽頁 ───── */
+.gf-preview {
+  min-height: 100dvh;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 12px;
+  padding: 12px 14px;
+  background: radial-gradient(ellipse at 50% 28%, #241936 0%, #11162b 62%);
+  color: #fff0cc;
+}
+.gf-preview nav { width: min(100%, 1180px); font-size: 14px; }
+.gf-preview a { color: #ffe09c; }
+.gf-preview-screen { width: min(100%, 1180px, calc((100dvh - 115px) * 16 / 9)); }
+.gf-preview-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; font-size: 14px; }
+.gf-preview-controls label { display: inline-flex; align-items: center; gap: 6px; }
+.gf-preview-controls :is(button, select) {
+  min-height: 32px;
+  min-width: 0;
+  padding: 5px 10px;
+  background: #382940;
+  color: #fff0cc;
+  border: 1px solid #bd8f59;
+  box-shadow: none;
+  font-size: 14px;
+}
+.gf-preview-controls button:active:not(:disabled) { translate: none; box-shadow: none; }
+.gf-preview-controls button:disabled { opacity: 0.45; }
+.gf-preview-phone > * { width: min(100%, 380px); }
+.gf-preview-phone { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; padding-bottom: 20px; }
+
+/* 手機（聖誕掌機）裡的總結算：自己組的名次與兩關分數 */
+.gf-phone-result { display: grid; gap: 4px; text-align: center; }
+.handheld-message .gf-phone-rank { margin: 2px 0 0; font-size: 40px; line-height: 1.1; color: #ffdf8e; text-shadow: 0 3px #3e1d37; }
+.handheld-message .gf-phone-rank small { font-size: 20px; }
+.handheld-message .gf-phone-group { margin: 0; font-size: 16px; }
+.gf-phone-scores { display: grid; grid-template-columns: auto auto; justify-content: center; gap: 3px 16px; margin: 6px 0 0; font-size: 16px; text-align: left; }
+.gf-phone-scores dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.gf-phone-scores .total { border-top: 1px dashed #ffdf8e88; padding-top: 2px; font-size: 16px; color: #ffdf8e; }

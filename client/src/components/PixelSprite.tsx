@@ -47,6 +47,9 @@ export const PIXEL_COLORS: Record<string, string> = {
   x: "var(--c, var(--color-signal))", // 晶洞裡的水晶：組別色
   X: "color-mix(in srgb, var(--c, var(--color-signal)) 55%, #000)", // 水晶的暗面
 
+  /* ───── 營地 ───── */
+  j: "#ec8068", // 帳篷正面的亮邊
+
   /* ───── 化石 ───── */
   t: "#c9b28a", // 化石的淺褐色
   T: "#8f7a55", // 化石的深褐色

@@ -8,7 +8,9 @@ const sections: { title: string; cues: Cue[] }[] = [
     { label: "玩家加入", sound: "join" },
     { label: "拉霸滾輪", sound: "rouletteTick" },
     { label: "拉霸停輪", sound: "slotStop" },
-    { label: "水晶球揭曉", sound: "crystalChime" },
+    { label: "雪克杯搖冰塊", sound: "shaker" },
+    { label: "倒酒入杯", sound: "pour" },
+    { label: "抽代表揭曉（碰杯）", sound: "crystalChime" },
     { label: "復古電視開機", sound: "tvPower" },
     { label: "最後五秒滴答", sound: "tick" },
     { label: "時間到", sound: "quizWhistle" },
@@ -48,7 +50,7 @@ export function FeedbackPreview() {
   }
 
   return <main className="feedback-preview">
-    <nav><a href="/styleguide?preview=music">‹ 主題旋律</a>　<a href="/styleguide?preview=farewell">退休片尾 ›</a></nav>
+    <nav><a href="/styleguide">‹ 樣式預覽</a>　<a href="/styleguide?preview=music">‹ 主題旋律</a>　<a href="/styleguide?preview=farewell">退休片尾 ›</a></nav>
     <header><h1>遊戲音效</h1></header>
     <div className="feedback-status">
       <p role="status">{status}</p>

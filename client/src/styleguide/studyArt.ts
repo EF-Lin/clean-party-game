@@ -1,5 +1,6 @@
 // 以 480 × 270 格繪製研究室。全部使用整格色塊，放大投影仍保有像素邊緣。
-export function drawStudy(canvas: HTMLCanvasElement) {
+// lobby = false 時保留電視、黑板與標題牌（皆留空不填文字／QR），僅略過電視下方的加入提示條，供反向銜接動畫共用同一個房間。
+export function drawStudy(canvas: HTMLCanvasElement, { lobby = true }: { lobby?: boolean } = {}) {
   const ctx = canvas.getContext("2d")!;
   const ink = "#231525", wood = "#8f4632", rim = "#db8448", dark = "#512632";
   const gold = "#ffc454", light = "#ffec9c", cream = "#fff4d3", snow = "#daefff";
@@ -127,13 +128,15 @@ export function drawStudy(canvas: HTMLCanvasElement) {
     r(x+1,63-h,1,h-12,"#ffddad55");x+=w+1;
   }
   plank(342,57,132,7);
-  // 研究室黑板
+  // 研究室黑板（文字與人數由 StudyRoom.tsx 的 SVG 疊上；lobby = false 時維持空白黑板）
   r(343,72,128,130,dark);plank(341,69,129,130);
   r(346,74,119,119,ink);r(348,76,115,115,"#143c3c");
   r(351,78,110,111,"#1b4742");
   for(let i=0;i<130;i++) r(352+rand(104),80+rand(107),rand(4)+1,1,"#26504a");
-  r(355,101,101,1,"#a3c6a5");
-  for(let y=120;y<=177;y+=17) for(let x=356;x<457;x+=3)r(x,y,1,1,"#507162");
+  if (lobby) {
+    r(355,101,101,1,"#a3c6a5");
+    for(let y=120;y<=177;y+=17) for(let x=356;x<457;x+=3)r(x,y,1,1,"#507162");
+  }
   plank(338,193,135,7);r(432,191,11,2,cream);r(446,190,8,3,"#f9ab94");
   // 壁爐石磚
   panel(6,116,82,99,ink);
@@ -187,7 +190,7 @@ export function drawStudy(canvas: HTMLCanvasElement) {
     r(x+1,213,3,3,gold);
   }
   r(84,216,22,9,red);r(84,224,22,3,dark);
-  // 舞台中央的木殼電視，側面留給選台旋鈕與喇叭
+  // 舞台中央的木殼電視，側面留給選台旋鈕與喇叭（QR code 由 StudyRoom.tsx 疊上）
   panel(149,207,184,17,ink);plank(147,211,186,10);
   for(const x of [159,310])plank(x,220,11,14);
   line(225,85,206,66,ink,3);line(251,85,272,66,ink,3);
@@ -241,6 +244,8 @@ export function drawStudy(canvas: HTMLCanvasElement) {
   gift(353,207,14,11,wine,cream);gift(429,242,27,23,"#31657b",gold);
   gift(11,230,27,22,wine,cream);gift(33,238,20,18,green,gold);
   // 電視下方的加入提示
-  panel(167,224,146,23,ink,4);panel(169,226,142,19,"#173f40",3);
-  star(179,235);star(301,235);
+  if (lobby) {
+    panel(167,224,146,23,ink,4);panel(169,226,142,19,"#173f40",3);
+    star(179,235);star(301,235);
+  }
 }

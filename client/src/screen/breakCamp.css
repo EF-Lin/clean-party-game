@@ -42,28 +42,17 @@
   inset: -20% 10% 30% 20%;
   background: linear-gradient(115deg, transparent 38%, rgb(150 160 230 / .09) 46%, rgb(190 190 255 / .13) 50%, rgb(150 160 230 / .09) 54%, transparent 62%);
 }
-/* 星星：兩層不同間距的像素點，第二層會一閃一閃 */
-.break-camp-stars {
-  inset: 0 0 35%;
-  background:
-    linear-gradient(#fff3c8 0 0) 6% 12% / calc(.25 * var(--u)) calc(.25 * var(--u)),
-    linear-gradient(#fff3c8 0 0) 34% 6% / calc(.25 * var(--u)) calc(.25 * var(--u)),
-    linear-gradient(#cfe6ff 0 0) 58% 22% / calc(.25 * var(--u)) calc(.25 * var(--u)),
-    linear-gradient(#fff3c8 0 0) 71% 9% / calc(.25 * var(--u)) calc(.25 * var(--u)),
-    linear-gradient(#cfe6ff 0 0) 39% 30% / calc(.25 * var(--u)) calc(.25 * var(--u)),
-    radial-gradient(#b9d4ec calc(.08 * var(--u)), transparent calc(.12 * var(--u))) 0 0 / calc(3.1 * var(--u)) calc(2.6 * var(--u)),
-    radial-gradient(#8fa6cf calc(.06 * var(--u)), transparent calc(.1 * var(--u))) calc(1.4 * var(--u)) calc(1.1 * var(--u)) / calc(4.7 * var(--u)) calc(3.7 * var(--u));
-  background-repeat: no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, repeat, repeat;
+/* 星星：共用 CampStars 的不規則像素星空，兩組亮星錯開閃爍 */
+.camp-stars {
+  position: absolute;
+  inset: 0 0 33.333%;
+  width: 100%;
+  height: 66.667%;
+  display: block;
+  pointer-events: none;
 }
-.break-camp-stars-twinkle {
-  background:
-    linear-gradient(#fff 0 0) 20% 18% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat,
-    linear-gradient(#fff 0 0) 47% 13% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat,
-    linear-gradient(#fff 0 0) 64% 31% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat,
-    linear-gradient(#fff 0 0) 29% 25% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat,
-    linear-gradient(#fff 0 0) 82% 4% / calc(.35 * var(--u)) calc(.35 * var(--u)) no-repeat;
-  animation: break-camp-twinkle 2.4s steps(2) infinite;
-}
+.camp-stars-a { animation: break-camp-twinkle 2.5s steps(2) infinite; }
+.camp-stars-b { animation: break-camp-twinkle 3.3s steps(2) -1.4s infinite; }
 /* 偶爾劃過的流星 */
 .break-camp-shooting {
   top: 10%;
@@ -171,6 +160,7 @@
 .break-camp-sign header { padding: .35em .4em .4em; }
 .break-camp-sign h1 { margin: 0; font-size: 1.75em; line-height: 1.1; color: #ffe08b; text-shadow: .08em .1em #3d2416; }
 .break-camp-sign header p { margin: .15em 0 0; font-size: .7em; color: #fff0cc; }
+.break-camp-sign header .break-camp-next { color: #ffe08b; }
 .break-camp-board {
   width: 92%;
   padding: .55em;
@@ -212,7 +202,7 @@
 }
 
 /* ── 中：帳篷、營火、老胡、吉祥物 ── */
-.break-camp-tent { position: absolute; left: 29%; bottom: 13%; width: 15%; }
+.break-camp-tent { position: absolute; left: 27.5%; bottom: 12%; width: 17%; }
 .break-camp-fire { position: absolute; left: 44%; bottom: 11%; width: 5.5%; z-index: 1; }
 .break-camp-fire-glow {
   position: absolute;

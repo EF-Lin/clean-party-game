@@ -51,6 +51,10 @@
     "before": "第 ",
     "after": " 題"
   },
+  "stage": {
+    "explore": "地質探勘",
+    "quiz": "酒精知識王"
+  },
   "lobby": {
     "hello": "嗨，{name}！",
     "waiting": "等待主持人開始遊戲…",
@@ -59,6 +63,7 @@
   "break": {
     "title": "中場休息",
     "body": "休息一下，遊戲等等繼續。",
+    "next": "下一關：{stage}",
     "hint": "畫面開著就好，不用重新掃碼"
   },
   "standby": {
@@ -125,11 +130,23 @@
   },
   "final": {
     "title": "最終結果",
+    "exploreTitle": "地質探勘結算",
+    "exploreDone": "探勘收工！休息一下，等等進下一關",
     "champ": "冠軍！",
     "rank": "第 {rank} 名",
     "score": "{score} 分",
     "wait": "名次揭曉中… 看前面的投影幕！",
-    "thanks": "謝謝參加掃除晚會，辛苦了！"
+    "thanks": "謝謝參加掃除晚會，辛苦了！",
+    "grand": {
+      "wait": "名次揭曉中…",
+      "waitHint": "請看前方投影幕",
+      "rankBefore": "第 ",
+      "rankAfter": "名",
+      "explore": "地質探勘",
+      "quiz": "酒精知識王",
+      "adjust": "加減分",
+      "total": "總分"
+    }
   },
   "credits": {
     "roll": "製作名單",

@@ -94,7 +94,7 @@ export function Timeline({ view, act }: { view: AdminView; act: Act }) {
   const breakCard = (pos: number) => (
     <li
       key="break"
-      className={`timeline-break${breakDone ? " done" : ""}${view.phase === "break" && !view.exploreLobby ? " current" : ""}`}
+      className={`timeline-break${breakDone ? " done" : ""}${view.phase === "break" && !view.stageLobby ? " current" : ""}`}
       draggable={breakMovable}
       onDragStart={(e) => {
         e.dataTransfer.effectAllowed = "move";
@@ -104,7 +104,7 @@ export function Timeline({ view, act }: { view: AdminView; act: Act }) {
       aria-label={`中場休息，排在第 ${pos + 1} 個位置之前`}
     >
       <span className="timeline-break-title">中場</span>
-      <span className="timeline-break-note">{view.phase === "break" && !view.exploreLobby ? "進行中" : breakDone ? "播過" : "拖到要休息的地方"}</span>
+      <span className="timeline-break-note">{view.phase === "break" && !view.stageLobby ? "進行中" : breakDone ? "播過" : "拖到要休息的地方"}</span>
       <span className="timeline-step-buttons">
         <button
           className="small secondary"
@@ -332,5 +332,6 @@ export function Timeline({ view, act }: { view: AdminView; act: Act }) {
 
 /** 時間軸卡片的題目 id（從兩階段的出題清單算） */
 function idOf(view: AdminView, pos: number): string {
-  return pos < view.quizList.length ? view.quizList[pos] : view.playlist[pos - view.quizList.length];
+  const it = view.timeline.items.find((x) => x.pos === pos)!;
+  return (it.stage === "quiz" ? view.quizList : view.playlist)[it.number - 1];
 }

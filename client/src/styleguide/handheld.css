@@ -197,3 +197,9 @@
   .handheld-live { padding-bottom: 9px; }
   .handheld-live::after { display: none; }
 }
+
+/* 掌機裡的排行榜（中場休息）：螢幕比一般手機畫面窄，字縮小；名字、分數欄固定寬度，分數條才對齊、分數也不會被切掉 */
+.handheld-message .standings { width: 100%; gap: 4px; margin: 6px 0; font-size: 14px; }
+.handheld-message .standings li { grid-template-columns: 2.2em 4.2em minmax(1.5em, 1fr) 4.4em; gap: 6px; padding: 2px 4px; }
+.handheld-message .standings .total { font-variant-numeric: tabular-nums; }
+.handheld-message .standings .name { white-space: nowrap; }
