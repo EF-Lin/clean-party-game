@@ -113,6 +113,8 @@ export interface Persisted {
   attempt: number;
   /** 地質探勘：揭曉後主持人已經按過「顯示本題最佳」 */
   bestShown: boolean;
+  /** 地質探勘：揭曉後主持人已經按過「顯示解說圖片」 */
+  explanationShown: boolean;
   /** 中場休息結束、停在下一個階段的大廳（phase 仍是 break），等主持人開始第一題 */
   stageLobby: boolean;
 }
@@ -138,6 +140,7 @@ export const UNDO_FIELDS = [
   "omitted",
   "attempt",
   "bestShown",
+  "explanationShown",
   "stageLobby",
 ] as const satisfies readonly (keyof Persisted)[];
 /** 最多記住幾步 */
@@ -212,6 +215,7 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       frozen: saved.frozen ?? null,
       attempt: saved.attempt ?? 0,
       bestShown: saved.bestShown ?? false,
+      explanationShown: saved.explanationShown ?? false,
       stageLobby: saved.stageLobby ?? false,
     };
     // 名單有新增的人就補進來；既有的人保留綁定狀態
@@ -262,6 +266,7 @@ export function loadPersisted(roster: PublicPlayer[]): { state: Persisted; resum
       frozen: null,
       attempt: 0,
       bestShown: false,
+      explanationShown: false,
       stageLobby: false,
     },
   };

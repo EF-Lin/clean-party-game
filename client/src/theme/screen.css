@@ -554,10 +554,31 @@
 }
 
 .reveal-map {
+  position: relative;
   min-width: 0;
   /* 地圖是 3:2；限制寬度讓整張地圖留在畫面裡 */
   width: min(100%, calc((var(--screen-height) - 3em) * 1.5));
   justify-self: center;
+}
+
+/* 解說圖片：蓋住整張地圖（含圖釘與分數牌），完整顯示不裁切 */
+.reveal-picture {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  background: var(--color-ink);
+  box-shadow: var(--edge);
+}
+
+.reveal-picture.hidden {
+  visibility: hidden;
+}
+
+.reveal-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .reveal-show aside {

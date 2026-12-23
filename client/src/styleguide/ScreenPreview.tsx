@@ -76,6 +76,8 @@ function fakeView(phase: Phase, qIndex: number, finalRevealed: number, drawn = 3
             answer,
             answerName: "二樓地質陳列室",
             note: "門口那顆大大的花崗岩",
+            explanationImageUrl: PHOTO.replace(encodeURIComponent("題目照片"), encodeURIComponent("解說圖片")),
+            explanationShown: false,
             best: [
               { name: "陳怡君", group: "y3", score: 980, point: { floor: "2F", x: 0.57, y: 0.47 } },
               { name: "王小明", group: "y1", score: 940, point: { floor: "2F", x: 0.51, y: 0.43 } },
@@ -189,14 +191,16 @@ export function ScreenPreview() {
   const [drawn, setDrawn] = useState(3);
   /** 揭曉畫面：主持人按了「顯示本題最佳」 */
   const [best, setBest] = useState(false);
+  /** 揭曉畫面：主持人按了「顯示解說圖片」 */
+  const [picture, setPicture] = useState(false);
   const baseView = useMemo(
     () => fakeView(phase, qIndex, finalRevealed, drawn, finalKind),
     [phase, qIndex, finalRevealed, drawn, finalKind],
   );
   const view: ScreenView = standby
     ? { ...baseView, deadline: null, imageUrl: null }
-    : baseView.reveal && !best
-      ? { ...baseView, reveal: { ...baseView.reveal, best: [] } }
+    : baseView.reveal
+      ? { ...baseView, reveal: { ...baseView.reveal, explanationShown: picture, best: best ? baseView.reveal.best : [] } }
       : baseView;
 
   let body: React.ReactNode;
@@ -274,9 +278,14 @@ export function ScreenPreview() {
           </label>
         )}
         {phase === "reveal" && (
-          <button type="button" aria-pressed={best} onClick={() => setBest(!best)}>
-            本題最佳
-          </button>
+          <>
+            <button type="button" aria-pressed={picture} onClick={() => setPicture(!picture)}>
+              解說圖片
+            </button>
+            <button type="button" aria-pressed={best} onClick={() => setBest(!best)}>
+              本題最佳
+            </button>
+          </>
         )}
         {phase === "draw" && (
           <select value={drawn} onChange={(e) => setDrawn(Number(e.target.value))} aria-label="抽到第幾組">

@@ -57,7 +57,7 @@ function fakeView(step: Step, outcome: (typeof OUTCOMES)[number], finalRevealed:
     deadline: null,
     timeLimit: 30,
     practice: false,
-    reveal: step === "reveal" ? { answer: ANSWER, answerName: "二樓地質陳列室", best: [] } : null,
+    reveal: step === "reveal" ? { answer: ANSWER, answerName: "二樓地質陳列室", explanationImageUrl: null, explanationShown: false, best: [] } : null,
     draws: [],
     standings,
     lastRound: null,

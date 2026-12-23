@@ -90,7 +90,7 @@ function QuestionEditor({
     ref.current?.scrollIntoView({ block: "start" });
   }, []);
 
-  async function upload(file: File) {
+  async function upload(file: File, field: "image" | "explanationImage") {
     setUploading(true);
     setError(null);
     try {
@@ -102,7 +102,7 @@ function QuestionEditor({
       });
       const data = await res.json();
       if (!data.ok) throw new Error(data.error);
-      setQ((old) => ({ ...old, image: data.image }));
+      setQ((old) => ({ ...old, [field]: data.image }));
     } catch (err) {
       setError(`上傳失敗：${(err as Error).message}`);
     }
@@ -131,7 +131,7 @@ function QuestionEditor({
           disabled={uploading}
           onChange={(e) => {
             const f = e.target.files?.[0];
-            if (f) upload(f);
+            if (f) upload(f, "image");
             e.target.value = "";
           }}
         />
@@ -185,6 +185,26 @@ function QuestionEditor({
           rows={2}
           onChange={(e) => setQ({ ...q, note: e.target.value })}
         />
+      </label>
+
+      <label className="field">
+        <span>6. 解說圖片（選填，揭曉後按「顯示解說圖片」放大到投影）</span>
+        {q.explanationImage && <img className="editor-photo" src={imageUrl(q.explanationImage)} alt="解說圖片" />}
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          disabled={uploading}
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (f) upload(f, "explanationImage");
+            e.target.value = "";
+          }}
+        />
+        {q.explanationImage && (
+          <button className="secondary small" onClick={() => setQ({ ...q, explanationImage: undefined })}>
+            不用解說圖片
+          </button>
+        )}
       </label>
 
       <PracticeField checked={!!q.practice} onChange={(practice) => setQ({ ...q, practice })} />

@@ -10,7 +10,7 @@ import { fill } from "../content/text.tsx";
 
 /**
  * 揭曉的節奏（毫秒）：正解落下 → 各組代表一組一組揭曉。
- * 本題最佳不會自動出現，等主持人按「顯示本題最佳」。
+ * 解說圖片、本題最佳不會自動出現，等主持人按「顯示解說圖片」「顯示本題最佳」。
  * 要改節奏：改這三個數字就好（CSS 只負責每一步自己的進場動畫）。
  */
 const ANSWER_AT_MS = 500;
@@ -25,7 +25,7 @@ function playedKey(view: ScreenView) {
   return `reveal-played:${view.stage}-${view.qIndex}-${view.draws.map((d) => d.seq).join(".")}`;
 }
 
-/** 揭曉：正解 → 各組代表的落點與全組得分（一組一組）→ 主持人按下後顯示本題最佳（右欄換成名單，地圖標出落點） */
+/** 揭曉：正解 → 各組代表的落點與全組得分（一組一組）→ 主持人按下後顯示解說圖片（有附圖才有，蓋在地圖上）→ 本題最佳（右欄換成名單，地圖標出落點） */
 export function RevealShow({ view }: { view: ScreenView }) {
   const r = view.reveal;
   const n = view.draws.length;
@@ -85,6 +85,9 @@ export function RevealShow({ view }: { view: ScreenView }) {
   // 本題最佳和代表清單放在右欄同一個位置，輪流出現（一起放會超出畫面）
   const showBest = !board && step >= done && r.best.length > 0;
 
+  // 解說圖片放在地圖的位置；公布本題最佳時要看落點，換回地圖
+  const showPicture = r.explanationShown && step >= done && !showBest;
+
   const markers: Marker[] = [];
   const lines: MapLine[] = [];
   // 全體玩家的落點：淡淡的當背景（黑板模式只有代表）
@@ -133,6 +136,12 @@ export function RevealShow({ view }: { view: ScreenView }) {
           <p className={`reveal-stat${step >= done ? " in" : " hidden"}`}>
             {fill(S.reveal.stat, { n: view.guesses.length, wrong: wrongFloor })}
           </p>
+        )}
+        {/* 揭曉時就先掛上（隱藏），主持人按下時圖片已經載入好 */}
+        {r.explanationImageUrl && (
+          <div className={`reveal-picture${showPicture ? " in" : " hidden"}`}>
+            <img src={r.explanationImageUrl} alt={S.reveal.picture} />
+          </div>
         )}
       </div>
       <aside>

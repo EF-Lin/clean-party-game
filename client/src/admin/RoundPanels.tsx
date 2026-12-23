@@ -34,6 +34,9 @@ export function QuestionPanel({ view, act }: { view: AdminView; act: Act }) {
             <strong>{q.answerName}</strong>（{q.floor}）
           </p>
           {q.note && <p className="hint">{q.note}</p>}
+          {q.explanationImage && (
+            <p className="hint">有解說圖片：各組分數揭曉後，按「顯示解說圖片」放到投影</p>
+          )}
         </div>
       </div>
       {/* 地圖很佔空間，預設摺起來；要對答案時再打開 */}

@@ -23,6 +23,8 @@ export function normalizeQuestion(raw: unknown): Question | string {
   const timeLimit = typeof q.timeLimit === "number" ? Math.round(q.timeLimit) : TIMING.defaultTimeLimit;
   if (timeLimit < 5 || timeLimit > 300) return "倒數秒數要在 5～300 秒之間";
   const note = typeof q.note === "string" ? q.note.trim() : "";
+  const explanationImage = typeof q.explanationImage === "string" ? q.explanationImage : "";
+  if (/[/\\]|\.\./.test(explanationImage)) return "解說圖片檔名錯誤";
   return {
     id: typeof q.id === "string" && q.id ? q.id : newId("q"),
     image: q.image,
@@ -32,6 +34,7 @@ export function normalizeQuestion(raw: unknown): Question | string {
     answerName: answerName.slice(0, 60),
     timeLimit,
     ...(note ? { note: note.slice(0, 300) } : {}),
+    ...(explanationImage ? { explanationImage } : {}),
     ...(q.practice === true ? { practice: true } : {}),
   };
 }

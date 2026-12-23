@@ -143,6 +143,7 @@ function nextLabel(v: AdminView): string | null {
     case "locked":
       return board ? "揭曉答案" : `開始抽人（抽 ${GROUPS[0].name}）`;
     case "reveal":
+      if (v.explanationNext) return "顯示解說圖片";
       return v.best.length > 0 && !v.bestShown ? "顯示本題最佳" : "顯示排行榜";
     case "draw": {
       const next = GROUPS.find((g) => !v.draws.some((d) => d.group === g.id));

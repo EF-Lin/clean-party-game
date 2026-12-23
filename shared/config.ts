@@ -62,11 +62,11 @@ export const AUDIO = {
   /** 總音量：所有音效與配樂 */
   master: 0.8,
   /** 關卡背景配樂（知識王、地質探勘） */
-  stageMusic: 0.45,
+  stageMusic: 3,
   /** 冰封暫停時的風聲 */
   wind: 0.7,
   /** 片尾老胡退休動畫的配樂 */
-  farewellMusic: 0.65,
+  farewellMusic: 3,
 };
 
 /**

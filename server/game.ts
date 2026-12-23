@@ -267,6 +267,7 @@ export class Game {
     this.s.draws[qIndex] = [];
     this.s.board[qIndex] = {};
     this.s.bestShown = false;
+    this.s.explanationShown = false;
     if (this.stageOf(qIndex) === "quiz") {
       // 知識王：先抽組、抽代表，再出題
       this.s.modes[qIndex] = "quiz";
@@ -576,6 +577,13 @@ export class Game {
 
   // ───────── 主持人：流程 ─────────
 
+  /** 揭曉中，下一步要先顯示解說圖片（已經公布本題最佳就不再回頭播） */
+  private get explanationNext(): boolean {
+    return (
+      this.s.phase === "reveal" && !this.s.explanationShown && !this.s.bestShown && !!this.question?.explanationImage
+    );
+  }
+
   private stepKey() {
     return `${this.s.rev}`;
   }
@@ -672,9 +680,10 @@ export class Game {
           }
           break;
         }
-        // 揭曉之後先顯示本題最佳（黑板模式、沒有人得分時沒有這一步），再看排行榜
+        // 揭曉之後先顯示解說圖片（有附圖才有）、本題最佳（黑板模式、沒有人得分時沒有這一步），再看排行榜
         if (this.s.phase === "reveal") {
-          if (!this.s.bestShown && this.best().length > 0) this.s.bestShown = true;
+          if (this.explanationNext) this.s.explanationShown = true;
+          else if (!this.s.bestShown && this.best().length > 0) this.s.bestShown = true;
           else this.s.phase = "leaderboard";
           break;
         }
@@ -1177,6 +1186,7 @@ export class Game {
     draws.push(this.makeDraw(group, old.winnerId));
     this.s.phase = "draw";
     this.s.bestShown = false;
+    this.s.explanationShown = false;
     this.stepped();
     return OK;
   }
@@ -1210,6 +1220,7 @@ export class Game {
       frozen: null,
       attempt: 0,
       bestShown: false,
+      explanationShown: false,
       stageLobby: false,
     } satisfies Partial<Persisted>);
     this.undoStack = [];
@@ -1301,7 +1312,7 @@ export class Game {
   /** 照片還有沒有被任何一題用到（兩個題庫都要看） */
   private imageInUse(image: string) {
     return (
-      this.bank.some((x) => x.image === image) ||
+      this.bank.some((x) => x.image === image || x.explanationImage === image) ||
       this.quizBank.some((x) => x.image === image || x.explanationImage === image)
     );
   }
@@ -1313,9 +1324,11 @@ export class Game {
     // 遊戲中也可以改（包括正在出的題目）：畫面會馬上換成新內容
     const i = this.bank.findIndex((x) => x.id === q.id);
     if (i >= 0) {
-      const oldImage = this.bank[i].image;
+      const old = this.bank[i];
       this.bank[i] = q;
-      if (oldImage !== q.image && !this.imageInUse(oldImage)) deleteImage(oldImage);
+      for (const img of [old.image, old.explanationImage]) {
+        if (img && !this.imageInUse(img)) deleteImage(img);
+      }
     } else {
       this.bank.push(q);
     }
@@ -1330,7 +1343,9 @@ export class Game {
     const blocked = this.dropFromGame(this.bank[i].id);
     if (blocked) return fail(blocked);
     const [removed] = this.bank.splice(i, 1);
-    if (!this.imageInUse(removed.image)) deleteImage(removed.image);
+    for (const img of [removed.image, removed.explanationImage]) {
+      if (img && !this.imageInUse(img)) deleteImage(img);
+    }
     this.s.plan.ids = this.s.plan.ids.filter((x) => x !== removed.id);
     saveQuestions(this.bank);
     this.changed();
@@ -1692,6 +1707,8 @@ export class Game {
             answer: { floor: q.floor, x: q.x, y: q.y },
             answerName: q.answerName,
             note: q.note,
+            explanationImageUrl: q.explanationImage ? `/images/${encodeURIComponent(q.explanationImage)}` : null,
+            explanationShown: this.s.explanationShown,
             best: this.s.bestShown ? this.best() : [],
           }
         : null,
@@ -1753,6 +1770,7 @@ export class Game {
       step: this.stepKey(),
       question: this.question,
       best: this.revealed() ? this.best() : [],
+      explanationNext: this.explanationNext,
       bestShown: this.s.bestShown,
       stageLobbyNext: this.stageLobbyNext,
       quizQuestion: this.quizAt(this.s.qIndex),

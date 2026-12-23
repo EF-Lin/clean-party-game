@@ -157,6 +157,8 @@ export interface Question {
   answerName: string;
   timeLimit?: number;
   note?: string;
+  /** 選填：解說圖片（data/images/ 底下的檔名），揭曉後主持人按「顯示解說圖片」才放到投影 */
+  explanationImage?: string;
   /** 選填：測試題（流程照常，但不計分） */
   practice?: boolean;
 }
@@ -177,6 +179,10 @@ export interface RevealInfo {
   answer: MapPoint;
   answerName: string;
   note?: string;
+  /** 解說圖片的網址（揭曉時就送出，讓投影先載入）；沒有附圖為 null */
+  explanationImageUrl: string | null;
+  /** 主持人已經按過「顯示解說圖片」（公布本題最佳後，投影換回地圖） */
+  explanationShown: boolean;
   /** 本題最接近正解的人（最多 3 位，同分都列；黑板模式為空）。主持人按「顯示本題最佳」前為空。只有姓名、組別、得分與落點 */
   best: { name: string; group: GroupId; score: number; point: MapPoint }[];
 }
@@ -377,6 +383,8 @@ export interface AdminView extends CommonView {
   question: Question | null;
   /** 本題最佳（揭曉後就有，不用等主持人公布）；沒有人得分或黑板模式為空 */
   best: RevealInfo["best"];
+  /** 揭曉中，按「下一步」會先顯示解說圖片 */
+  explanationNext: boolean;
   /** 已經在投影公布本題最佳 */
   bestShown: boolean;
   /** 中場休息中，按「下一步」會先進哪個階段的大廳；直接出題或不在中場為 null */
