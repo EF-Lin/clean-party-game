@@ -7,7 +7,14 @@ import express from "express";
 import { Server, type Socket } from "socket.io";
 import { SERVER_PORT } from "../shared/config.ts";
 import type { Role } from "../shared/types.ts";
-import { ADMIN_ALLOW_REMOTE, LOCAL_ONLY_ERROR, adminAllowed, isLocalOnlyPath } from "./access.ts";
+import {
+  ADMIN_ALLOW_REMOTE,
+  ADMIN_LAN_OPEN,
+  DEFAULT_ADMIN_PASSWORD,
+  FORBIDDEN_ERROR,
+  adminAllowed,
+  pathAllowed,
+} from "./access.ts";
 import { Game, type ActionResult } from "./game.ts";
 import { CLIENT_DIST } from "./paths.ts";
 import { IMAGES_DIR, loadQuestions, saveImage } from "./questions.ts";
@@ -18,7 +25,7 @@ import { startTunnel } from "./tunnel.ts";
 
 // 不用通用的 PORT：開發工具常會設定它，造成前後端撞埠號
 const PORT = Number(process.env.GAME_PORT) || SERVER_PORT;
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || DEFAULT_ADMIN_PASSWORD;
 const PUBLIC_URL = process.env.PUBLIC_URL || null;
 /** `npm run event`（或 TUNNEL=1）：伺服器自己開 Cloudflare tunnel、自動抓網址 */
 const AUTO_TUNNEL = process.argv.includes("--tunnel") || process.env.TUNNEL === "1";
@@ -76,11 +83,11 @@ function findLanIp(): string | null {
 
 // ───────── HTTP ─────────
 
-// 管理畫面、管理 API、樣式預覽頁只給本機（跑伺服器的那台電腦）用；
-// 從手機或外網只能開玩家畫面和投影畫面
+// 管理畫面、管理 API 只給本機和同一個區域網路用，樣式預覽頁只給本機用；
+// 從外網只能開玩家畫面和投影畫面（規則在 access.ts）
 app.use((req, res, next) => {
-  if (isLocalOnlyPath(req.path) && !adminAllowed(req)) {
-    res.status(403).type("text/plain; charset=utf-8").send(LOCAL_ONLY_ERROR);
+  if (!pathAllowed(req.path, req)) {
+    res.status(403).type("text/plain; charset=utf-8").send(FORBIDDEN_ERROR);
     return;
   }
   next();
@@ -153,7 +160,7 @@ io.on("connection", (socket) => {
   const role = auth.role as Role | undefined;
 
   if (role === "admin" && !adminAllowed(socket.request)) {
-    socket.emit("auth:error", LOCAL_ONLY_ERROR);
+    socket.emit("auth:error", FORBIDDEN_ERROR);
     socket.disconnect(true);
     return;
   }
@@ -262,7 +269,14 @@ for (const sig of ["SIGINT", "SIGTERM"] as const) {
 server.listen(PORT, () => {
   console.log(`[伺服器] http://localhost:${PORT}`);
   if (game.join.lanIp) console.log(`[伺服器] 區域網路 IP：${game.join.lanIp}`);
-  console.log(`[伺服器] 管理畫面：http://localhost:${PORT}/admin${ADMIN_ALLOW_REMOTE ? "（ADMIN_ALLOW_REMOTE=1：其他裝置也能開）" : ""}`);
+  console.log(`[伺服器] 管理畫面：http://localhost:${PORT}/admin${ADMIN_ALLOW_REMOTE ? "（ADMIN_ALLOW_REMOTE=1：外網也能開）" : ""}`);
+  if (game.join.lanIp) {
+    console.log(
+      ADMIN_LAN_OPEN
+        ? `[伺服器] 管理畫面（同一個網路的裝置）：http://${game.join.lanIp}:${PORT}/admin`
+        : "[伺服器] 管理員密碼還是預設值，管理畫面只有這台電腦能開；在 .env 改 ADMIN_PASSWORD 後，同一個網路的裝置才能開",
+    );
+  }
   if (AUTO_TUNNEL && PUBLIC_URL) {
     console.log(`[tunnel] 已用 PUBLIC_URL 指定網址（${PUBLIC_URL}），不自動開 tunnel`);
   } else if (AUTO_TUNNEL) {
