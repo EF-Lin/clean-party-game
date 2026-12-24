@@ -40,6 +40,28 @@ export interface BankTopics {
   onReorder: (order: string[]) => void;
 }
 
+/** 題庫面板展開、收起的狀態；expanded 沒有值 = 還沒按過，用預設 */
+interface FoldState {
+  expanded?: boolean;
+  /** 收起來的主題 */
+  folded: string[];
+}
+
+const foldKey = (stage: string) => `admin-bank-fold:${stage}`;
+
+function loadFold(stage: string): FoldState {
+  try {
+    const saved = JSON.parse(localStorage.getItem(foldKey(stage)) ?? "null");
+    return {
+      expanded: typeof saved?.expanded === "boolean" ? saved.expanded : undefined,
+      folded: Array.isArray(saved?.folded) ? saved.folded : [],
+    };
+  } catch {
+    // 不能用 localStorage 或內容壞掉就用預設
+    return { folded: [] };
+  }
+}
+
 /**
  * 題庫 + 出題設定合在一起：
  * - 大廳：勾選「出這題」= 本場會出；取消 = 隱藏（題目還在題庫，只是不出）；▲▼ 調整出題順序。
@@ -75,14 +97,19 @@ export function BankPanel({
   const planCount = quiz ? view.quizPlanCount : view.planCount;
   const playlist = quiz ? view.quizList : view.playlist;
   const lobby = view.phase === "lobby";
-  const [expanded, setExpanded] = useState(lobby || items.length === 0);
-  /** 收起來的主題（只影響這台電腦的顯示） */
-  const [folded, setFolded] = useState<ReadonlySet<string>>(() => new Set());
+  // 展開、收起的狀態存在這台裝置的瀏覽器：重新整理、編輯完題目回到列表、換階段都保留
+  const [fold, setFold] = useState(() => loadFold(stage));
+  const expanded = fold.expanded ?? (lobby || items.length === 0);
+  function saveFold(next: FoldState) {
+    setFold(next);
+    try {
+      localStorage.setItem(foldKey(stage), JSON.stringify(next));
+    } catch { /* 存不了就只在這次有效 */ }
+  }
   const toggleFold = (topic: string) =>
-    setFolded((old) => {
-      const next = new Set(old);
-      if (!next.delete(topic)) next.add(topic);
-      return next;
+    saveFold({
+      ...fold,
+      folded: fold.folded.includes(topic) ? fold.folded.filter((t) => t !== topic) : [...fold.folded, topic],
     });
 
   const setPlan = (patch: Partial<QuestionPlan>) =>
@@ -150,7 +177,7 @@ export function BankPanel({
     if (!topics) return null;
     const i = topics.order.indexOf(topic);
     const n = ids.filter((id) => topics.of(id) === topic).length;
-    const isFolded = folded.has(topic);
+    const isFolded = fold.folded.includes(topic);
     return (
       <li key={`topic-${topic}`} className="bank-topic">
         <button
@@ -190,7 +217,7 @@ export function BankPanel({
         out.push(topicHead(topics!.of(id), ids));
       }
       // 收起來的主題只留標題列
-      if (grouped && !hidden && folded.has(topics!.of(id))) return;
+      if (grouped && !hidden && fold.folded.includes(topics!.of(id))) return;
       out.push(row(id, i, hidden));
     });
     return out;
@@ -274,7 +301,7 @@ export function BankPanel({
       <div className="row spread">
         <h3>{headline}</h3>
         <div className="row">
-          <button className="secondary small" onClick={() => setExpanded(!expanded)}>
+          <button className="secondary small" onClick={() => saveFold({ ...fold, expanded: !expanded })}>
             {expanded ? "收起" : "展開"}
           </button>
           <button className="small" onClick={onAdd}>
